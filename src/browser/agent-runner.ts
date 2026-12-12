@@ -26,6 +26,7 @@ import { toolsFor } from '../tools/index.ts';
 import { ToolError } from '../tools/types.ts';
 import { TabGroupAgentTabs } from './agent-tabs.ts';
 import { detach, resetCanceled } from './debugger.ts';
+import { hideIndicators, showIndicator } from './indicator.ts';
 import { getTargetTab } from './page-text.ts';
 import { ensureServerOriginRule } from './server-origin.ts';
 
@@ -149,7 +150,14 @@ export async function startAgentRun(
         server: settings.server,
         model: settings.server.model,
         settings: settings.agent,
-        tools: toolsFor({ vision, plan: permissions.requirePlan }),
+        // Show the on-page indicator on whichever tab each step works in.
+        tools: toolsFor({ vision, plan: permissions.requirePlan }).map((tool) => ({
+          ...tool,
+          run: async (args, ctx) => {
+            await showIndicator(ctx.tabs.currentTabId);
+            return tool.run(args, ctx);
+          },
+        })),
         requirePlan: permissions.requirePlan,
         toolContext: {
           tabs,
@@ -198,8 +206,12 @@ export async function startAgentRun(
     await persist(run.turn);
     active.delete(id);
     // Release the tabs (and Chrome's debugging bar) once no run needs them.
-    if (active.size === 0) await detach();
+    if (active.size === 0) await Promise.all([detach(), hideIndicators()]);
   }
+}
+
+export function stopAllAgentRuns(): void {
+  for (const run of active.values()) run.controller.abort();
 }
 
 export function stopAgentRun(id: string): boolean {

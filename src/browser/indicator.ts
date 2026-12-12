@@ -1,0 +1,70 @@
+// A visible sign on the page that the agent is working there: a glowing
+// border and a badge with a Stop button. Drawn in a shadow root so the
+// page's styles cannot hide or restyle it, and it ignores the mouse except
+// for the button.
+import { browser } from 'wxt/browser';
+import { runInTab } from './scripting.ts';
+
+export const STOP_FROM_PAGE = 'eves.stopFromPage';
+
+/** Injected: draws (or keeps) the indicator. Must be self-contained. */
+export function drawIndicator(label: string, stopMessage: string): void {
+  const id = '__eves-indicator';
+  if (document.getElementById(id)) return;
+  const host = document.createElement('div');
+  host.id = id;
+  host.style.cssText =
+    'all: initial; position: fixed; inset: 0; z-index: 2147483647; pointer-events: none;';
+  const root = host.attachShadow({ mode: 'open' });
+  root.innerHTML = `
+    <style>
+      .frame { position: fixed; inset: 0; box-shadow: inset 0 0 0 3px #6d5dfc, inset 0 0 24px rgba(109, 93, 252, 0.45); animation: pulse 2s ease-in-out infinite; }
+      .badge { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 999px; background: #1e1b3a; color: #fff; font: 500 13px/1.2 system-ui, sans-serif; box-shadow: 0 4px 16px rgba(0,0,0,0.3); pointer-events: auto; }
+      button { all: unset; cursor: pointer; padding: 4px 12px; border-radius: 999px; background: #fff; color: #1e1b3a; font-weight: 600; }
+      button:focus-visible { outline: 2px solid #6d5dfc; outline-offset: 2px; }
+      @keyframes pulse { 50% { opacity: 0.55; } }
+      @media (prefers-reduced-motion: reduce) { .frame { animation: none; } }
+    </style>
+    <div class="frame"></div>
+    <div class="badge" role="status"><span></span><button type="button">Stop</button></div>`;
+  const span = root.querySelector('span');
+  if (span) span.textContent = label;
+  root.querySelector('button')?.addEventListener('click', () => {
+    void chrome.runtime.sendMessage({ type: stopMessage });
+    host.remove();
+  });
+  document.documentElement.appendChild(host);
+}
+
+/** Injected: removes the indicator. */
+export function removeIndicator(): void {
+  document.getElementById('__eves-indicator')?.remove();
+}
+
+const shown = new Set<number>();
+
+export async function showIndicator(tabId: number): Promise<void> {
+  try {
+    await runInTab(tabId, drawIndicator, ['Eves is working in this tab', STOP_FROM_PAGE]);
+    shown.add(tabId);
+  } catch {
+    // Browser pages cannot be drawn on; the tab group still shows the run.
+  }
+}
+
+export async function hideIndicators(): Promise<void> {
+  const ids = [...shown];
+  shown.clear();
+  await Promise.all(ids.map((id) => runInTab(id, removeIndicator, []).catch(() => undefined)));
+}
+
+/** Stops runs when the user presses Stop on a page showing the indicator. */
+export function listenForPageStop(stopAll: () => void): void {
+  browser.runtime.onMessage.addListener((message: unknown, sender) => {
+    const type = (message as { type?: unknown } | null)?.type;
+    if (type !== STOP_FROM_PAGE) return;
+    // Only pages Eves drew on, from Eves' own injected script.
+    if (sender.id !== browser.runtime.id || sender.tab?.id === undefined) return;
+    if (shown.has(sender.tab.id)) stopAll();
+  });
+}

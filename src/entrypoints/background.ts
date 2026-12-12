@@ -1,6 +1,8 @@
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
+import { stopAllAgentRuns } from '../browser/agent-runner.ts';
 import { listenForChatPorts } from '../browser/chat-port.ts';
+import { listenForPageStop } from '../browser/indicator.ts';
 import { ensureServerOriginRule } from '../browser/server-origin.ts';
 import { loadSettings, watchSettings } from '../storage/settings.ts';
 
@@ -15,4 +17,5 @@ export default defineBackground(() => {
   });
 
   listenForChatPorts();
+  listenForPageStop(stopAllAgentRuns);
 });

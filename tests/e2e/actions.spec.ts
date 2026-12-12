@@ -100,3 +100,28 @@ test('asks before acting on an ask site, and confirms risky clicks', async ({
   await expect(site.locator('#out')).toHaveText(/^saved/);
   expect(toolResults(llm).at(-1)).toContain('declined');
 });
+
+test('shows an indicator on the page whose Stop button ends the run', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  const { site, panel } = await setUp(context, extensionId, llm, {});
+  llm.enqueue(
+    { toolCalls: [{ name: 'read_page', arguments: {} }] },
+    { toolCalls: [{ name: 'click', arguments: { ref: 'e4' } }] },
+  );
+  await send(panel, 'Save the order.');
+  const dialog = panel.getByRole('alertdialog', { name: 'Approve this action?' });
+  await expect(dialog).toBeVisible();
+
+  const indicator = site.locator('#__eves-indicator');
+  await expect(indicator.getByText('Eves is working in this tab')).toBeVisible();
+  await indicator.getByRole('button', { name: 'Stop' }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(indicator).toHaveCount(0);
+  await expect(site.locator('#out')).toHaveText('');
+  // Only the two scripted requests were made.
+  expect(llm.requests.filter((r) => r.path === '/v1/chat/completions')).toHaveLength(2);
+});
