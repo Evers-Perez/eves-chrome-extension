@@ -4,7 +4,8 @@
 model in `.env.local` (see `playwright.live.config.ts`). Each task starts on a
 local fixture site (`tests/live/sites/`) in browse mode, and passes when the
 answer is right and, for navigation tasks, a tab ended on the right page.
-Results are written to `test-results/live-tasks.json`.
+Results are written to `live-results/<model>.json`, and `npm run compat`
+turns them into the [compatibility table](compatibility.md).
 
 The set is deliberately small for now. It grows with each phase, and Phase 6
 turns it into the model compatibility table.

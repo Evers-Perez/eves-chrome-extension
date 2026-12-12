@@ -1,13 +1,17 @@
 // A small, measured set of browsing tasks for the model in .env.local.
 // Each task starts on a local fixture site and checks the answer (and, where
 // it matters, where the agent ended up). Results are printed as a table and
-// saved to test-results/live-tasks.json, to compare models.
+// saved to live-results/<model>.json (gitignored); `npm run compat` turns them into docs/compatibility.md.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, test } from '../e2e/fixtures.ts';
 
 const url = process.env.EVES_SERVER_URL ?? '';
 const apiKey = process.env.EVES_API_KEY ?? '';
 const model = process.env.EVES_MODEL ?? '';
+// The name to publish results under (server model names can be private).
+const label = process.env.EVES_MODEL_LABEL ?? model;
+const quant = process.env.EVES_MODEL_QUANT ?? '';
+const serverName = process.env.EVES_SERVER_NAME ?? '';
 
 test.skip(!url || !model, 'Set EVES_SERVER_URL and EVES_MODEL in .env.local');
 
@@ -78,10 +82,23 @@ const results: {
 }[] = [];
 
 test.afterAll(() => {
-  mkdirSync('test-results', { recursive: true });
+  mkdirSync('live-results', { recursive: true });
+  const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const vision = process.env.EVES_MODEL_VISION;
   writeFileSync(
-    'test-results/live-tasks.json',
-    JSON.stringify({ model, date: new Date().toISOString(), results }, null, 2),
+    `live-results/${slug}.json`,
+    JSON.stringify(
+      {
+        model: label,
+        quant,
+        server: serverName,
+        vision: vision === undefined ? null : vision === 'yes',
+        date: new Date().toISOString(),
+        results,
+      },
+      null,
+      2,
+    ),
   );
   console.log(`\nModel: ${model}`);
   console.table(results.map(({ answer: _a, trace: _t, ...r }) => r));

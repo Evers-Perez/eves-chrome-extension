@@ -6,7 +6,14 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['.output/', '.wxt/', 'coverage/', 'playwright-report/', 'test-results/'],
+    ignores: [
+      '.output/',
+      '.wxt/',
+      'coverage/',
+      'playwright-report/',
+      'test-results/',
+      'live-results/',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,

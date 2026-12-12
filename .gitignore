@@ -26,3 +26,6 @@ playwright/.cache/
 .vscode/*
 !.vscode/extensions.json
 *.log
+
+# Live task results per model (npm run compat reads them)
+live-results/

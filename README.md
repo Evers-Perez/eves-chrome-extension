@@ -51,7 +51,8 @@ local agents can drive Chrome through Eves.
 
 - Chrome 120 or newer.
 - An OpenAI-compatible LLM server. The default is Ollama at
-  `http://localhost:11434`. See [server setup](docs/servers/README.md).
+  `http://localhost:11434`. See [server setup](docs/servers/README.md) and the
+  [models that were tested](docs/compatibility.md).
 
 ## Install
 

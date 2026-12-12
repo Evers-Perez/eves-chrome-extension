@@ -23,7 +23,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "wxt build && playwright test",
-    "test:live": "wxt build && playwright test --config playwright.live.config.ts"
+    "test:live": "wxt build && playwright test --config playwright.live.config.ts",
+    "compat": "node scripts/compat-table.ts && prettier --write docs/compatibility.md"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
