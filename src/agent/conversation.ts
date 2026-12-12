@@ -1,0 +1,111 @@
+// The side panel's conversation: the turns it shows, how background events
+// update them, and how they become messages for the model.
+import type { ChatMessage, Usage } from '../providers/types.ts';
+import type { BackgroundEvent } from './protocol.ts';
+
+export interface PageContext {
+  title: string;
+  url: string;
+  text: string;
+  /** True when the page text was cut to fit the budget. */
+  truncated: boolean;
+}
+
+export interface UserTurn {
+  id: string;
+  role: 'user';
+  text: string;
+  page?: PageContext;
+}
+
+export type AssistantStatus = 'streaming' | 'done' | 'stopped' | 'error';
+
+export interface AssistantTurn {
+  id: string;
+  role: 'assistant';
+  content: string;
+  reasoning: string;
+  status: AssistantStatus;
+  error?: string;
+  startedAt: number;
+  /** Milliseconds from the start until the first answer text. */
+  thinkingMs?: number;
+  finishReason?: string;
+  usage?: Usage;
+}
+
+export type Turn = UserTurn | AssistantTurn;
+
+export function newId(): string {
+  return crypto.randomUUID();
+}
+
+export function startAssistantTurn(id: string, now = Date.now()): AssistantTurn {
+  return { id, role: 'assistant', content: '', reasoning: '', status: 'streaming', startedAt: now };
+}
+
+/** Applies one background event to the assistant turn it belongs to. */
+export function applyEvent(turns: Turn[], event: BackgroundEvent, now = Date.now()): Turn[] {
+  return turns.map((turn) => {
+    if (turn.role !== 'assistant' || turn.id !== event.id || turn.status !== 'streaming') {
+      return turn;
+    }
+    switch (event.type) {
+      case 'chat.reasoning':
+        return { ...turn, reasoning: turn.reasoning + event.text };
+      case 'chat.content':
+        return {
+          ...turn,
+          content: turn.content + event.text,
+          thinkingMs: turn.thinkingMs ?? (turn.reasoning ? now - turn.startedAt : undefined),
+        };
+      case 'chat.done':
+        return {
+          ...turn,
+          status: 'done',
+          finishReason: event.finishReason,
+          ...(event.usage ? { usage: event.usage } : {}),
+          thinkingMs: turn.thinkingMs ?? (turn.reasoning ? now - turn.startedAt : undefined),
+        };
+      case 'chat.error':
+        if (event.kind === 'aborted') return { ...turn, status: 'stopped' };
+        return { ...turn, status: 'error', error: event.message };
+    }
+  });
+}
+
+/** Marks any reply still streaming as failed, e.g. after losing the port. */
+export function failStreaming(turns: Turn[], message: string): Turn[] {
+  return turns.map((t) =>
+    t.role === 'assistant' && t.status === 'streaming'
+      ? { ...t, status: 'error', error: message }
+      : t,
+  );
+}
+
+export function isStreaming(turns: Turn[]): boolean {
+  return turns.some((t) => t.role === 'assistant' && t.status === 'streaming');
+}
+
+function escapeAttr(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+}
+
+export function formatPageContext(page: PageContext): string {
+  const note = page.truncated ? ' truncated="true"' : '';
+  return `<page title="${escapeAttr(page.title)}" url="${escapeAttr(page.url)}"${note}>\n${page.text}\n</page>`;
+}
+
+/** Converts the visible turns into the message list sent to the model. */
+export function toModelMessages(turns: Turn[]): ChatMessage[] {
+  const out: ChatMessage[] = [];
+  for (const turn of turns) {
+    if (turn.role === 'user') {
+      const content = turn.page ? `${formatPageContext(turn.page)}\n\n${turn.text}` : turn.text;
+      out.push({ role: 'user', content });
+    } else if (turn.content && turn.status !== 'error') {
+      out.push({ role: 'assistant', content: turn.content });
+    }
+  }
+  return out;
+}
