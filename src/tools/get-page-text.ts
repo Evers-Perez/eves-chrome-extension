@@ -1,0 +1,22 @@
+import { extractPageText } from '../browser/page-text.ts';
+import { runInTab } from '../browser/scripting.ts';
+import { defineTool } from './types.ts';
+
+export const GET_PAGE_TEXT_MAX_CHARS = 20_000;
+
+export const getPageText = defineTool<Record<string, never>>({
+  name: 'get_page_text',
+  description:
+    'The readable text of the current page (the main article when there is one), for reading content rather than finding controls.',
+  parameters: { type: 'object', properties: {} },
+  readOnly: true,
+  async run(_args, ctx) {
+    const page = await runInTab(ctx.tabs.currentTabId, extractPageText, []);
+    const truncated = page.text.length > GET_PAGE_TEXT_MAX_CHARS;
+    const text = truncated ? page.text.slice(0, GET_PAGE_TEXT_MAX_CHARS) : page.text;
+    return {
+      text: `Page: ${page.title}\nURL: ${page.url}\n\n${text || '(no text)'}${truncated ? '\n[Text cut to fit.]' : ''}`,
+      summary: `${String(text.length)} characters from ${page.title || page.url}`,
+    };
+  },
+});

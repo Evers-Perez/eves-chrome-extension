@@ -27,7 +27,7 @@ export async function getTargetTab(): Promise<Browser.tabs.Tab | undefined> {
   return tabs.filter((t) => isWebUrl(t.url)).sort((a, b) => b.lastAccessed - a.lastAccessed)[0];
 }
 
-interface Extracted {
+export interface Extracted {
   title: string;
   url: string;
   text: string;
@@ -35,7 +35,7 @@ interface Extracted {
 }
 
 // Runs inside the page, so it must not reference anything outside itself.
-function extractPageText(): Extracted {
+export function extractPageText(): Extracted {
   const clean = (s: string) =>
     s
       .replace(/[ \t\u00a0]+/g, ' ')
