@@ -18,12 +18,14 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky"
+    "prepare": "husky",
+    "secrets": "secretlint --maskSecrets \"**/*\""
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
+    "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
@@ -33,7 +35,9 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
     "prettier": "^3.10.2",
+    "secretlint": "^14.1.0",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0",
     "wxt": "^0.21.5"
