@@ -16,6 +16,7 @@ turns it into the model compatibility table.
 | navigate and read    | Follows a link to another page and reads a fact                                                       |
 | find a contact       | Finds the right page on its own and reads a phone number                                              |
 | fill and send a form | Fills a contact form (text, select, checkbox) and sends it; the page must show exactly what was asked |
+| debug a broken page  | Finds the failing request behind a broken button and its status (console and network tools)           |
 
 From Phase 3, the fixture site is set to "allow", so only risky actions ask.
 The harness approves every prompt and counts them.
@@ -44,3 +45,14 @@ once, before sending the form.
 | Gemma 4 26B-A4B, Q4_K_M             | 5/5    | 1, 1, 3, 3, 9    | 3, 3, 5, 5, 14     |
 | Qwen3.8 27B, Q4_K_M                 | 5/5    | 2, 1, 3, 4, 9    | 18, 3, 7, 10, 22   |
 | Qwen3.8 27B Coder fine-tune, Q4_K_M | 5/5    | 1, 1, 4, 4, 8    | 15, 4, 10, 11, 23  |
+
+## 2026-12-12, Phase 4 (all tools)
+
+Same server and settings, now with 24 tools offered. With `batch`, the form
+task takes fewer steps than in Phase 3.
+
+| Model                               | Passed | Steps (per task) | Seconds (per task)   |
+| ----------------------------------- | ------ | ---------------- | -------------------- |
+| Gemma 4 26B-A4B, Q4_K_M             | 6/6    | 2, 1, 3, 3, 5, 6 | 5, 3, 5, 5, 11, 13   |
+| Qwen3.8 27B, Q4_K_M                 | 6/6    | 1, 1, 3, 4, 6, 7 | 8, 5, 8, 10, 25, 17  |
+| Qwen3.8 27B Coder fine-tune, Q4_K_M | 6/6    | 1, 1, 3, 5, 5, 4 | 7, 3, 11, 12, 21, 21 |

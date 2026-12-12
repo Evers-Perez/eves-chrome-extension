@@ -127,3 +127,34 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   frame and a "Eves is working in this tab" badge with a Stop button are
   drawn in a shadow root on the agent's tab. Stop aborts the run; the
   background accepts the message only from tabs it drew on.
+
+## Remaining tools (Phase 4)
+
+- **Console and network** (`src/browser/devtools-log.ts`, `src/tools/devtools.ts`):
+  the first `read_console_messages` or `read_network_requests` call enables
+  the `Runtime`, `Log` and `Network` protocol domains on the tab. Up to 500
+  messages and 500 requests are kept per tab in memory, and dropped when the
+  debugger detaches. `Runtime.enable` replays console messages logged before
+  collection started; requests made before that are missing, and the tool
+  says so.
+- **JavaScript** (`src/tools/javascript.ts`): offered only when "Let the model
+  run JavaScript" is on (off by default). Code runs in the page's own context
+  with `Runtime.evaluate`, with a 10 second limit; results come back as JSON,
+  cut at 10,000 characters. It counts as an action, so on sites set to ask,
+  the user sees and approves each script.
+- **Window size** (`src/tools/resize-window.ts`): `windows.update` on the
+  agent tab's window.
+- **Uploads** (`src/tools/upload.ts`): the file is text the model wrote, a
+  download (up to 10 MB, fetched without cookies, and refused from blocked
+  sites), or a screenshot. It is built in the page's isolated world and set on
+  a file input with `DataTransfer`, or dropped on a drop zone. Uploads always
+  count as risky, so each one is confirmed.
+- **Recordings** (`src/browser/recorder.ts`, `src/lib/gif.ts`): while the
+  model records, a frame of the tab is taken after each step and captioned
+  with it, kept as a JPEG. On stop (or when the run ends) the frames are
+  encoded as a looping GIF, 640 px wide, at most 60 frames, with one palette
+  of the 256 most common colours, and saved to `Downloads/Eves/`. Captures
+  are spaced at least 550 ms apart, as Chrome limits how often a tab can be
+  captured.
+- **Batch** (`src/tools/batch.ts`): runs up to 20 tool calls in order in one
+  step, each through the same permission checks, and stops at the first error.

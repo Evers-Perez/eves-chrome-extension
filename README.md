@@ -30,11 +30,16 @@ Part of the Eves tooling family. MIT licensed.
   sites. Banking, payment and account security sites are blocked unless you
   allow them. Optionally, the model proposes a plan for you to approve first.
 - A frame and a Stop button on the page show when the agent is working there.
+- Debugging and more: reads console messages and network requests, resizes
+  the window, uploads files (written by the model, downloaded, or a
+  screenshot), records its work as a GIF in your Downloads folder, and runs
+  several actions in one step. Running JavaScript in pages is available but
+  off until you turn it on.
 - Works with models that lack tool calling, by describing the tools in the
   prompt.
 
-Planned (see the [roadmap](docs/ROADMAP.md)): running scripts, console and
-network reading, uploads and recordings; saved and scheduled workflows.
+Planned (see the [roadmap](docs/ROADMAP.md)): saved and scheduled workflows,
+then a bridge so other local agents can drive Chrome through Eves.
 
 ## Requirements
 
