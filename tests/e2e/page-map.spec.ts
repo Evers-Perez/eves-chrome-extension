@@ -43,3 +43,25 @@ test('outlines interactive elements with stable refs', async ({ context, llm }) 
   expect(small.truncated).toBe(true);
   expect(formatPageMap(small)).toContain('Outline cut to fit');
 });
+
+test('names a field by its label without the text of controls inside the label', async ({
+  context,
+  llm,
+}) => {
+  llm.setPage(
+    '/nested',
+    `<!doctype html><title>Nested</title>
+    <label>Topic <select><option>General</option><option>Orders</option></select></label>
+    <label>Note <textarea>hello</textarea></label>`,
+  );
+  const page = await context.newPage();
+  await page.goto(`${llm.url}/nested`);
+  const map = await page.evaluate(buildPageMap, {
+    filter: 'interactive' as const,
+    maxChars: 10_000,
+  });
+  expect(map.lines).toEqual([
+    '[e1] combobox "Topic" selected="General" options=["General", "Orders"]',
+    '[e2] textbox "Note" value="hello"',
+  ]);
+});

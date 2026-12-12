@@ -124,8 +124,15 @@ export function buildPageMap(options: PageMapOptions): PageMapResult {
       el instanceof HTMLTextAreaElement ||
       el instanceof HTMLSelectElement
     ) {
-      const label = el.labels?.[0]?.innerText;
-      if (label?.trim()) return label;
+      // The label's own words, without the text of controls nested inside it.
+      const first = el.labels?.[0];
+      let label = '';
+      if (first) {
+        const copy = first.cloneNode(true) as HTMLElement;
+        for (const c of copy.querySelectorAll('input, select, textarea, button')) c.remove();
+        label = copy.textContent;
+      }
+      if (label.trim()) return label;
       if ('placeholder' in el && el.placeholder) return el.placeholder;
       if (el instanceof HTMLInputElement && ['submit', 'button', 'reset'].includes(el.type)) {
         return el.value;

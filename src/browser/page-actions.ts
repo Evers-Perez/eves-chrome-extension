@@ -45,9 +45,16 @@ export function locateElement(ref: string): LocateResult {
     el instanceof HTMLSelectElement
       ? el
       : null;
+  // A label's own words, without the text of controls nested inside it.
+  const ownLabel = (label: HTMLLabelElement | undefined): string | null | undefined => {
+    if (!label) return undefined;
+    const copy = label.cloneNode(true) as HTMLElement;
+    for (const c of copy.querySelectorAll('input, select, textarea, button')) c.remove();
+    return copy.textContent;
+  };
   const label =
     el.getAttribute('aria-label') ??
-    field?.labels?.[0]?.innerText ??
+    ownLabel(field?.labels?.[0]) ??
     (field && 'placeholder' in field ? field.placeholder : '');
   const text = (el as HTMLElement).innerText || (el instanceof HTMLInputElement ? el.value : '');
   const title = el.getAttribute('title') ?? '';
@@ -136,10 +143,17 @@ export function focusElement(
       selection?.addRange(range);
     }
   }
+  // A label's own words, without the text of controls nested inside it.
+  const ownLabel = (label: HTMLLabelElement | undefined): string | null | undefined => {
+    if (!label) return undefined;
+    const copy = label.cloneNode(true) as HTMLElement;
+    for (const c of copy.querySelectorAll('input, select, textarea, button')) c.remove();
+    return copy.textContent;
+  };
   const name = (
     el.getAttribute('aria-label') ??
     (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
-      ? (el.labels?.[0]?.innerText ?? el.placeholder)
+      ? (ownLabel(el.labels?.[0]) ?? el.placeholder)
       : el.innerText)
   )
     .replace(/\s+/g, ' ')
@@ -162,9 +176,16 @@ export function focusedElement(): ElementInfo | null {
   const el = document.activeElement;
   if (!(el instanceof HTMLElement) || el === document.body) return null;
   const field = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el : null;
+  // A label's own words, without the text of controls nested inside it.
+  const ownLabel = (label: HTMLLabelElement | undefined): string | null | undefined => {
+    if (!label) return undefined;
+    const copy = label.cloneNode(true) as HTMLElement;
+    for (const c of copy.querySelectorAll('input, select, textarea, button')) c.remove();
+    return copy.textContent;
+  };
   const name = (
     el.getAttribute('aria-label') ??
-    (field ? (field.labels?.[0]?.innerText ?? field.placeholder) : el.innerText)
+    (field ? (ownLabel(field.labels?.[0]) ?? field.placeholder) : el.innerText)
   )
     .replace(/\s+/g, ' ')
     .trim()
@@ -200,12 +221,19 @@ export function setFormValue(
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
   };
+  // A label's own words, without the text of controls nested inside it.
+  const ownLabel = (label: HTMLLabelElement | undefined): string | null | undefined => {
+    if (!label) return undefined;
+    const copy = label.cloneNode(true) as HTMLElement;
+    for (const c of copy.querySelectorAll('input, select, textarea, button')) c.remove();
+    return copy.textContent;
+  };
   const label = (
     el.getAttribute('aria-label') ??
     (el instanceof HTMLInputElement ||
     el instanceof HTMLSelectElement ||
     el instanceof HTMLTextAreaElement
-      ? (el.labels?.[0]?.innerText ?? '')
+      ? (ownLabel(el.labels?.[0]) ?? '')
       : '')
   )
     .replace(/\s+/g, ' ')
@@ -279,9 +307,16 @@ export function putFile(
   }
   const input = el instanceof HTMLInputElement ? el : el.querySelector('input[type=file]');
   const fileInput = input instanceof HTMLInputElement && input.type === 'file' ? input : null;
+  // A label's own words, without the text of controls nested inside it.
+  const ownLabel = (label: HTMLLabelElement | undefined): string | null | undefined => {
+    if (!label) return undefined;
+    const copy = label.cloneNode(true) as HTMLElement;
+    for (const c of copy.querySelectorAll('input, select, textarea, button')) c.remove();
+    return copy.textContent;
+  };
   const label = (
     el.getAttribute('aria-label') ??
-    fileInput?.labels?.[0]?.innerText ??
+    ownLabel(fileInput?.labels?.[0]) ??
     (el as HTMLElement).innerText
   )
     .replace(/\s+/g, ' ')
