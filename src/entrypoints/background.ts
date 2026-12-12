@@ -1,5 +1,6 @@
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
+import { listenForChatPorts } from '../browser/chat-port.ts';
 import { syncServerOriginRule } from '../browser/server-origin.ts';
 import { loadSettings, watchSettings } from '../storage/settings.ts';
 
@@ -12,4 +13,6 @@ export default defineBackground(() => {
   watchSettings((s) => {
     void syncServerOriginRule(s.server.baseUrl);
   });
+
+  listenForChatPorts();
 });
