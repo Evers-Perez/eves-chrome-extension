@@ -12,7 +12,8 @@ import { ensureServerOriginRule } from './server-origin.ts';
 
 const ports = new Set<Browser.runtime.Port>();
 
-function broadcast(event: BackgroundEvent): void {
+/** Sends an event to every open panel. */
+export function broadcast(event: BackgroundEvent): void {
   for (const port of ports) port.postMessage(event);
 }
 

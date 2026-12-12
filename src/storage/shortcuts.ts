@@ -1,6 +1,7 @@
 // Saved prompts the user runs by name ("/standup"), from the panel or on a
 // schedule.
 import { storage } from 'wxt/utils/storage';
+import { scheduleProblem, type Schedule } from '../workflows/schedule.ts';
 import type { PanelMode } from './settings.ts';
 
 export interface Shortcut {
@@ -11,6 +12,8 @@ export interface Shortcut {
   mode: PanelMode;
   /** For browse shortcuts: open this page in a new tab and start there. */
   startUrl?: string;
+  /** Runs the shortcut on its own, in the background. */
+  schedule?: Schedule;
   createdAt: number;
 }
 
@@ -67,6 +70,10 @@ export async function saveShortcut(
       );
     }
   }
+  if (input.schedule) {
+    const problem = scheduleProblem(input.schedule);
+    if (problem) throw new ShortcutError(problem);
+  }
   const list = await shortcutsItem.getValue();
   if (list.some((s) => s.name === name && s.id !== input.id)) {
     throw new ShortcutError(`There is already a shortcut named /${name}.`);
@@ -77,6 +84,7 @@ export async function saveShortcut(
     prompt,
     mode: input.mode,
     ...(startUrl ? { startUrl } : {}),
+    ...(input.schedule ? { schedule: input.schedule } : {}),
     createdAt: input.createdAt ?? Date.now(),
   };
   const index = list.findIndex((s) => s.id === shortcut.id);

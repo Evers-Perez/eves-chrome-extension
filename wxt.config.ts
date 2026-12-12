@@ -13,6 +13,8 @@ export default defineConfig({
     minimum_chrome_version: '120',
     permissions: [
       'storage',
+      'alarms',
+      'notifications',
       'debugger',
       'downloads',
       'unlimitedStorage',

@@ -1,10 +1,12 @@
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
-import { stopAllAgentRuns } from '../browser/agent-runner.ts';
-import { listenForChatPorts } from '../browser/chat-port.ts';
+import { resolveApproval, stopAllAgentRuns } from '../browser/agent-runner.ts';
+import { broadcast, listenForChatPorts } from '../browser/chat-port.ts';
 import { listenForPageStop } from '../browser/indicator.ts';
 import { ensureServerOriginRule } from '../browser/server-origin.ts';
 import { loadSettings, watchSettings } from '../storage/settings.ts';
+import { listenForNotifications } from '../workflows/notify.ts';
+import { startScheduler } from '../workflows/scheduler.ts';
 
 export default defineBackground(() => {
   // Clicking the toolbar icon opens the side panel.
@@ -18,4 +20,6 @@ export default defineBackground(() => {
 
   listenForChatPorts();
   listenForPageStop(stopAllAgentRuns);
+  listenForNotifications(resolveApproval);
+  startScheduler(broadcast);
 });

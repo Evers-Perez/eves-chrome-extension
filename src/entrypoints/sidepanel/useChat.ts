@@ -106,14 +106,24 @@ export function useChat() {
   );
 
   useEffect(() => {
-    void Promise.all([conversationItem.getValue(), conversationIdItem.getValue()]).then(
-      ([saved, id]) => {
+    // A notification can open the panel page on a saved conversation.
+    const requested = new URLSearchParams(location.search).get('conversation');
+    void Promise.all([
+      conversationItem.getValue(),
+      conversationIdItem.getValue(),
+      requested ? loadConversation(requested) : Promise.resolve(null),
+    ]).then(([saved, id, opened]) => {
+      if (requested && opened) {
+        conversationIdRef.current = requested;
+        void conversationIdItem.setValue(requested);
+        show(opened);
+      } else {
         conversationIdRef.current = id || newId();
         if (!id) void conversationIdItem.setValue(conversationIdRef.current);
         show(saved);
-        setLoaded(true);
-      },
-    );
+      }
+      setLoaded(true);
+    });
   }, [show]);
 
   const post = useCallback(

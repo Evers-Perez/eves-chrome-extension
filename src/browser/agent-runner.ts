@@ -29,6 +29,7 @@ import { ToolError, type Tool, type ToolContext } from '../tools/types.ts';
 import { TabGroupAgentTabs, waitForLoad } from './agent-tabs.ts';
 import { detach, resetCanceled } from './debugger.ts';
 import { hideIndicators, showIndicator } from './indicator.ts';
+import { clearApprovalNotice, notifyApproval } from '../workflows/notify.ts';
 import { GifRecorder } from './recorder.ts';
 import { getTargetTab } from './page-text.ts';
 import { ensureServerOriginRule } from './server-origin.ts';
@@ -54,13 +55,18 @@ export function resolveApproval(runId: string, approvalId: string, decision: App
   pendingApprovals.get(`${runId}:${approvalId}`)?.(decision);
 }
 
+/** Unanswered approvals in runs nobody is watching are denied after this. */
+export const UNATTENDED_APPROVAL_MS = 10 * 60_000;
+
 function askUser(
   runId: string,
   request: ApprovalRequest,
   emit: (event: BackgroundEvent) => void,
   signal: AbortSignal,
+  unattended?: { conversationId: string },
 ): Promise<ApprovalDecision> {
   const key = `${runId}:${request.approvalId}`;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   return new Promise<ApprovalDecision>((resolve, reject) => {
     const onAbort = () => {
       reject(new ToolError('Stopped by the user.'));
@@ -71,9 +77,21 @@ function askUser(
     });
     signal.addEventListener('abort', onAbort, { once: true });
     emit({ type: 'agent.approval', id: runId, approval: request });
+    if (unattended) {
+      // Nobody may be looking at a panel: ask with a notification too, and
+      // give up after a while.
+      void notifyApproval(runId, unattended.conversationId, request);
+      timer = setTimeout(() => {
+        pendingApprovals.get(key)?.('deny');
+      }, UNATTENDED_APPROVAL_MS);
+    }
   }).finally(() => {
+    clearTimeout(timer);
     pendingApprovals.delete(key);
     emit({ type: 'agent.approval_done', id: runId, approvalId: request.approvalId });
+    if (unattended) {
+      void clearApprovalNotice(runId, request.approvalId, unattended.conversationId);
+    }
   });
 }
 
@@ -102,6 +120,8 @@ export interface AgentRunOptions {
   startUrl?: string;
   /** Open the tab in the background, for runs nobody is watching. */
   background?: boolean;
+  /** Nobody is watching: ask for approvals with notifications, with a time limit. */
+  unattended?: boolean;
 }
 
 export async function startAgentRun(
@@ -133,7 +153,13 @@ export async function startAgentRun(
     await ensureServerOriginRule(settings.server.baseUrl);
     const target = options.startUrl
       ? await openStartPage(options.startUrl, settings.permissions, options.background ?? false)
-      : ((await getTargetTab()) ?? (await browser.tabs.create({ active: true })));
+      : options.background
+        ? await browser.tabs.create({ active: false })
+        : ((await getTargetTab()) ?? (await browser.tabs.create({ active: true })));
+    const unattended =
+      options.unattended && options.conversationId
+        ? { conversationId: options.conversationId }
+        : undefined;
     if (target.id === undefined) throw new Error('No tab to work in.');
     const tabs = await TabGroupAgentTabs.start(target.id);
     resetCanceled();
@@ -145,7 +171,7 @@ export async function startAgentRun(
     let permissions = settings.permissions;
     const gate = new PermissionGate({
       settings: () => permissions,
-      ask: (request) => askUser(id, request, emit, controller.signal),
+      ask: (request) => askUser(id, request, emit, controller.signal, unattended),
       allowSite: async (site) => {
         const latest = await loadSettings();
         const next = await updateSettings({
@@ -212,6 +238,7 @@ export async function startAgentRun(
               },
               emit,
               controller.signal,
+              unattended,
             );
             if (decision === 'deny') {
               throw new ToolError(
