@@ -50,6 +50,7 @@ const TOOL_LABELS: Record<string, string> = {
   hover: 'Hover',
   drag: 'Drag',
   javascript: 'Run script',
+  resize_window: 'Resize the window',
   read_console_messages: 'Read the console',
   read_network_requests: 'Read network requests',
   navigate: 'Go to',

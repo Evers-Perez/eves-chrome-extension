@@ -29,3 +29,15 @@ test('reads console messages and network requests', async ({ context, extensionI
   expect(tools[3]).not.toContain('page loaded');
   expect(tools[4]).toMatch(/GET http:\/\/127\.0\.0\.1:\d+\/missing\.json → 404 Fetch/);
 });
+
+test('resizes the window', async ({ context, extensionId, llm }) => {
+  llm.setPage('/devtools', page);
+  const { panel } = await setUpAgent(context, extensionId, llm, { path: '/devtools' });
+  llm.enqueue(
+    { toolCalls: [{ name: 'resize_window', arguments: { width: 900, height: 700 } }] },
+    { content: 'Resized.' },
+  );
+  await send(panel, 'Make the window smaller.');
+  await expect(panel.getByText('Resized.')).toBeVisible();
+  expect(toolResults(llm)[0]).toMatch(/Resized the window to 900x700\. The page now has \d+x\d+/);
+});

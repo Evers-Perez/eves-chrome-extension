@@ -11,6 +11,7 @@ import { key } from './key.ts';
 import { navigate } from './navigate.ts';
 import { proposePlan } from './propose-plan.ts';
 import { readPage } from './read-page.ts';
+import { resizeWindow } from './resize-window.ts';
 import { screenshot, zoom } from './screenshot.ts';
 import { scroll } from './scroll.ts';
 import { switchTab, tabsContext, tabsCreate } from './tabs.ts';
@@ -36,6 +37,7 @@ export const ALL_TOOLS: Tool<never>[] = [
   tabsContext,
   tabsCreate,
   switchTab,
+  resizeWindow,
 ] as Tool<never>[];
 
 export function toolsFor(options: {
