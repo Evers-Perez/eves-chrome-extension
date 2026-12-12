@@ -196,6 +196,9 @@ export function App() {
             key={turn.id}
             turn={turn}
             showThinking={settings.showThinking}
+            onApprove={(approvalId, decision) => {
+              chat.approve(turn.id, approvalId, decision);
+            }}
             {...(i === lastIndex ? { onRetry: chat.retry } : {})}
           />
         ))}

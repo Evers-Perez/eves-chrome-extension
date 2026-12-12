@@ -1,4 +1,5 @@
 import { screenshot as capture, zoom as captureRegion } from '../browser/capture.ts';
+import { authorizeCurrentTab } from './authorize.ts';
 import { defineTool, numberArg } from './types.ts';
 
 export const screenshot = defineTool<Record<string, never>>({
@@ -9,6 +10,7 @@ export const screenshot = defineTool<Record<string, never>>({
   readOnly: true,
   needsVision: true,
   async run(_args, ctx) {
+    await authorizeCurrentTab(ctx, 'read', 'screenshot', 'Take a screenshot');
     const shot = await capture(ctx.tabs.currentTabId);
     return {
       text: `Screenshot of the visible area, ${String(shot.width)}x${String(shot.height)} pixels.`,
@@ -41,6 +43,7 @@ export const zoom = defineTool<{ x: number; y: number; width: number; height: nu
       width: numberArg(args, 'width'),
       height: numberArg(args, 'height'),
     };
+    await authorizeCurrentTab(ctx, 'read', 'zoom', 'Zoom into the screen');
     const shot = await captureRegion(ctx.tabs.currentTabId, region);
     return {
       text: `Zoomed view of ${String(region.width)}x${String(region.height)} at (${String(region.x)}, ${String(region.y)}), enlarged to ${String(shot.width)}x${String(shot.height)}.`,

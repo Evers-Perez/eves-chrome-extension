@@ -30,6 +30,14 @@ export const tabsCreate = defineTool<{ url?: string }>({
     const raw = stringArg(args, 'url', false);
     const base = (await ctx.tabs.list()).find((t) => t.current)?.url;
     const url = raw ? normalizeUrl(raw, base) : undefined;
+    if (url) {
+      await ctx.authorize({
+        kind: 'navigate',
+        tool: 'tabs_create',
+        url,
+        description: `Open ${url}`,
+      });
+    }
     const id = await ctx.tabs.create(url);
     return {
       text: `Opened tab ${String(id)}${url ? ` at ${url}` : ''}. It is now the current tab.`,

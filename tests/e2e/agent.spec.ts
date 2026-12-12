@@ -145,3 +145,23 @@ test('falls back to tools described in the prompt', async ({ context, extensionI
   expect(bodies[0]?.tools).toBeUndefined();
   expect(JSON.stringify(bodies[1]?.messages.at(-1))).toContain('combobox \\"Sort by\\"');
 });
+
+test('refuses to read a site the user blocked', async ({ context, extensionId, llm }) => {
+  const { panel } = await setUp(context, extensionId, llm, 'mock-text');
+  await panel.evaluate(async () => {
+    const { settings } = await chrome.storage.local.get<{ settings: Record<string, unknown> }>(
+      'settings',
+    );
+    await chrome.storage.local.set({
+      settings: { ...settings, permissions: { sites: { '127.0.0.1': 'block' } } },
+    });
+  });
+  llm.enqueue(
+    { toolCalls: [{ name: 'read_page', arguments: {} }] },
+    { content: 'I cannot read it.' },
+  );
+  await send(panel, 'Read this page.');
+  await expect(panel.getByText('I cannot read it.')).toBeVisible();
+  await expect(panel.locator('.step.error')).toHaveCount(1);
+  expect(JSON.stringify(chatBodies(llm)[1]?.messages.at(-1))).toContain('Not allowed on 127.0.0.1');
+});

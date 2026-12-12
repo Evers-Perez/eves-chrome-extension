@@ -1,5 +1,6 @@
 // The side panel's conversation: the turns it shows, how background events
 // update them, and how they become messages for the model.
+import type { ApprovalRequest } from '../permissions/gate.ts';
 import type { ChatMessage, Usage } from '../providers/types.ts';
 import type { BackgroundEvent } from './protocol.ts';
 
@@ -49,6 +50,8 @@ export interface AssistantTurn {
   usage?: Usage;
   /** Set for agent replies. */
   steps?: AgentStep[];
+  /** An action waiting for the user's approval. */
+  approval?: ApprovalRequest;
 }
 
 export type Turn = UserTurn | AssistantTurn;
@@ -109,6 +112,13 @@ export function applyToTurn(
       return { ...turn, content: '' };
     case 'agent.snapshot':
       return event.turn;
+    case 'agent.approval':
+      return { ...turn, approval: event.approval };
+    case 'agent.approval_done': {
+      if (turn.approval?.approvalId !== event.approvalId) return turn;
+      const { approval: _done, ...rest } = turn;
+      return rest;
+    }
   }
 }
 

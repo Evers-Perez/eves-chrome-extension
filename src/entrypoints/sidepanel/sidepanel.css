@@ -374,3 +374,43 @@ button.icon {
   font-size: 13px;
   color: var(--text-muted);
 }
+
+.approval {
+  border: 1px solid var(--accent);
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.approval.risky {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.approval p {
+  margin: 0;
+}
+
+.approval-action {
+  font-weight: 500;
+}
+
+.approval-risk {
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.approval-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.approval-buttons button {
+  font-size: 13px;
+  padding: 4px 10px;
+}

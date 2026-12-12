@@ -11,8 +11,19 @@ import { runAgent } from '../agent/loop.ts';
 import type { BackgroundEvent } from '../agent/protocol.ts';
 import { getOllamaCapabilities } from '../providers/ollama.ts';
 import type { ChatMessage, ModelCapabilities } from '../providers/types.ts';
-import { isConfigured, loadSettings, type AgentSettings } from '../storage/settings.ts';
+import {
+  PermissionGate,
+  type ApprovalDecision,
+  type ApprovalRequest,
+} from '../permissions/gate.ts';
+import {
+  isConfigured,
+  loadSettings,
+  updateSettings,
+  type AgentSettings,
+} from '../storage/settings.ts';
 import { toolsFor } from '../tools/index.ts';
+import { ToolError } from '../tools/types.ts';
 import { TabGroupAgentTabs } from './agent-tabs.ts';
 import { getTargetTab } from './page-text.ts';
 import { ensureServerOriginRule } from './server-origin.ts';
@@ -29,6 +40,37 @@ interface ActiveRun {
 }
 
 const active = new Map<string, ActiveRun>();
+
+/** Approval prompts waiting for the user, keyed by run and approval id. */
+const pendingApprovals = new Map<string, (decision: ApprovalDecision) => void>();
+
+/** Called when the panel answers an approval prompt. */
+export function resolveApproval(runId: string, approvalId: string, decision: ApprovalDecision) {
+  pendingApprovals.get(`${runId}:${approvalId}`)?.(decision);
+}
+
+function askUser(
+  runId: string,
+  request: ApprovalRequest,
+  emit: (event: BackgroundEvent) => void,
+  signal: AbortSignal,
+): Promise<ApprovalDecision> {
+  const key = `${runId}:${request.approvalId}`;
+  return new Promise<ApprovalDecision>((resolve, reject) => {
+    const onAbort = () => {
+      reject(new ToolError('Stopped by the user.'));
+    };
+    pendingApprovals.set(key, (decision) => {
+      signal.removeEventListener('abort', onAbort);
+      resolve(decision);
+    });
+    signal.addEventListener('abort', onAbort, { once: true });
+    emit({ type: 'agent.approval', id: runId, approval: request });
+  }).finally(() => {
+    pendingApprovals.delete(key);
+    emit({ type: 'agent.approval_done', id: runId, approvalId: request.approvalId });
+  });
+}
 
 async function persist(turn: AssistantTurn): Promise<void> {
   const stored = await runStore.getValue();
@@ -81,6 +123,20 @@ export async function startAgentRun(
     );
     const { vision, toolMode } = resolveModes(settings.agent, caps);
 
+    let permissions = settings.permissions;
+    const gate = new PermissionGate({
+      settings: () => permissions,
+      ask: (request) => askUser(id, request, emit, controller.signal),
+      allowSite: async (site) => {
+        const latest = await loadSettings();
+        const next = await updateSettings({
+          permissions: { sites: { ...latest.permissions.sites, [site]: 'allow' } },
+        });
+        permissions = next.permissions;
+      },
+      newId: () => crypto.randomUUID(),
+    });
+
     await runAgent(
       {
         id,
@@ -92,7 +148,12 @@ export async function startAgentRun(
         model: settings.server.model,
         settings: settings.agent,
         tools: toolsFor({ vision }),
-        toolContext: { tabs, signal: controller.signal, vision },
+        toolContext: {
+          tabs,
+          signal: controller.signal,
+          vision,
+          authorize: (request) => gate.authorize(request),
+        },
         toolMode,
         signal: controller.signal,
         emit,

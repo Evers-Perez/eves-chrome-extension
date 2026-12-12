@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { AgentStep, AssistantTurn, Turn } from '../../agent/conversation.ts';
+import type { ApprovalDecision, ApprovalRequest } from '../../permissions/gate.ts';
 import { Markdown } from './Markdown.tsx';
 
 function Thinking({ turn }: { turn: AssistantTurn }) {
@@ -90,7 +91,71 @@ function Step({ step }: { step: AgentStep }) {
   );
 }
 
-export function Message(props: { turn: Turn; showThinking: boolean; onRetry?: () => void }) {
+function Approval(props: {
+  approval: ApprovalRequest;
+  onAnswer: (decision: ApprovalDecision) => void;
+}) {
+  const { approval } = props;
+  return (
+    <div
+      className={`approval${approval.risk ? ' risky' : ''}`}
+      role="alertdialog"
+      aria-label="Approve this action?"
+    >
+      <p className="approval-title">
+        Allow on <strong>{approval.site}</strong>?
+      </p>
+      <p className="approval-action">{approval.description}</p>
+      {approval.risk && <p className="approval-risk">This {approval.risk}.</p>}
+      <div className="approval-buttons">
+        <button
+          type="button"
+          className="primary"
+          onClick={() => {
+            props.onAnswer('once');
+          }}
+        >
+          Allow once
+        </button>
+        {!approval.risk && (
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                props.onAnswer('task');
+              }}
+            >
+              Allow for this task
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                props.onAnswer('always');
+              }}
+            >
+              Always allow on this site
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            props.onAnswer('deny');
+          }}
+        >
+          Deny
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function Message(props: {
+  turn: Turn;
+  showThinking: boolean;
+  onRetry?: () => void;
+  onApprove?: (approvalId: string, decision: ApprovalDecision) => void;
+}) {
   const { turn } = props;
 
   if (turn.role === 'user') {
@@ -122,6 +187,14 @@ export function Message(props: { turn: Turn; showThinking: boolean; onRetry?: ()
             ),
           )}
         </ol>
+      )}
+      {turn.approval && props.onApprove && (
+        <Approval
+          approval={turn.approval}
+          onAnswer={(decision) => {
+            if (turn.approval) props.onApprove?.(turn.approval.approvalId, decision);
+          }}
+        />
       )}
       {waiting && <div className="typing" aria-label="Waiting for the model" />}
       {turn.content && <Markdown text={turn.content} />}

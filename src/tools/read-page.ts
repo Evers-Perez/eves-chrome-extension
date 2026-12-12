@@ -1,5 +1,6 @@
 import { buildPageMap, formatPageMap, type PageMapFilter } from '../browser/page-map.ts';
 import { runInTab } from '../browser/scripting.ts';
+import { authorizeCurrentTab } from './authorize.ts';
 import { defineTool } from './types.ts';
 
 export const READ_PAGE_MAX_CHARS = 12_000;
@@ -20,6 +21,7 @@ export const readPage = defineTool<{ filter?: PageMapFilter }>({
   },
   readOnly: true,
   async run(args, ctx) {
+    await authorizeCurrentTab(ctx, 'read', 'read_page', 'Read the page');
     // Models sometimes send other values; anything but "all" means the default.
     const filter: PageMapFilter =
       (args.filter as string | undefined) === 'all' ? 'all' : 'interactive';

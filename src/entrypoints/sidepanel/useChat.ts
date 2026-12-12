@@ -18,6 +18,7 @@ import {
   type Turn,
 } from '../../agent/conversation.ts';
 import { CHAT_PORT, type BackgroundEvent, type PanelRequest } from '../../agent/protocol.ts';
+import type { ApprovalDecision } from '../../permissions/gate.ts';
 import type { PanelMode } from '../../storage/settings.ts';
 
 const conversationItem = storage.defineItem<Turn[]>('session:conversation', { fallback: [] });
@@ -152,11 +153,18 @@ export function useChat() {
     });
   }, [post]);
 
+  const approve = useCallback(
+    (id: string, approvalId: string, decision: ApprovalDecision) => {
+      post({ type: 'agent.approve', id, approvalId, decision });
+    },
+    [post],
+  );
+
   const clear = useCallback(() => {
     stop();
     turnsRef.current = [];
     setTurns([]);
   }, [stop]);
 
-  return { turns, loaded, streaming, send, stop, retry, clear };
+  return { turns, loaded, streaming, send, stop, retry, clear, approve };
 }

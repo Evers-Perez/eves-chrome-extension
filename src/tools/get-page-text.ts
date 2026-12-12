@@ -1,5 +1,6 @@
 import { extractPageText } from '../browser/page-text.ts';
 import { runInTab } from '../browser/scripting.ts';
+import { authorizeCurrentTab } from './authorize.ts';
 import { defineTool } from './types.ts';
 
 export const GET_PAGE_TEXT_MAX_CHARS = 20_000;
@@ -11,6 +12,7 @@ export const getPageText = defineTool<Record<string, never>>({
   parameters: { type: 'object', properties: {} },
   readOnly: true,
   async run(_args, ctx) {
+    await authorizeCurrentTab(ctx, 'read', 'get_page_text', 'Read the page text');
     const page = await runInTab(ctx.tabs.currentTabId, extractPageText, []);
     const truncated = page.text.length > GET_PAGE_TEXT_MAX_CHARS;
     const text = truncated ? page.text.slice(0, GET_PAGE_TEXT_MAX_CHARS) : page.text;

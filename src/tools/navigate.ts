@@ -49,7 +49,9 @@ export const navigate = defineTool<{ url: string }>({
     else if (target === 'forward') await browser.tabs.goForward(tabId);
     else {
       const current = await browser.tabs.get(tabId);
-      await browser.tabs.update(tabId, { url: normalizeUrl(target, current.url) });
+      const url = normalizeUrl(target, current.url);
+      await ctx.authorize({ kind: 'navigate', tool: 'navigate', url, description: `Go to ${url}` });
+      await browser.tabs.update(tabId, { url });
     }
     // Let the navigation start before waiting for it to finish.
     await new Promise((r) => setTimeout(r, 100));

@@ -1,5 +1,6 @@
 import { buildPageMap, searchLines } from '../browser/page-map.ts';
 import { runInTab } from '../browser/scripting.ts';
+import { authorizeCurrentTab } from './authorize.ts';
 import { defineTool, stringArg } from './types.ts';
 
 export const find = defineTool<{ query: string }>({
@@ -15,6 +16,7 @@ export const find = defineTool<{ query: string }>({
   },
   readOnly: true,
   async run(args, ctx) {
+    await authorizeCurrentTab(ctx, 'read', 'find', 'Search the page');
     const query = stringArg(args, 'query');
     const map = await runInTab(ctx.tabs.currentTabId, buildPageMap, [
       { filter: 'all', maxChars: 200_000 },

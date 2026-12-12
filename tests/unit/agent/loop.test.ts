@@ -38,6 +38,7 @@ const look = defineTool<Record<string, never>>({
 
 const toolContext: ToolContext = {
   vision: true,
+  authorize: () => Promise.resolve(),
   signal: new AbortController().signal,
   tabs: {
     currentTabId: 1,

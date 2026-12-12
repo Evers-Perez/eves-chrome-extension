@@ -1,5 +1,6 @@
 // The browser tools the agent can call. Each tool is one file in this folder:
 // its JSON schema (what the model sees) and its executor.
+import type { AccessRequest } from '../permissions/gate.ts';
 import type { ToolDefinition } from '../providers/types.ts';
 
 /** The tabs the agent works in: the tab it started in plus any it opened. */
@@ -16,6 +17,11 @@ export interface ToolContext {
   signal: AbortSignal;
   /** Whether screenshots can be sent to the model. */
   vision: boolean;
+  /**
+   * Checks site permissions (asking the user when needed) before a tool reads
+   * or acts on a page. Throws a ToolError when the answer is no.
+   */
+  authorize: (request: AccessRequest) => Promise<void>;
 }
 
 export interface ToolResult {

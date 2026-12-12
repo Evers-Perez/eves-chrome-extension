@@ -4,6 +4,7 @@
 // background, which streams events back over the port; closing the panel
 // disconnects the port and stops the request.
 import type { ChatMessage, ProviderErrorKind, Usage } from '../providers/types.ts';
+import type { ApprovalDecision, ApprovalRequest } from '../permissions/gate.ts';
 import type { AgentStep, AssistantTurn } from './conversation.ts';
 
 export const CHAT_PORT = 'eves-chat';
@@ -14,7 +15,9 @@ export type PanelRequest =
   /** Runs the agent on the last user message; earlier messages are context. */
   | { type: 'agent.start'; id: string; messages: ChatMessage[] }
   /** Asks for the current state of agent runs, e.g. after reopening the panel. */
-  | { type: 'agent.sync'; ids: string[] };
+  | { type: 'agent.sync'; ids: string[] }
+  /** The user's answer to an approval prompt. */
+  | { type: 'agent.approve'; id: string; approvalId: string; decision: ApprovalDecision };
 
 export type BackgroundEvent =
   | { type: 'chat.reasoning'; id: string; text: string }
@@ -24,6 +27,9 @@ export type BackgroundEvent =
   /** The streamed text was a preamble to tool calls, not the answer. */
   | { type: 'agent.reset_content'; id: string }
   | { type: 'agent.snapshot'; id: string; turn: AssistantTurn }
+  /** The agent waits for the user to allow or deny an action. */
+  | { type: 'agent.approval'; id: string; approval: ApprovalRequest }
+  | { type: 'agent.approval_done'; id: string; approvalId: string }
   | {
       type: 'chat.error';
       id: string;

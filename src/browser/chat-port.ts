@@ -7,7 +7,7 @@ import { browser, type Browser } from 'wxt/browser';
 import { runChat } from '../agent/chat.ts';
 import { CHAT_PORT, type BackgroundEvent, type PanelRequest } from '../agent/protocol.ts';
 import { loadSettings } from '../storage/settings.ts';
-import { agentRunSnapshot, startAgentRun, stopAgentRun } from './agent-runner.ts';
+import { agentRunSnapshot, resolveApproval, startAgentRun, stopAgentRun } from './agent-runner.ts';
 import { ensureServerOriginRule } from './server-origin.ts';
 
 const ports = new Set<Browser.runtime.Port>();
@@ -74,6 +74,9 @@ function handlePort(port: Browser.runtime.Port): void {
         break;
       case 'agent.start':
         void startAgentRun(message.id, message.messages, broadcast);
+        break;
+      case 'agent.approve':
+        resolveApproval(message.id, message.approvalId, message.decision);
         break;
       case 'agent.sync':
         for (const id of message.ids) {
