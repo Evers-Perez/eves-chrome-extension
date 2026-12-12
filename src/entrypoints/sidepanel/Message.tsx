@@ -42,6 +42,13 @@ const TOOL_LABELS: Record<string, string> = {
   get_page_text: 'Read the text',
   screenshot: 'Screenshot',
   zoom: 'Zoom in',
+  click: 'Click',
+  type: 'Type',
+  form_input: 'Set field',
+  key: 'Press',
+  scroll: 'Scroll',
+  hover: 'Hover',
+  drag: 'Drag',
   navigate: 'Go to',
   tabs_context: 'List tabs',
   tabs_create: 'Open a tab',
@@ -50,12 +57,19 @@ const TOOL_LABELS: Record<string, string> = {
 
 function stepTitle(step: Extract<AgentStep, { kind: 'tool' }>): string {
   const label = TOOL_LABELS[step.name] ?? step.name;
+  const a = step.args;
   const detail =
-    typeof step.args.query === 'string'
-      ? `“${step.args.query}”`
-      : typeof step.args.url === 'string'
-        ? step.args.url
-        : '';
+    typeof a.query === 'string'
+      ? `“${a.query}”`
+      : typeof a.url === 'string'
+        ? a.url
+        : typeof a.keys === 'string'
+          ? a.keys
+          : typeof a.direction === 'string'
+            ? a.direction
+            : typeof a.ref === 'string'
+              ? `[${a.ref}]`
+              : '';
   return detail ? `${label} ${detail}` : label;
 }
 

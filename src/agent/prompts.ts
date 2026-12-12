@@ -38,6 +38,10 @@ export function agentSystemPrompt(options: AgentPromptOptions, now: Date = new D
     'How to work:',
     '- Start with read_page or find. Elements have refs like [e12]; use them to point at elements.',
     '- Use get_page_text to read articles and long content.',
+    '- To act, prefer refs: click, type (with the field ref), form_input for selects and checkboxes, key for Enter, Tab and shortcuts. Use coordinates from a screenshot only when an element has no ref.',
+    '- After an action, check what changed (read_page or find) before the next one. Refs can change when the page changes.',
+    "- Some actions need the user's approval. If an action is declined or a site is not allowed, do not try another way around it; tell the user.",
+    '- Never enter passwords, payment details or other secrets unless the user gave them to you for this task.',
     options.vision
       ? '- Use screenshot only when layout, images or colours matter; it costs more than reading the page.'
       : '- You cannot see images; rely on the page outline and text.',
