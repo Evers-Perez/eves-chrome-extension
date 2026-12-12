@@ -18,10 +18,15 @@ Part of the Eves tooling family. MIT licensed.
 - Chat with your local model in the side panel, with streaming and visible
   thinking.
 - Ask about the page you are on: the page's text goes with your question.
+- **Browse mode:** give it a task and the model works through it in your tab:
+  it reads the page as a labelled outline, finds elements, reads text, takes
+  screenshots (for models that accept images), navigates and opens tabs, in a
+  tab group named Eves. Runs continue if you close the panel.
+- Works with models that lack tool calling, by describing the tools in the
+  prompt.
 
-Planned (see the [roadmap](docs/ROADMAP.md)): an agent that reads pages, finds
-elements, takes screenshots, navigates, and, once you allow it per site,
-clicks, types and fills forms; saved and scheduled workflows.
+Planned (see the [roadmap](docs/ROADMAP.md)): clicking, typing and filling
+forms, gated by per-site permissions; saved and scheduled workflows.
 
 ## Requirements
 
