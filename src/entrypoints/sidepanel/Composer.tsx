@@ -3,6 +3,7 @@ import { useState, type KeyboardEvent } from 'react';
 export function Composer(props: {
   disabled: boolean;
   streaming: boolean;
+  placeholder?: string;
   /** Returns false to keep the text, e.g. when the message could not be sent. */
   onSend: (text: string) => boolean | Promise<boolean>;
   onStop: () => void;
@@ -36,7 +37,9 @@ export function Composer(props: {
       <div className="composer-box">
         <textarea
           aria-label="Message"
-          placeholder={props.disabled ? 'Connect a server to start' : 'Ask anything'}
+          placeholder={
+            props.disabled ? 'Connect a server to start' : (props.placeholder ?? 'Ask anything')
+          }
           value={text}
           disabled={props.disabled}
           rows={1}

@@ -276,3 +276,101 @@ button.icon {
   border-color: var(--accent);
   color: var(--text);
 }
+
+.mode-switch {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 2px;
+  margin-right: 4px;
+}
+
+.mode-switch button {
+  border: none;
+  background: transparent;
+  padding: 2px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+  color: var(--text-muted);
+}
+
+.mode-switch button[aria-checked='true'] {
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.step-toggle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  padding: 3px 6px;
+  margin-left: -6px;
+  font-size: 13px;
+}
+
+.step-icon {
+  width: 14px;
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.step.done .step-icon {
+  color: var(--ok);
+}
+
+.step.error .step-icon,
+.step-error {
+  color: var(--danger);
+}
+
+.step-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.step-summary {
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 45%;
+}
+
+.step-detail {
+  margin: 2px 0 6px 22px;
+  font-size: 12px;
+}
+
+.step-detail pre {
+  margin: 0;
+  background: var(--bg-subtle);
+  border-radius: 6px;
+  padding: 6px 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.step-error {
+  margin: 4px 0 0;
+}
+
+.step-note {
+  margin: 2px 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { AssistantTurn, Turn } from '../../agent/conversation.ts';
+import type { AgentStep, AssistantTurn, Turn } from '../../agent/conversation.ts';
 import { Markdown } from './Markdown.tsx';
 
 function Thinking({ turn }: { turn: AssistantTurn }) {
@@ -34,6 +34,62 @@ function Thinking({ turn }: { turn: AssistantTurn }) {
   );
 }
 
+const TOOL_LABELS: Record<string, string> = {
+  read_page: 'Read the page',
+  find: 'Find',
+  get_page_text: 'Read the text',
+  screenshot: 'Screenshot',
+  zoom: 'Zoom in',
+  navigate: 'Go to',
+  tabs_context: 'List tabs',
+  tabs_create: 'Open a tab',
+  switch_tab: 'Switch tab',
+};
+
+function stepTitle(step: Extract<AgentStep, { kind: 'tool' }>): string {
+  const label = TOOL_LABELS[step.name] ?? step.name;
+  const detail =
+    typeof step.args.query === 'string'
+      ? `“${step.args.query}”`
+      : typeof step.args.url === 'string'
+        ? step.args.url
+        : '';
+  return detail ? `${label} ${detail}` : label;
+}
+
+function Step({ step }: { step: AgentStep }) {
+  const [open, setOpen] = useState(false);
+  if (step.kind === 'note') return <p className="step-note">{step.text}</p>;
+  const icon = step.status === 'running' ? '◌' : step.status === 'done' ? '✓' : '✕';
+  return (
+    <li className={`step ${step.status}`}>
+      <button
+        type="button"
+        className="ghost step-toggle"
+        aria-expanded={open}
+        onClick={() => {
+          setOpen(!open);
+        }}
+      >
+        <span
+          className={`step-icon${step.status === 'running' ? ' pulse' : ''}`}
+          aria-hidden="true"
+        >
+          {icon}
+        </span>
+        <span className="step-title">{stepTitle(step)}</span>
+        {step.summary && <span className="step-summary">{step.summary}</span>}
+      </button>
+      {open && (
+        <div className="step-detail">
+          <pre>{JSON.stringify(step.args, null, 2)}</pre>
+          {step.error && <p className="step-error">{step.error}</p>}
+        </div>
+      )}
+    </li>
+  );
+}
+
 export function Message(props: { turn: Turn; showThinking: boolean; onRetry?: () => void }) {
   const { turn } = props;
 
@@ -54,9 +110,25 @@ export function Message(props: { turn: Turn; showThinking: boolean; onRetry?: ()
   return (
     <div className="message assistant" aria-busy={turn.status === 'streaming'}>
       {props.showThinking && turn.reasoning && <Thinking turn={turn} />}
+      {turn.steps && turn.steps.length > 0 && (
+        <ol className="steps" aria-label="Steps">
+          {turn.steps.map((step) =>
+            step.kind === 'note' ? (
+              <li key={step.id} className="step">
+                <Step step={step} />
+              </li>
+            ) : (
+              <Step key={step.id} step={step} />
+            ),
+          )}
+        </ol>
+      )}
       {waiting && <div className="typing" aria-label="Waiting for the model" />}
       {turn.content && <Markdown text={turn.content} />}
       {turn.status === 'stopped' && <p className="muted small">Stopped.</p>}
+      {turn.finishReason === 'max_steps' && (
+        <p className="muted small">Reached the step limit before finishing.</p>
+      )}
       {turn.finishReason === 'length' && (
         <p className="muted small">
           Cut off at the token limit. Raise it in the settings for longer replies.

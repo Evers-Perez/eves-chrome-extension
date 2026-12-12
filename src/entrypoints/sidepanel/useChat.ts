@@ -7,14 +7,18 @@ import { storage } from 'wxt/utils/storage';
 import {
   applyEvent,
   failStreaming,
+  isAgentTurn,
   isStreaming,
   newId,
+  runningAgentIds,
   startAssistantTurn,
   toModelMessages,
+  type AssistantTurn,
   type PageContext,
   type Turn,
 } from '../../agent/conversation.ts';
 import { CHAT_PORT, type BackgroundEvent, type PanelRequest } from '../../agent/protocol.ts';
+import type { PanelMode } from '../../storage/settings.ts';
 
 const conversationItem = storage.defineItem<Turn[]>('session:conversation', { fallback: [] });
 
@@ -28,19 +32,29 @@ export function useChat() {
     turnsRef.current = turns;
   }, [turns]);
 
-  useEffect(() => {
-    void conversationItem.getValue().then((saved) => {
-      // A reply that was streaming when the panel closed was stopped.
-      setTurns(failStreaming(saved, 'Stopped when the panel closed.'));
-      setLoaded(true);
-    });
-  }, []);
-
-  // Save after every change except streamed tokens, which arrive too often.
+  // Save the conversation. New turns, steps and status changes are saved at
+  // once (the panel can close any moment); streamed tokens at most once a
+  // second.
   const streaming = isStreaming(turns);
+  const structure = turns
+    .map((t) =>
+      t.role === 'assistant' ? `${t.id}:${t.status}:${String(t.steps?.length ?? 0)}` : t.id,
+    )
+    .join('|');
+  const savedStructure = useRef('');
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    if (loaded && !streaming) void conversationItem.setValue(turns);
-  }, [turns, loaded, streaming]);
+    if (!loaded) return;
+    if (structure !== savedStructure.current || !streaming) {
+      savedStructure.current = structure;
+      void conversationItem.setValue(turns);
+      return;
+    }
+    saveTimer.current ??= setTimeout(() => {
+      saveTimer.current = null;
+      void conversationItem.setValue(turnsRef.current);
+    }, 1000);
+  }, [turns, loaded, streaming, structure]);
 
   useEffect(
     () => () => {
@@ -58,10 +72,31 @@ export function useChat() {
     port.onDisconnect.addListener(() => {
       portRef.current = null;
       setTurns((cur) => failStreaming(cur, 'Lost the connection to the extension. Try again.'));
+      // Agent runs live in the background; ask what became of them.
+      const ids = runningAgentIds(turnsRef.current);
+      if (ids.length > 0)
+        setTimeout(() => connectRef.current?.().postMessage({ type: 'agent.sync', ids }), 500);
     });
     portRef.current = port;
     return port;
   }, []);
+  const connectRef = useRef<(() => Browser.runtime.Port) | null>(null);
+  useEffect(() => {
+    connectRef.current = getPort;
+  }, [getPort]);
+
+  useEffect(() => {
+    void conversationItem.getValue().then((saved) => {
+      // A chat reply that was streaming when the panel closed was stopped
+      // with it; agent runs keep going in the background, so resync them.
+      const turns = failStreaming(saved, 'Stopped when the panel closed.');
+      turnsRef.current = turns;
+      setTurns(turns);
+      setLoaded(true);
+      const ids = runningAgentIds(turns);
+      if (ids.length > 0) getPort().postMessage({ type: 'agent.sync', ids });
+    });
+  }, [getPort]);
 
   const post = useCallback(
     (request: PanelRequest) => {
@@ -71,13 +106,21 @@ export function useChat() {
   );
 
   const send = useCallback(
-    (text: string, page?: PageContext) => {
+    (text: string, options: { page?: PageContext; mode?: PanelMode } = {}) => {
+      const { page, mode = 'chat' } = options;
       const user: Turn = { id: newId(), role: 'user', text, ...(page ? { page } : {}) };
-      const reply = startAssistantTurn(newId());
+      const reply: AssistantTurn = {
+        ...startAssistantTurn(newId()),
+        ...(mode === 'browse' ? { steps: [] } : {}),
+      };
       const next = [...turnsRef.current, user];
       turnsRef.current = [...next, reply];
       setTurns(turnsRef.current);
-      post({ type: 'chat.start', id: reply.id, messages: toModelMessages(next) });
+      post({
+        type: mode === 'browse' ? 'agent.start' : 'chat.start',
+        id: reply.id,
+        messages: toModelMessages(next),
+      });
     },
     [post],
   );
@@ -93,11 +136,20 @@ export function useChat() {
     const cur = turnsRef.current;
     const lastUser = cur.findLastIndex((t) => t.role === 'user');
     if (lastUser === -1) return;
+    const failed = cur[lastUser + 1];
+    const agent = failed !== undefined && isAgentTurn(failed);
     const kept = cur.slice(0, lastUser + 1);
-    const reply = startAssistantTurn(newId());
+    const reply: AssistantTurn = {
+      ...startAssistantTurn(newId()),
+      ...(agent ? { steps: [] } : {}),
+    };
     turnsRef.current = [...kept, reply];
     setTurns(turnsRef.current);
-    post({ type: 'chat.start', id: reply.id, messages: toModelMessages(kept) });
+    post({
+      type: agent ? 'agent.start' : 'chat.start',
+      id: reply.id,
+      messages: toModelMessages(kept),
+    });
   }, [post]);
 
   const clear = useCallback(() => {

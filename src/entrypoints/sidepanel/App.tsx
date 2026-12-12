@@ -104,16 +104,38 @@ export function App() {
         return false;
       }
     }
-    chat.send(text, page);
+    chat.send(text, { ...(page ? { page } : {}), mode: settings?.mode ?? 'chat' });
     setAttachPage(false);
     return true;
   }
+
+  const browse = settings.mode === 'browse';
 
   return (
     <div className="panel">
       <header className="panel-header">
         {configured ? <ModelPicker settings={settings} /> : <span className="title">Eves</span>}
         <div className="header-actions">
+          {configured && (
+            <div className="mode-switch" role="radiogroup" aria-label="Mode">
+              {(['chat', 'browse'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  role="radio"
+                  aria-checked={settings.mode === mode}
+                  title={
+                    mode === 'chat'
+                      ? 'Chat with the model'
+                      : 'Let the model read and navigate pages to do a task'
+                  }
+                  onClick={() => void updateSettings({ mode })}
+                >
+                  {mode === 'chat' ? 'Chat' : 'Browse'}
+                </button>
+              ))}
+            </div>
+          )}
           <button
             type="button"
             className="ghost icon"
@@ -149,12 +171,22 @@ export function App() {
         {configured && chat.turns.length === 0 && (
           <div className="empty">
             <h1>Eves</h1>
-            <p className="muted">
-              Chatting with <strong>{settings.server.model}</strong> on your server.
-            </p>
-            <button type="button" onClick={() => void send('Summarize this page.', true)}>
-              Summarize this page
-            </button>
+            {browse ? (
+              <p className="muted">
+                Give <strong>{settings.server.model}</strong> a task. It works in this tab and any
+                tabs it opens, in a group named Eves. It can read pages and navigate, but cannot
+                click or type yet.
+              </p>
+            ) : (
+              <>
+                <p className="muted">
+                  Chatting with <strong>{settings.server.model}</strong> on your server.
+                </p>
+                <button type="button" onClick={() => void send('Summarize this page.', true)}>
+                  Summarize this page
+                </button>
+              </>
+            )}
           </div>
         )}
         {chat.turns.map((turn, i) => (
@@ -169,6 +201,7 @@ export function App() {
 
       <Composer
         disabled={!configured}
+        placeholder={browse ? 'What should Eves do?' : 'Ask anything'}
         streaming={chat.streaming}
         onSend={(text) => send(text)}
         onStop={chat.stop}
@@ -179,7 +212,7 @@ export function App() {
                 {pageError}
               </p>
             )}
-            {configured && (
+            {configured && !browse && (
               <div className="accessories">
                 <button
                   type="button"
