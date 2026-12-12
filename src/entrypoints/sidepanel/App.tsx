@@ -13,7 +13,15 @@ import {
 } from '../../storage/settings.ts';
 import { isAgentTurn } from '../../agent/conversation.ts';
 import { listShortcuts, watchShortcuts, type Shortcut } from '../../storage/shortcuts.ts';
+import type { DemoStep } from '../../workflows/demo.ts';
+import {
+  DEMO_START,
+  DEMO_STOP,
+  demoItem,
+  type DemoRecording,
+} from '../../workflows/demo-recorder.ts';
 import { Composer } from './Composer.tsx';
+import { DemoDraft } from './DemoDraft.tsx';
 import { History } from './History.tsx';
 import { Message } from './Message.tsx';
 import { useChat } from './useChat.ts';
@@ -65,6 +73,30 @@ export function App() {
   const [pageError, setPageError] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
   const [shortcuts, setShortcuts] = useState<Shortcut[]>([]);
+  const [recording, setRecording] = useState<DemoRecording | null>(null);
+  const [demoSteps, setDemoSteps] = useState<DemoStep[] | null>(null);
+
+  useEffect(() => {
+    void demoItem.getValue().then(setRecording);
+    return demoItem.watch(setRecording);
+  }, []);
+
+  async function startRecording() {
+    setPageError(null);
+    const answer = await browser.runtime.sendMessage<
+      { type: string },
+      { ok: true } | { ok: false; error: string }
+    >({ type: DEMO_START });
+    if (!answer.ok) setPageError(answer.error);
+  }
+
+  async function stopRecording() {
+    const answer = await browser.runtime.sendMessage<{ type: string }, { steps: DemoStep[] }>({
+      type: DEMO_STOP,
+    });
+    setShowHistory(false);
+    setDemoSteps(answer.steps);
+  }
 
   useEffect(() => {
     void listShortcuts().then(setShortcuts);
@@ -195,6 +227,18 @@ export function App() {
         />
       )}
       <div className="messages" ref={listRef} aria-live="polite" hidden={showHistory}>
+        {demoSteps && (
+          <DemoDraft
+            steps={demoSteps}
+            onRun={(prompt, startUrl) => {
+              setDemoSteps(null);
+              chat.send(prompt, { mode: 'browse', ...(startUrl ? { startUrl } : {}) });
+            }}
+            onClose={() => {
+              setDemoSteps(null);
+            }}
+          />
+        )}
         {!configured && (
           <div className="empty">
             <h1>Eves</h1>
@@ -268,6 +312,32 @@ export function App() {
               <p className="notice error small" role="alert">
                 {pageError}
               </p>
+            )}
+            {recording && (
+              <div className="recording" role="status">
+                <span className="rec-dot" aria-hidden="true" />
+                <span>
+                  {recording.tabId === -1
+                    ? 'The recorded tab was closed.'
+                    : `Recording your steps in “${recording.title}”.`}{' '}
+                  {String(Math.max(recording.steps.length - 1, 0))} so far.
+                </span>
+                <button type="button" onClick={() => void stopRecording()}>
+                  Stop recording
+                </button>
+              </div>
+            )}
+            {configured && browse && !recording && (
+              <div className="accessories">
+                <button
+                  type="button"
+                  className="chip"
+                  title="Do a task yourself while Eves watches, then save it as a shortcut"
+                  onClick={() => void startRecording()}
+                >
+                  <span aria-hidden="true">●</span> Record a workflow
+                </button>
+              </div>
             )}
             {configured && !browse && (
               <div className="accessories">

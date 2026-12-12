@@ -538,3 +538,72 @@ button.icon {
   flex: 1;
   min-width: 0;
 }
+
+.recording {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--danger);
+  background: var(--danger-soft);
+  border-radius: var(--radius);
+  font-size: 13px;
+}
+
+.recording span:nth-child(2) {
+  flex: 1;
+}
+
+.rec-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--danger);
+  animation: rec 1.2s ease-in-out infinite;
+}
+
+@keyframes rec {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rec-dot {
+    animation: none;
+  }
+}
+
+.demo-draft {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+
+.demo-draft h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.demo-draft label {
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 4px;
+}
+
+.demo-draft textarea {
+  font: inherit;
+  font-size: 13px;
+  resize: vertical;
+}
+
+.demo-draft .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}

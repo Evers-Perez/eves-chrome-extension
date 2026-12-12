@@ -5,6 +5,7 @@ import { broadcast, listenForChatPorts } from '../browser/chat-port.ts';
 import { listenForPageStop } from '../browser/indicator.ts';
 import { ensureServerOriginRule } from '../browser/server-origin.ts';
 import { loadSettings, watchSettings } from '../storage/settings.ts';
+import { listenForDemos } from '../workflows/demo-recorder.ts';
 import { listenForNotifications } from '../workflows/notify.ts';
 import { startScheduler } from '../workflows/scheduler.ts';
 
@@ -22,4 +23,5 @@ export default defineBackground(() => {
   listenForPageStop(stopAllAgentRuns);
   listenForNotifications(resolveApproval);
   startScheduler(broadcast);
+  listenForDemos();
 });
