@@ -25,6 +25,7 @@ import {
 import { toolsFor } from '../tools/index.ts';
 import { ToolError } from '../tools/types.ts';
 import { TabGroupAgentTabs } from './agent-tabs.ts';
+import { detach, resetCanceled } from './debugger.ts';
 import { getTargetTab } from './page-text.ts';
 import { ensureServerOriginRule } from './server-origin.ts';
 
@@ -118,6 +119,7 @@ export async function startAgentRun(
     const target = (await getTargetTab()) ?? (await browser.tabs.create({ active: true }));
     if (target.id === undefined) throw new Error('No tab to work in.');
     const tabs = await TabGroupAgentTabs.start(target.id);
+    resetCanceled();
     const caps = await getOllamaCapabilities(settings.server, settings.server.model).catch(
       () => null,
     );
@@ -195,6 +197,8 @@ export async function startAgentRun(
     }
     await persist(run.turn);
     active.delete(id);
+    // Release the tabs (and Chrome's debugging bar) once no run needs them.
+    if (active.size === 0) await detach();
   }
 }
 

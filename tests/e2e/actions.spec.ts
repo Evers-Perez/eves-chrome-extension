@@ -1,0 +1,102 @@
+import { readFileSync } from 'node:fs';
+import type { BrowserContext, Page } from '@playwright/test';
+import type { MockLlmServer } from '../mock-llm/server.ts';
+import { expect, test } from './fixtures.ts';
+
+const form = readFileSync(new URL('../fixtures/form.html', import.meta.url), 'utf8');
+
+async function setUp(
+  context: BrowserContext,
+  extensionId: string,
+  llm: MockLlmServer,
+  permissions: Record<string, unknown>,
+) {
+  llm.setPage('/form', form);
+  const site = await context.newPage();
+  await site.goto(`${llm.url}/form`);
+  const panel = await context.newPage();
+  await panel.goto(`chrome-extension://${extensionId}/options.html`);
+  await panel.evaluate(
+    async ([url, perms]) => {
+      await chrome.storage.local.set({
+        settings: {
+          server: { baseUrl: url, apiKey: '', model: 'mock-text' },
+          mode: 'browse',
+          permissions: perms,
+        },
+      });
+    },
+    [llm.url, permissions] as const,
+  );
+  await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  return { site, panel };
+}
+
+async function send(panel: Page, text: string) {
+  await panel.getByRole('textbox', { name: 'Message' }).fill(text);
+  await panel.keyboard.press('Enter');
+}
+
+function toolResults(llm: MockLlmServer): string[] {
+  const last = llm.requests.filter((r) => r.path === '/v1/chat/completions').at(-1)?.body as
+    { messages: { role: string; content: unknown }[] } | undefined;
+  return (last?.messages ?? [])
+    .filter((m) => m.role === 'tool')
+    .map((m) => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content)));
+}
+
+test('types, presses keys, sets fields and clicks with real input on an allowed site', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  const { site, panel } = await setUp(context, extensionId, llm, {
+    sites: { '127.0.0.1': 'allow' },
+  });
+  llm.enqueue(
+    { toolCalls: [{ name: 'read_page', arguments: {} }] },
+    { toolCalls: [{ name: 'type', arguments: { ref: 'e1', text: 'Ada' } }] },
+    { toolCalls: [{ name: 'key', arguments: { keys: 'Enter' } }] },
+    { toolCalls: [{ name: 'form_input', arguments: { ref: 'e2', value: 'Large' } }] },
+    { toolCalls: [{ name: 'form_input', arguments: { ref: 'e3', value: true } }] },
+    { toolCalls: [{ name: 'click', arguments: { ref: 'e4' } }] },
+    { content: 'Saved the order.' },
+  );
+  await send(panel, 'Fill in the order for Ada, large, gift wrapped, and save it.');
+  await expect(panel.getByText('Saved the order.')).toBeVisible();
+  await expect(panel.locator('.step.error')).toHaveCount(0);
+  await expect(panel.getByRole('alertdialog')).toHaveCount(0);
+
+  await expect(site.locator('#keys')).toHaveText('enter in Ada');
+  await expect(site.locator('#out')).toHaveText('saved Ada Large true trusted=true');
+  expect(toolResults(llm).at(-1)).toContain('Clicked [e4] button "Save"');
+});
+
+test('asks before acting on an ask site, and confirms risky clicks', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  const { site, panel } = await setUp(context, extensionId, llm, {});
+  llm.enqueue(
+    { toolCalls: [{ name: 'read_page', arguments: {} }] },
+    { toolCalls: [{ name: 'click', arguments: { ref: 'e4' } }] },
+    { toolCalls: [{ name: 'click', arguments: { ref: 'e5' } }] },
+    { content: 'The user did not want it deleted.' },
+  );
+  await send(panel, 'Save, then delete the order.');
+
+  const dialog = panel.getByRole('alertdialog', { name: 'Approve this action?' });
+  await expect(dialog.getByText('Click [e4] button "Save"')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Allow once' }).click();
+  await expect(site.locator('#out')).toHaveText(/^saved/);
+
+  await expect(dialog.getByText(/deletes or cancels something/)).toBeVisible();
+  // Risky actions can only be allowed once.
+  await expect(dialog.getByRole('button', { name: 'Always allow on this site' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Deny' }).click();
+
+  await expect(panel.getByText('The user did not want it deleted.')).toBeVisible();
+  await expect(site.locator('#out')).toHaveText(/^saved/);
+  expect(toolResults(llm).at(-1)).toContain('declined');
+});

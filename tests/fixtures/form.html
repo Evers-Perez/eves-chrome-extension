@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Order form</title>
+  </head>
+  <body>
+    <h1>Order form</h1>
+    <label>Name <input id="name" /></label>
+    <label
+      >Size
+      <select id="size">
+        <option>Small</option>
+        <option>Large</option>
+      </select></label
+    >
+    <label><input type="checkbox" id="gift" /> Gift wrap</label>
+    <button id="save" type="button">Save</button>
+    <button id="remove" type="button">Delete order</button>
+    <p id="out"></p>
+    <p id="keys"></p>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      $('save').addEventListener('click', (e) => {
+        $('out').textContent =
+          `saved ${$('name').value} ${$('size').value} ${String($('gift').checked)} trusted=${String(e.isTrusted)}`;
+      });
+      $('remove').addEventListener('click', () => {
+        $('out').textContent = 'deleted';
+      });
+      $('name').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') $('keys').textContent = `enter in ${$('name').value}`;
+      });
+    </script>
+  </body>
+</html>

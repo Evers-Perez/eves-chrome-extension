@@ -1,11 +1,18 @@
 // The tools offered to the agent, in the order the model sees them.
+import { click } from './click.ts';
+import { drag } from './drag.ts';
 import { find } from './find.ts';
+import { formInput } from './form-input.ts';
 import { getPageText } from './get-page-text.ts';
+import { hover } from './hover.ts';
+import { key } from './key.ts';
 import { navigate } from './navigate.ts';
 import { proposePlan } from './propose-plan.ts';
 import { readPage } from './read-page.ts';
 import { screenshot, zoom } from './screenshot.ts';
+import { scroll } from './scroll.ts';
 import { switchTab, tabsContext, tabsCreate } from './tabs.ts';
+import { type } from './type.ts';
 import type { Tool } from './types.ts';
 
 export const ALL_TOOLS: Tool<never>[] = [
@@ -14,6 +21,13 @@ export const ALL_TOOLS: Tool<never>[] = [
   getPageText,
   screenshot,
   zoom,
+  click,
+  type,
+  formInput,
+  key,
+  scroll,
+  hover,
+  drag,
   navigate,
   tabsContext,
   tabsCreate,
