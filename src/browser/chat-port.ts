@@ -7,8 +7,10 @@ import { loadSettings } from '../storage/settings.ts';
 export function listenForChatPorts(): void {
   browser.runtime.onConnect.addListener((port) => {
     if (port.name !== CHAT_PORT) return;
-    // Only the extension's own pages may open the port.
-    if (port.sender?.id !== browser.runtime.id || port.sender.tab) {
+    // Only the extension's own pages may open the port, not content scripts
+    // running in web pages.
+    const extensionOrigin = browser.runtime.getURL('/');
+    if (port.sender?.id !== browser.runtime.id || !port.sender.url?.startsWith(extensionOrigin)) {
       port.disconnect();
       return;
     }
