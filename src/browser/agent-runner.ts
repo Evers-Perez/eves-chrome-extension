@@ -15,6 +15,7 @@ import { isConfigured, loadSettings, type AgentSettings } from '../storage/setti
 import { toolsFor } from '../tools/index.ts';
 import { TabGroupAgentTabs } from './agent-tabs.ts';
 import { getTargetTab } from './page-text.ts';
+import { ensureServerOriginRule } from './server-origin.ts';
 
 const MAX_STORED_RUNS = 20;
 
@@ -71,6 +72,7 @@ export async function startAgentRun(
       });
       return;
     }
+    await ensureServerOriginRule(settings.server.baseUrl);
     const target = (await getTargetTab()) ?? (await browser.tabs.create({ active: true }));
     if (target.id === undefined) throw new Error('No tab to work in.');
     const tabs = await TabGroupAgentTabs.start(target.id);

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { browser } from 'wxt/browser';
 import type { PageContext } from '../../agent/conversation.ts';
 import { getTargetTab, readPage } from '../../browser/page-text.ts';
+import { ensureServerOriginRule } from '../../browser/server-origin.ts';
 import { listModels } from '../../providers/openai.ts';
 import {
   isConfigured,
@@ -25,7 +26,8 @@ function ModelPicker({ settings }: { settings: Settings }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    listModels({ baseUrl, apiKey }, controller.signal)
+    ensureServerOriginRule(baseUrl)
+      .then(() => listModels({ baseUrl, apiKey }, controller.signal))
       .then(setModels)
       .catch(() => undefined);
     return () => {

@@ -51,3 +51,18 @@ export async function syncServerOriginRule(baseUrl: string): Promise<void> {
     addRules: rule ? [rule] : [],
   });
 }
+
+/**
+ * Makes sure the installed rule targets this server before a request goes
+ * out. Settings can change moments before a request (and the settings page
+ * may point the rule at a URL it is testing), so this checks the rule that is
+ * actually installed rather than trusting a cache.
+ */
+export async function ensureServerOriginRule(baseUrl: string): Promise<void> {
+  const expected = buildServerOriginRule(baseUrl, browser.runtime.id);
+  const [installed] = await browser.declarativeNetRequest.getDynamicRules({
+    ruleIds: [SERVER_ORIGIN_RULE_ID],
+  });
+  if (installed?.condition.urlFilter === expected?.condition.urlFilter) return;
+  await syncServerOriginRule(baseUrl);
+}

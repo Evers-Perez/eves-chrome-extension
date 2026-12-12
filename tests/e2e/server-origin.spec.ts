@@ -44,3 +44,26 @@ test('requests to the configured server arrive without the extension Origin head
   });
   expect(llm.requests.at(-1)?.headers.origin).toBe(llm.url);
 });
+
+test('a chat sent right after the server changes still has its Origin removed', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/sidepanel.html`);
+  // Change the server and send at once, before the background reacts.
+  llm.enqueue({ content: 'pong' });
+  await page.evaluate(async (url) => {
+    await chrome.storage.local.set({
+      settings: { server: { baseUrl: url, apiKey: '', model: 'mock-text' } },
+    });
+    const port = chrome.runtime.connect({ name: 'eves-chat' });
+    port.postMessage({ type: 'chat.start', id: 'x', messages: [{ role: 'user', content: 'hi' }] });
+  }, llm.url);
+  await expect
+    .poll(() => llm.requests.filter((r) => r.path === '/v1/chat/completions').length)
+    .toBe(1);
+  const chat = llm.requests.find((r) => r.path === '/v1/chat/completions');
+  expect(chat?.headers.origin).toBeUndefined();
+});

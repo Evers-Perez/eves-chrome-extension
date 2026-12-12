@@ -8,6 +8,7 @@ import { runChat } from '../agent/chat.ts';
 import { CHAT_PORT, type BackgroundEvent, type PanelRequest } from '../agent/protocol.ts';
 import { loadSettings } from '../storage/settings.ts';
 import { agentRunSnapshot, startAgentRun, stopAgentRun } from './agent-runner.ts';
+import { ensureServerOriginRule } from './server-origin.ts';
 
 const ports = new Set<Browser.runtime.Port>();
 
@@ -43,6 +44,10 @@ function handlePort(port: Browser.runtime.Port): void {
         const controller = new AbortController();
         chats.set(message.id, controller);
         void loadSettings()
+          .then(async (settings) => {
+            await ensureServerOriginRule(settings.server.baseUrl);
+            return settings;
+          })
           .then((settings) =>
             runChat({
               id: message.id,
@@ -52,6 +57,14 @@ function handlePort(port: Browser.runtime.Port): void {
               emit,
             }),
           )
+          .catch((err: unknown) => {
+            emit({
+              type: 'chat.error',
+              id: message.id,
+              kind: 'unknown',
+              message: err instanceof Error ? err.message : String(err),
+            });
+          })
           .finally(() => chats.delete(message.id));
         break;
       }
