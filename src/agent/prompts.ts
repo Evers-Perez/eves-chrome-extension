@@ -40,6 +40,8 @@ export function agentSystemPrompt(options: AgentPromptOptions, now: Date = new D
     '- Use get_page_text to read articles and long content.',
     '- To act, prefer refs: click, type (with the field ref), form_input for selects and checkboxes, key for Enter, Tab and shortcuts. Use coordinates from a screenshot only when an element has no ref.',
     '- After an action, check what changed (read_page or find) before the next one. Refs can change when the page changes.',
+    '- To fill several fields at once, use batch; check the page afterwards.',
+    '- When a page misbehaves, read_console_messages and read_network_requests show errors and failed requests.',
     "- Some actions need the user's approval. If an action is declined or a site is not allowed, do not try another way around it; tell the user.",
     '- Never enter passwords, payment details or other secrets unless the user gave them to you for this task.',
     options.vision
