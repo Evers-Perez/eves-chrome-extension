@@ -81,7 +81,7 @@ test('asks before acting on an ask site, and confirms risky clicks', async ({
   llm.enqueue(
     { toolCalls: [{ name: 'read_page', arguments: {} }] },
     { toolCalls: [{ name: 'click', arguments: { ref: 'e5' } }] },
-    { toolCalls: [{ name: 'click', arguments: { ref: 'e6' } }] },
+    { reasoning: 'Now delete it.', toolCalls: [{ name: 'click', arguments: { ref: 'e6' } }] },
     { content: 'The user did not want it deleted.' },
   );
   await send(panel, 'Save, then delete the order.');
@@ -91,7 +91,10 @@ test('asks before acting on an ask site, and confirms risky clicks', async ({
   await dialog.getByRole('button', { name: 'Allow once' }).click();
   await expect(site.locator('#out')).toHaveText(/^saved/);
 
-  await expect(dialog.getByText(/deletes or cancels something/)).toBeVisible();
+  await expect(dialog.getByText('This deletes or cancels something.')).toBeVisible();
+  // The model is not thinking while it waits for the user.
+  await expect(panel.getByRole('button', { name: /Thought for|Thoughts/ })).toBeVisible();
+  await expect(panel.getByText('Thinking…')).toHaveCount(0);
   // Risky actions can only be allowed once.
   await expect(dialog.getByRole('button', { name: 'Always allow on this site' })).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Deny' }).click();

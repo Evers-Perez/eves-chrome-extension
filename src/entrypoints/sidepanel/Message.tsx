@@ -9,7 +9,11 @@ function Thinking({ turn }: { turn: AssistantTurn }) {
   // Open while the model is only thinking; closed once the answer starts,
   // unless the user has toggled it.
   const [manual, setManual] = useState<boolean | null>(null);
-  const thinkingNow = turn.status === 'streaming' && !turn.content;
+  // In agent turns the model is not thinking while a tool runs or an approval waits.
+  const last = turn.steps?.at(-1);
+  const busyElsewhere =
+    turn.approval !== undefined || (last?.kind === 'tool' && last.status === 'running');
+  const thinkingNow = turn.status === 'streaming' && !turn.content && !busyElsewhere;
   const open = manual ?? thinkingNow;
   const seconds =
     turn.thinkingMs !== undefined ? Math.max(1, Math.round(turn.thinkingMs / 1000)) : null;
