@@ -11,6 +11,8 @@ import {
   watchSettings,
   type Settings,
 } from '../../storage/settings.ts';
+import { isAgentTurn } from '../../agent/conversation.ts';
+import { listShortcuts, watchShortcuts, type Shortcut } from '../../storage/shortcuts.ts';
 import { Composer } from './Composer.tsx';
 import { History } from './History.tsx';
 import { Message } from './Message.tsx';
@@ -62,6 +64,12 @@ export function App() {
   const [pageTitle, setPageTitle] = useState('');
   const [pageError, setPageError] = useState<string | null>(null);
   const [showHistory, setShowHistory] = useState(false);
+  const [shortcuts, setShortcuts] = useState<Shortcut[]>([]);
+
+  useEffect(() => {
+    void listShortcuts().then(setShortcuts);
+    return watchShortcuts(setShortcuts);
+  }, []);
 
   useEffect(() => {
     void loadSettings().then(setSettings);
@@ -221,6 +229,14 @@ export function App() {
           <Message
             key={turn.id}
             turn={turn}
+            {...(turn.role === 'user'
+              ? {
+                  mode: (() => {
+                    const next = chat.turns[i + 1];
+                    return next && isAgentTurn(next) ? 'browse' : 'chat';
+                  })(),
+                }
+              : {})}
             showThinking={settings.showThinking}
             onApprove={(approvalId, decision) => {
               chat.approve(turn.id, approvalId, decision);
@@ -235,6 +251,16 @@ export function App() {
         placeholder={browse ? 'What should Eves do?' : 'Ask anything'}
         streaming={chat.streaming}
         onSend={(text) => send(text)}
+        shortcuts={shortcuts}
+        onShortcut={(shortcut) => {
+          setShowHistory(false);
+          chat.send(shortcut.prompt, {
+            mode: shortcut.mode,
+            shortcut: shortcut.name,
+            ...(shortcut.startUrl ? { startUrl: shortcut.startUrl } : {}),
+          });
+          return true;
+        }}
         onStop={chat.stop}
         accessory={
           <>

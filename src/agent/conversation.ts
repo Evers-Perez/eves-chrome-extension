@@ -17,6 +17,8 @@ export interface UserTurn {
   role: 'user';
   text: string;
   page?: PageContext;
+  /** Name of the shortcut the message came from. */
+  shortcut?: string;
 }
 
 export type AssistantStatus = 'streaming' | 'done' | 'stopped' | 'error';

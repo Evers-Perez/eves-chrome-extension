@@ -120,3 +120,22 @@
   color: var(--danger);
   margin: 0;
 }
+
+.options section.standalone {
+  margin-top: 24px;
+}
+
+.options fieldset.shortcut {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.options fieldset.shortcut textarea {
+  font: inherit;
+  resize: vertical;
+}

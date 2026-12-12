@@ -19,6 +19,8 @@ export type PanelRequest =
       messages: ChatMessage[];
       /** The saved conversation the reply belongs to, updated when the run ends. */
       conversationId?: string;
+      /** Open this page in a new tab and start there, instead of the user's tab. */
+      startUrl?: string;
     }
   /** Asks for the current state of agent runs, e.g. after reopening the panel. */
   | { type: 'agent.sync'; ids: string[] }

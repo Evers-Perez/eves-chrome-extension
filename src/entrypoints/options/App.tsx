@@ -12,6 +12,7 @@ import {
   type ToolMode,
   type VisionMode,
 } from '../../storage/settings.ts';
+import { Shortcuts } from './Shortcuts.tsx';
 import { SitePermissions } from './SitePermissions.tsx';
 import './options.css';
 
@@ -440,6 +441,15 @@ export function App() {
           )}
         </footer>
       </form>
+
+      <section className="standalone" aria-labelledby="shortcuts-heading">
+        <h2 id="shortcuts-heading">Shortcuts</h2>
+        <p className="muted">
+          Saved prompts. Type <code>/name</code> in the side panel to run one. Each shortcut is
+          saved on its own.
+        </p>
+        <Shortcuts />
+      </section>
     </main>
   );
 }

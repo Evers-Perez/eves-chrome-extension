@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { AgentStep, AssistantTurn, Turn } from '../../agent/conversation.ts';
 import type { ApprovalDecision, ApprovalRequest } from '../../permissions/gate.ts';
+import type { PanelMode } from '../../storage/settings.ts';
+import { saveShortcut, ShortcutError } from '../../storage/shortcuts.ts';
 import { Markdown } from './Markdown.tsx';
 
 function Thinking({ turn }: { turn: AssistantTurn }) {
@@ -208,7 +210,79 @@ function Approval(props: {
   );
 }
 
+function SaveAsShortcut(props: { prompt: string; mode: PanelMode }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  const inputId = useId();
+
+  if (saved) return <p className="muted small">Saved as /{saved}</p>;
+  if (!open) {
+    return (
+      <button
+        type="button"
+        className="ghost small save-shortcut"
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        Save as shortcut
+      </button>
+    );
+  }
+  async function save() {
+    try {
+      const shortcut = await saveShortcut({ name, prompt: props.prompt, mode: props.mode });
+      setSaved(shortcut.name);
+    } catch (err) {
+      setError(err instanceof ShortcutError ? err.message : String(err));
+    }
+  }
+  return (
+    <div className="shortcut-form">
+      <label htmlFor={inputId} className="small">
+        Shortcut name
+      </label>
+      <div className="row">
+        <input
+          id={inputId}
+          autoFocus
+          placeholder="standup"
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') void save();
+            if (e.key === 'Escape') setOpen(false);
+          }}
+        />
+        <button type="button" className="primary" onClick={() => void save()}>
+          Save
+        </button>
+        <button
+          type="button"
+          className="ghost"
+          onClick={() => {
+            setOpen(false);
+          }}
+        >
+          Cancel
+        </button>
+      </div>
+      {error && (
+        <p className="error small" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function Message(props: {
+  /** For user messages: the mode they were sent in, to save as a shortcut. */
+  mode?: PanelMode;
   turn: Turn;
   showThinking: boolean;
   onRetry?: () => void;
@@ -224,7 +298,9 @@ export function Message(props: {
             <span aria-hidden="true">▤</span> {turn.page.title || turn.page.url}
           </div>
         )}
+        {turn.shortcut && <div className="page-chip">/{turn.shortcut}</div>}
         <div className="bubble">{turn.text}</div>
+        {!turn.shortcut && props.mode && <SaveAsShortcut prompt={turn.text} mode={props.mode} />}
       </div>
     );
   }

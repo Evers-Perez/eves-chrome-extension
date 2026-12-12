@@ -4,7 +4,7 @@
 // it: closing the panel leaves it running, and reopening the panel picks it
 // up again through a snapshot. The reply's state is saved to session storage
 // after every step.
-import { browser } from 'wxt/browser';
+import { browser, type Browser } from 'wxt/browser';
 import { storage } from 'wxt/utils/storage';
 import { applyToTurn, startAssistantTurn, type AssistantTurn } from '../agent/conversation.ts';
 import { runAgent } from '../agent/loop.ts';
@@ -16,6 +16,7 @@ import {
   type ApprovalDecision,
   type ApprovalRequest,
 } from '../permissions/gate.ts';
+import { policyFor, type PermissionSettings } from '../permissions/policy.ts';
 import {
   isConfigured,
   loadSettings,
@@ -25,7 +26,7 @@ import {
 import { updateTurnInHistory } from '../storage/history.ts';
 import { toolsFor } from '../tools/index.ts';
 import { ToolError, type Tool, type ToolContext } from '../tools/types.ts';
-import { TabGroupAgentTabs } from './agent-tabs.ts';
+import { TabGroupAgentTabs, waitForLoad } from './agent-tabs.ts';
 import { detach, resetCanceled } from './debugger.ts';
 import { hideIndicators, showIndicator } from './indicator.ts';
 import { GifRecorder } from './recorder.ts';
@@ -97,6 +98,10 @@ export function resolveModes(
 export interface AgentRunOptions {
   /** Saved conversation to update with the final reply. */
   conversationId?: string;
+  /** Open this page in a new tab and work there. */
+  startUrl?: string;
+  /** Open the tab in the background, for runs nobody is watching. */
+  background?: boolean;
 }
 
 export async function startAgentRun(
@@ -126,7 +131,9 @@ export async function startAgentRun(
       return run.turn;
     }
     await ensureServerOriginRule(settings.server.baseUrl);
-    const target = (await getTargetTab()) ?? (await browser.tabs.create({ active: true }));
+    const target = options.startUrl
+      ? await openStartPage(options.startUrl, settings.permissions, options.background ?? false)
+      : ((await getTargetTab()) ?? (await browser.tabs.create({ active: true })));
     if (target.id === undefined) throw new Error('No tab to work in.');
     const tabs = await TabGroupAgentTabs.start(target.id);
     resetCanceled();
@@ -242,6 +249,22 @@ export async function startAgentRun(
     if (active.size === 0) await Promise.all([detach(), hideIndicators()]);
   }
   return run.turn;
+}
+
+async function openStartPage(
+  url: string,
+  permissions: PermissionSettings,
+  background: boolean,
+): Promise<Browser.tabs.Tab> {
+  const decision = policyFor(url, permissions);
+  if (decision.policy === 'block') {
+    throw new Error(
+      `Cannot start on ${decision.site}: ${decision.reason ?? 'the site is blocked'}.`,
+    );
+  }
+  const tab = await browser.tabs.create({ url, active: !background });
+  if (tab.id !== undefined) await waitForLoad(tab.id);
+  return tab;
 }
 
 export function stopAllAgentRuns(): void {

@@ -124,9 +124,18 @@ export function useChat() {
   );
 
   const send = useCallback(
-    (text: string, options: { page?: PageContext; mode?: PanelMode } = {}) => {
-      const { page, mode = 'chat' } = options;
-      const user: Turn = { id: newId(), role: 'user', text, ...(page ? { page } : {}) };
+    (
+      text: string,
+      options: { page?: PageContext; mode?: PanelMode; shortcut?: string; startUrl?: string } = {},
+    ) => {
+      const { page, mode = 'chat', shortcut, startUrl } = options;
+      const user: Turn = {
+        id: newId(),
+        role: 'user',
+        text,
+        ...(page ? { page } : {}),
+        ...(shortcut ? { shortcut } : {}),
+      };
       const reply: AssistantTurn = {
         ...startAssistantTurn(newId()),
         ...(mode === 'browse' ? { steps: [] } : {}),
@@ -141,6 +150,7 @@ export function useChat() {
               id: reply.id,
               messages: toModelMessages(next),
               conversationId: conversationIdRef.current,
+              ...(startUrl ? { startUrl } : {}),
             }
           : { type: 'chat.start', id: reply.id, messages: toModelMessages(next) },
       );

@@ -75,6 +75,7 @@ function handlePort(port: Browser.runtime.Port): void {
       case 'agent.start':
         void startAgentRun(message.id, message.messages, broadcast, {
           ...(message.conversationId ? { conversationId: message.conversationId } : {}),
+          ...(message.startUrl ? { startUrl: message.startUrl } : {}),
         });
         break;
       case 'agent.approve':
