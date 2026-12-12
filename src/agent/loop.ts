@@ -33,6 +33,8 @@ export interface AgentDeps {
   settings: AgentSettings;
   tools: Tool<never>[];
   toolContext: ToolContext;
+  /** Ask the model for a plan before acting. */
+  requirePlan?: boolean;
   /** "native" uses the API's tool calling; "text" describes tools in the prompt. */
   toolMode: 'native' | 'text';
   signal: AbortSignal;
@@ -93,6 +95,7 @@ export async function runAgent(input: AgentRunInput, deps: AgentDeps): Promise<A
     content: agentSystemPrompt({
       vision: deps.toolContext.vision,
       startingPoint: input.startingPoint,
+      ...(deps.requirePlan ? { requirePlan: true } : {}),
       ...(toolMode === 'text' ? { textTools: textToolsPrompt(deps.tools) } : {}),
     }),
   });

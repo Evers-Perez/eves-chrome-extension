@@ -22,6 +22,8 @@ export interface ToolContext {
    * or acts on a page. Throws a ToolError when the answer is no.
    */
   authorize: (request: AccessRequest) => Promise<void>;
+  /** Shows a plan for approval; throws a ToolError if the user rejects it. */
+  proposePlan?: (plan: { steps: string[]; sites: string[] }) => Promise<void>;
 }
 
 export interface ToolResult {

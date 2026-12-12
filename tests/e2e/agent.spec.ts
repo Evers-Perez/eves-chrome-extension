@@ -165,3 +165,43 @@ test('refuses to read a site the user blocked', async ({ context, extensionId, l
   await expect(panel.locator('.step.error')).toHaveCount(1);
   expect(JSON.stringify(chatBodies(llm)[1]?.messages.at(-1))).toContain('Not allowed on 127.0.0.1');
 });
+
+test('shows a plan for approval and passes the answer to the model', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  const { panel } = await setUp(context, extensionId, llm, 'mock-text');
+  await panel.evaluate(async () => {
+    const { settings } = await chrome.storage.local.get<{ settings: Record<string, unknown> }>(
+      'settings',
+    );
+    await chrome.storage.local.set({
+      settings: { ...settings, permissions: { requirePlan: true } },
+    });
+  });
+  const plan = {
+    steps: ['Search for rocks', 'Add the cheapest to the cart'],
+    sites: ['127.0.0.1'],
+  };
+  llm.enqueue(
+    { toolCalls: [{ name: 'propose_plan', arguments: plan }] },
+    { toolCalls: [{ name: 'propose_plan', arguments: plan }] },
+    { content: 'Plan approved, but there is nothing more to do.' },
+  );
+  await send(panel, 'Buy me a rock.');
+
+  const dialog = panel.getByRole('alertdialog', { name: 'Approve this plan?' });
+  await expect(dialog.getByText('Add the cheapest to the cart')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Reject' }).click();
+  // The rejection shows as a failed step; the model then proposes again.
+  await expect(panel.locator('.step.error')).toHaveCount(1);
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Approve plan' }).click();
+  await expect(panel.getByText('Plan approved, but there is nothing more to do.')).toBeVisible();
+
+  const bodies = chatBodies(llm);
+  expect(bodies[0]?.tools?.[0]?.function.name).toBe('propose_plan');
+  expect(JSON.stringify(bodies[1]?.messages.at(-1))).toContain('rejected the plan');
+  expect(JSON.stringify(bodies[2]?.messages.at(-1))).toContain('approved the plan');
+});

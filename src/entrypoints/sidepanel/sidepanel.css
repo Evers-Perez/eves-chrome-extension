@@ -414,3 +414,8 @@ button.icon {
   font-size: 13px;
   padding: 4px 10px;
 }
+
+.plan-steps {
+  margin: 0;
+  padding-left: 20px;
+}

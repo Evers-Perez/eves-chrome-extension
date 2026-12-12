@@ -147,12 +147,34 @@ export async function startAgentRun(
         server: settings.server,
         model: settings.server.model,
         settings: settings.agent,
-        tools: toolsFor({ vision }),
+        tools: toolsFor({ vision, plan: permissions.requirePlan }),
+        requirePlan: permissions.requirePlan,
         toolContext: {
           tabs,
           signal: controller.signal,
           vision,
           authorize: (request) => gate.authorize(request),
+          proposePlan: async (plan) => {
+            const decision = await askUser(
+              id,
+              {
+                approvalId: crypto.randomUUID(),
+                tool: 'propose_plan',
+                site: plan.sites.join(', '),
+                url: '',
+                description: plan.steps.map((s, i) => `${String(i + 1)}. ${s}`).join('\n'),
+                plan,
+              },
+              emit,
+              controller.signal,
+            );
+            if (decision === 'deny') {
+              throw new ToolError(
+                'The user rejected the plan. Ask them what to change before trying again.',
+              );
+            }
+            gate.approvePlan(plan.sites);
+          },
         },
         toolMode,
         signal: controller.signal,

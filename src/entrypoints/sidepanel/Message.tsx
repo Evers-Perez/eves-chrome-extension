@@ -36,6 +36,7 @@ function Thinking({ turn }: { turn: AssistantTurn }) {
 }
 
 const TOOL_LABELS: Record<string, string> = {
+  propose_plan: 'Plan',
   read_page: 'Read the page',
   find: 'Find',
   get_page_text: 'Read the text',
@@ -96,6 +97,42 @@ function Approval(props: {
   onAnswer: (decision: ApprovalDecision) => void;
 }) {
   const { approval } = props;
+  if (approval.plan) {
+    return (
+      <div className="approval" role="alertdialog" aria-label="Approve this plan?">
+        <p className="approval-title">Approve this plan?</p>
+        <ol className="plan-steps">
+          {approval.plan.steps.map((step, i) => (
+            <li key={i}>{step}</li>
+          ))}
+        </ol>
+        <p className="muted small">
+          {approval.plan.sites.length > 0
+            ? `Eves may act on ${approval.plan.sites.join(', ')} without asking each time. Risky actions are still confirmed.`
+            : 'No sites to act on.'}
+        </p>
+        <div className="approval-buttons">
+          <button
+            type="button"
+            className="primary"
+            onClick={() => {
+              props.onAnswer('task');
+            }}
+          >
+            Approve plan
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              props.onAnswer('deny');
+            }}
+          >
+            Reject
+          </button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div
       className={`approval${approval.risk ? ' risky' : ''}`}

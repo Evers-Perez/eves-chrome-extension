@@ -29,6 +29,8 @@ export interface ApprovalRequest {
   description: string;
   /** Set when the action is risky; such approvals are for this action only. */
   risk?: string;
+  /** Set when the user is asked to approve a plan rather than one action. */
+  plan?: { steps: string[]; sites: string[] };
 }
 
 export interface GateDeps {
