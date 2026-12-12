@@ -13,6 +13,7 @@ export default defineConfig({
     minimum_chrome_version: '120',
     permissions: [
       'storage',
+      'debugger',
       'sidePanel',
       'scripting',
       'tabGroups',

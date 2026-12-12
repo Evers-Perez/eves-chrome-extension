@@ -1,0 +1,254 @@
+// Functions injected into pages (via chrome.scripting, in the extension's
+// isolated world) to find elements by ref and change form fields. Each must
+// be self-contained.
+
+export interface ElementInfo {
+  role: string;
+  name: string;
+  inputType?: string;
+  tag: string;
+}
+
+export type LocateResult =
+  | ({ ok: true; x: number; y: number; inViewport: boolean } & ElementInfo)
+  | { ok: false; error: string };
+
+export interface ViewportInfo {
+  width: number;
+  height: number;
+  dpr: number;
+}
+
+/** Scrolls an element (by ref) into view and returns its centre. */
+export function locateElement(ref: string): LocateResult {
+  interface RefStore {
+    byRef: Map<string, WeakRef<Element>>;
+  }
+  const store = (globalThis as unknown as { __evesRefs?: RefStore }).__evesRefs;
+  const el = store?.byRef.get(ref)?.deref();
+  if (!el?.isConnected) {
+    return {
+      ok: false,
+      error: `No element ${ref} on the page now. The page may have changed; call read_page or find again.`,
+    };
+  }
+  el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+  const r = el.getBoundingClientRect();
+  if (r.width === 0 && r.height === 0) {
+    return { ok: false, error: `Element ${ref} is not visible.` };
+  }
+  const x = Math.round(Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 1));
+  const y = Math.round(Math.min(Math.max(r.top + r.height / 2, 1), innerHeight - 1));
+  const field =
+    el instanceof HTMLInputElement ||
+    el instanceof HTMLTextAreaElement ||
+    el instanceof HTMLSelectElement
+      ? el
+      : null;
+  const label =
+    el.getAttribute('aria-label') ??
+    field?.labels?.[0]?.innerText ??
+    (field && 'placeholder' in field ? field.placeholder : '');
+  const text = (el as HTMLElement).innerText || (el instanceof HTMLInputElement ? el.value : '');
+  const title = el.getAttribute('title') ?? '';
+  const name =
+    [label, text, title]
+      .find((s) => s.trim() !== '')
+      ?.replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 80) ?? '';
+  const tag = el.tagName.toLowerCase();
+  const role =
+    el.getAttribute('role') ??
+    (tag === 'a'
+      ? 'link'
+      : tag === 'button'
+        ? 'button'
+        : tag === 'select'
+          ? 'combobox'
+          : tag === 'input' || tag === 'textarea'
+            ? 'textbox'
+            : tag);
+  // What is actually under the centre point (an overlay may cover it).
+  const top = document.elementFromPoint(x, y);
+  const covered = top !== null && top !== el && !el.contains(top) && !top.contains(el);
+  return {
+    ok: true,
+    x,
+    y,
+    inViewport: !covered,
+    role,
+    name,
+    tag,
+    ...(el instanceof HTMLInputElement ? { inputType: el.type } : {}),
+  };
+}
+
+/** Describes the element at a point in the viewport (CSS pixels). */
+export function elementAtPoint(x: number, y: number): ElementInfo | null {
+  const el = document.elementFromPoint(x, y);
+  if (!el) return null;
+  const target = el.closest('a, button, input, select, textarea, [role], label') ?? el;
+  const tag = target.tagName.toLowerCase();
+  const name = (
+    target.getAttribute('aria-label') ??
+    ((target as HTMLElement).innerText ||
+      (target instanceof HTMLInputElement ? target.placeholder : ''))
+  )
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80);
+  return {
+    role: target.getAttribute('role') ?? tag,
+    name,
+    tag,
+    ...(target instanceof HTMLInputElement ? { inputType: target.type } : {}),
+  };
+}
+
+export function viewportInfo(): ViewportInfo {
+  return { width: innerWidth, height: innerHeight, dpr: devicePixelRatio };
+}
+
+/** Focuses a field by ref, optionally clearing it, and describes it. */
+export function focusElement(
+  ref: string,
+  clear: boolean,
+): { ok: true; info: ElementInfo } | { ok: false; error: string } {
+  interface RefStore {
+    byRef: Map<string, WeakRef<Element>>;
+  }
+  const store = (globalThis as unknown as { __evesRefs?: RefStore }).__evesRefs;
+  const el = store?.byRef.get(ref)?.deref();
+  if (!(el instanceof HTMLElement) || !el.isConnected) {
+    return { ok: false, error: `No element ${ref} on the page now. Call read_page or find again.` };
+  }
+  el.scrollIntoView({ block: 'center', behavior: 'instant' });
+  el.focus();
+  if (clear) {
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+      el.select();
+    } else if (el.isContentEditable) {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const selection = getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+    }
+  }
+  const name = (
+    el.getAttribute('aria-label') ??
+    (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
+      ? (el.labels?.[0]?.innerText ?? el.placeholder)
+      : el.innerText)
+  )
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80);
+  return {
+    ok: true,
+    info: {
+      role:
+        el.getAttribute('role') ?? (el.isContentEditable ? 'textbox' : el.tagName.toLowerCase()),
+      name,
+      tag: el.tagName.toLowerCase(),
+      ...(el instanceof HTMLInputElement ? { inputType: el.type } : {}),
+    },
+  };
+}
+
+/** Describes the focused element, for the key tool. */
+export function focusedElement(): ElementInfo | null {
+  const el = document.activeElement;
+  if (!el || el === document.body) return null;
+  const name = (el.getAttribute('aria-label') ?? (el as HTMLElement).innerText)
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80);
+  return {
+    role: el.getAttribute('role') ?? el.tagName.toLowerCase(),
+    name,
+    tag: el.tagName.toLowerCase(),
+    ...(el instanceof HTMLInputElement ? { inputType: el.type } : {}),
+  };
+}
+
+/**
+ * Sets a form field's value directly: text inputs, selects (by option text
+ * or value), checkboxes and radios. Fires input and change events so the
+ * page's scripts notice.
+ */
+export function setFormValue(
+  ref: string,
+  value: string | boolean,
+  dryRun = false,
+): { ok: true; info: ElementInfo; result: string } | { ok: false; error: string } {
+  interface RefStore {
+    byRef: Map<string, WeakRef<Element>>;
+  }
+  const store = (globalThis as unknown as { __evesRefs?: RefStore }).__evesRefs;
+  const el = store?.byRef.get(ref)?.deref();
+  if (!el?.isConnected) {
+    return { ok: false, error: `No element ${ref} on the page now. Call read_page or find again.` };
+  }
+  const fire = () => {
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  const label = (
+    el.getAttribute('aria-label') ??
+    (el instanceof HTMLInputElement ||
+    el instanceof HTMLSelectElement ||
+    el instanceof HTMLTextAreaElement
+      ? (el.labels?.[0]?.innerText ?? '')
+      : '')
+  )
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80);
+  const info = {
+    role: el.getAttribute('role') ?? el.tagName.toLowerCase(),
+    name: label,
+    tag: el.tagName.toLowerCase(),
+    ...(el instanceof HTMLInputElement ? { inputType: el.type } : {}),
+  };
+  const isField =
+    el instanceof HTMLSelectElement ||
+    el instanceof HTMLInputElement ||
+    el instanceof HTMLTextAreaElement;
+  if (!isField) {
+    return { ok: false, error: `Element ${ref} is not a form field; use click or type instead.` };
+  }
+  if (dryRun) return { ok: true, info, result: 'unchanged' };
+
+  if (el instanceof HTMLSelectElement) {
+    const wanted = String(value).trim().toLowerCase();
+    const option = [...el.options].find(
+      (o) => o.value.toLowerCase() === wanted || o.text.trim().toLowerCase() === wanted,
+    );
+    if (!option) {
+      const options = [...el.options].map((o) => o.text.trim()).slice(0, 20);
+      return { ok: false, error: `No option "${String(value)}". Options: ${options.join(', ')}` };
+    }
+    el.value = option.value;
+    fire();
+    return { ok: true, info, result: `selected "${option.text.trim()}"` };
+  }
+  if (el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio')) {
+    const checked =
+      typeof value === 'boolean' ? value : !/^(false|no|off|0|unchecked)$/i.test(value);
+    if (el.checked !== checked) {
+      el.click(); // fires the events a real click would
+    }
+    return { ok: true, info, result: el.checked ? 'checked' : 'unchecked' };
+  }
+  if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+    // Use the native setter so frameworks that track the value see the change.
+    const proto =
+      el instanceof HTMLInputElement ? HTMLInputElement.prototype : HTMLTextAreaElement.prototype;
+    Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(el, String(value));
+    fire();
+    return { ok: true, info, result: 'set' };
+  }
+  return { ok: false, error: `Element ${ref} is not a form field; use click or type instead.` };
+}
