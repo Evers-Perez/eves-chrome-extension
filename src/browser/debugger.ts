@@ -9,6 +9,22 @@ const attached = new Set<number>();
 const canceled = new Set<number>();
 
 let listening = false;
+const detachListeners = new Set<(tabId: number) => void>();
+const eventListeners = new Set<(tabId: number, method: string, params: unknown) => void>();
+
+/** Called whenever the debugger leaves a tab, for whatever reason. */
+export function onDetached(listener: (tabId: number) => void): void {
+  detachListeners.add(listener);
+}
+
+/** Called for every DevTools Protocol event from an attached tab. */
+export function onCdpEvent(listener: (tabId: number, method: string, params: unknown) => void) {
+  eventListeners.add(listener);
+}
+
+function notifyDetached(tabId: number): void {
+  for (const listener of detachListeners) listener(tabId);
+}
 
 function listenForDetach(): void {
   if (listening) return;
@@ -16,8 +32,13 @@ function listenForDetach(): void {
   browser.debugger.onDetach.addListener((source, reason) => {
     if (source.tabId === undefined) return;
     attached.delete(source.tabId);
+    notifyDetached(source.tabId);
     // The user pressed Cancel on the debugging bar: respect it for this tab.
     if (reason === 'canceled_by_user') canceled.add(source.tabId);
+  });
+  browser.debugger.onEvent.addListener((source, method, params) => {
+    if (source.tabId === undefined) return;
+    for (const listener of eventListeners) listener(source.tabId, method, params);
   });
 }
 
@@ -64,6 +85,7 @@ export async function detach(tabIds?: number[]): Promise<void> {
       .filter((id) => attached.has(id))
       .map(async (tabId) => {
         attached.delete(tabId);
+        notifyDetached(tabId);
         await browser.debugger.detach({ tabId }).catch(() => undefined);
       }),
   );

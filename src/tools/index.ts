@@ -1,5 +1,6 @@
 // The tools offered to the agent, in the order the model sees them.
 import { click } from './click.ts';
+import { readConsole, readNetwork } from './devtools.ts';
 import { drag } from './drag.ts';
 import { find } from './find.ts';
 import { formInput } from './form-input.ts';
@@ -29,6 +30,8 @@ export const ALL_TOOLS: Tool<never>[] = [
   hover,
   drag,
   navigate,
+  readConsole,
+  readNetwork,
   tabsContext,
   tabsCreate,
   switchTab,

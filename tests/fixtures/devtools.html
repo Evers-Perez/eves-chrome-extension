@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Devtools page</title>
+  </head>
+  <body>
+    <h1>Devtools page</h1>
+    <button id="go" type="button">Load data</button>
+    <script>
+      console.log('page loaded');
+      document.getElementById('go').addEventListener('click', async () => {
+        console.warn('loading data');
+        const res = await fetch('/missing.json');
+        console.error(`data failed with ${String(res.status)}`);
+      });
+    </script>
+  </body>
+</html>
