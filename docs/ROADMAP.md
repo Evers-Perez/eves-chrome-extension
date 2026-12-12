@@ -29,13 +29,14 @@ reverse proxy that requires an API key.
 
 - **API:** the extension targets `/v1/chat/completions` first. That covers
   Ollama, LM Studio, llama.cpp and vLLM.
-- **403 from Ollama:** Ollama rejects requests carrying a `chrome-extension://`
-  origin unless `OLLAMA_ORIGINS` allows it, and a reverse proxy usually
-  forwards that header unchanged. The extension rewrites the `Origin` header
-  for the configured server only (with `declarativeNetRequest`); the
-  alternative is one setting on the server.
-- **Chrome's local-network prompt:** extensions with host permission are
-  reported as unaffected, with one contrary report. Checked in Phase 1.
+- **403 from Ollama:** confirmed in Phase 1. Ollama rejects requests carrying
+  a `chrome-extension://` origin unless `OLLAMA_ORIGINS` allows it, and a
+  reverse proxy usually forwards that header unchanged. The extension removes
+  the `Origin` header from its own requests to the configured server (with
+  `declarativeNetRequest`), so no server change is needed.
+- **Chrome's local-network prompt:** with host permission for all sites, the
+  extension reached a LAN server from Chromium 160 without a prompt (checked
+  in Phase 1 with the live test).
 - **Models without image input:** the extension detects what each model
   supports and works text-only through element labels.
 - **One request at a time, and generation continues after a disconnect:**

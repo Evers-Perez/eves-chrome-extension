@@ -13,20 +13,38 @@ Part of the Eves tooling family. MIT licensed.
 > **Status:** early development. See the [roadmap](docs/ROADMAP.md) for what
 > exists and what is planned.
 
-## What it will do
+## What it does
 
 - Chat with your local model in the side panel, with streaming and visible
   thinking.
-- Ask about the page you are on.
-- Run an agent that reads pages, finds elements, takes screenshots, navigates,
-  and, once you allow it per site, clicks, types and fills forms.
-- Save and schedule workflows.
+- Ask about the page you are on: the page's text goes with your question.
+
+Planned (see the [roadmap](docs/ROADMAP.md)): an agent that reads pages, finds
+elements, takes screenshots, navigates, and, once you allow it per site,
+clicks, types and fills forms; saved and scheduled workflows.
 
 ## Requirements
 
 - Chrome 120 or newer.
 - An OpenAI-compatible LLM server. The default is Ollama at
-  `http://localhost:11434`.
+  `http://localhost:11434`. See [server setup](docs/servers/README.md).
+
+## Install
+
+Until the first store release, install from a build:
+
+1. Download the zip from the latest
+   [release](../../releases) and unzip it, or build it yourself with
+   `npm install && npm run build` (the output is in `.output/chrome-mv3`).
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Choose **Load unpacked** and pick the unzipped folder.
+4. Click the Eves icon in the toolbar to open the side panel, then
+   **Open settings** to point it at your server.
+
+## Privacy
+
+Your chats, the pages you share and your API key go only to the server you
+configure. The extension has no analytics and talks to no other service.
 
 ## License
 
