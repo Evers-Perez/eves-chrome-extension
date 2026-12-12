@@ -397,6 +397,19 @@ export function App() {
               )}
             </Field>
           </div>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={settings.agent.allowJavaScript}
+              onChange={(e) => {
+                updateAgent({ allowJavaScript: e.target.checked });
+              }}
+            />
+            <span>
+              Let the model run JavaScript in pages. Scripts can do anything the page can; on sites
+              set to ask, you see and approve each one.
+            </span>
+          </label>
         </section>
 
         <section>

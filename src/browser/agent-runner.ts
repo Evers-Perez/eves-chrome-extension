@@ -151,7 +151,11 @@ export async function startAgentRun(
         model: settings.server.model,
         settings: settings.agent,
         // Show the on-page indicator on whichever tab each step works in.
-        tools: toolsFor({ vision, plan: permissions.requirePlan }).map((tool) => ({
+        tools: toolsFor({
+          vision,
+          plan: permissions.requirePlan,
+          javascript: settings.agent.allowJavaScript,
+        }).map((tool) => ({
           ...tool,
           run: async (args, ctx) => {
             await showIndicator(ctx.tabs.currentTabId);

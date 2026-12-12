@@ -59,6 +59,8 @@ export interface AgentSettings {
   contextBudget: number;
   toolMode: ToolMode;
   vision: VisionMode;
+  /** Offer the javascript tool, which runs code in pages. Off by default. */
+  allowJavaScript: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -79,6 +81,7 @@ export const DEFAULT_SETTINGS: Settings = {
     contextBudget: 48_000,
     toolMode: 'auto',
     vision: 'auto',
+    allowJavaScript: false,
   },
   permissions: DEFAULT_PERMISSIONS,
 };

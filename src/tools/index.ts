@@ -6,6 +6,7 @@ import { find } from './find.ts';
 import { formInput } from './form-input.ts';
 import { getPageText } from './get-page-text.ts';
 import { hover } from './hover.ts';
+import { javascript } from './javascript.ts';
 import { key } from './key.ts';
 import { navigate } from './navigate.ts';
 import { proposePlan } from './propose-plan.ts';
@@ -37,7 +38,12 @@ export const ALL_TOOLS: Tool<never>[] = [
   switchTab,
 ] as Tool<never>[];
 
-export function toolsFor(options: { vision: boolean; plan?: boolean }): Tool<never>[] {
+export function toolsFor(options: {
+  vision: boolean;
+  plan?: boolean;
+  javascript?: boolean;
+}): Tool<never>[] {
   const tools = ALL_TOOLS.filter((t) => options.vision || !t.needsVision);
+  if (options.javascript) tools.push(javascript);
   return options.plan ? [proposePlan, ...tools] : tools;
 }

@@ -419,3 +419,10 @@ button.icon {
   margin: 0;
   padding-left: 20px;
 }
+
+.approval-action {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 240px;
+  overflow: auto;
+}
