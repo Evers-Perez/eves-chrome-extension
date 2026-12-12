@@ -13,7 +13,13 @@ export type PanelRequest =
   | { type: 'chat.start'; id: string; messages: ChatMessage[] }
   | { type: 'chat.stop'; id: string }
   /** Runs the agent on the last user message; earlier messages are context. */
-  | { type: 'agent.start'; id: string; messages: ChatMessage[] }
+  | {
+      type: 'agent.start';
+      id: string;
+      messages: ChatMessage[];
+      /** The saved conversation the reply belongs to, updated when the run ends. */
+      conversationId?: string;
+    }
   /** Asks for the current state of agent runs, e.g. after reopening the panel. */
   | { type: 'agent.sync'; ids: string[] }
   /** The user's answer to an approval prompt. */

@@ -19,14 +19,18 @@ import {
 } from '../../agent/conversation.ts';
 import { CHAT_PORT, type BackgroundEvent, type PanelRequest } from '../../agent/protocol.ts';
 import type { ApprovalDecision } from '../../permissions/gate.ts';
+import { loadConversation, saveConversation } from '../../storage/history.ts';
 import type { PanelMode } from '../../storage/settings.ts';
 
 const conversationItem = storage.defineItem<Turn[]>('session:conversation', { fallback: [] });
+const conversationIdItem = storage.defineItem<string>('session:conversationId', { fallback: '' });
 
 export function useChat() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [loaded, setLoaded] = useState(false);
   const portRef = useRef<Browser.runtime.Port | null>(null);
+  // Which saved conversation the panel shows; a new chat gets a new id.
+  const conversationIdRef = useRef('');
   // The latest turns, for event handlers (updaters must stay free of effects).
   const turnsRef = useRef<Turn[]>(turns);
   useEffect(() => {
@@ -49,6 +53,7 @@ export function useChat() {
     if (structure !== savedStructure.current || !streaming) {
       savedStructure.current = structure;
       void conversationItem.setValue(turns);
+      void saveConversation(conversationIdRef.current, turns);
       return;
     }
     saveTimer.current ??= setTimeout(() => {
@@ -86,18 +91,30 @@ export function useChat() {
     connectRef.current = getPort;
   }, [getPort]);
 
-  useEffect(() => {
-    void conversationItem.getValue().then((saved) => {
+  /** Shows saved turns: stops chat replies that were cut off, resyncs agent runs. */
+  const show = useCallback(
+    (saved: Turn[]) => {
       // A chat reply that was streaming when the panel closed was stopped
       // with it; agent runs keep going in the background, so resync them.
       const turns = failStreaming(saved, 'Stopped when the panel closed.');
       turnsRef.current = turns;
       setTurns(turns);
-      setLoaded(true);
       const ids = runningAgentIds(turns);
       if (ids.length > 0) getPort().postMessage({ type: 'agent.sync', ids });
-    });
-  }, [getPort]);
+    },
+    [getPort],
+  );
+
+  useEffect(() => {
+    void Promise.all([conversationItem.getValue(), conversationIdItem.getValue()]).then(
+      ([saved, id]) => {
+        conversationIdRef.current = id || newId();
+        if (!id) void conversationIdItem.setValue(conversationIdRef.current);
+        show(saved);
+        setLoaded(true);
+      },
+    );
+  }, [show]);
 
   const post = useCallback(
     (request: PanelRequest) => {
@@ -117,11 +134,16 @@ export function useChat() {
       const next = [...turnsRef.current, user];
       turnsRef.current = [...next, reply];
       setTurns(turnsRef.current);
-      post({
-        type: mode === 'browse' ? 'agent.start' : 'chat.start',
-        id: reply.id,
-        messages: toModelMessages(next),
-      });
+      post(
+        mode === 'browse'
+          ? {
+              type: 'agent.start',
+              id: reply.id,
+              messages: toModelMessages(next),
+              conversationId: conversationIdRef.current,
+            }
+          : { type: 'chat.start', id: reply.id, messages: toModelMessages(next) },
+      );
     },
     [post],
   );
@@ -146,11 +168,16 @@ export function useChat() {
     };
     turnsRef.current = [...kept, reply];
     setTurns(turnsRef.current);
-    post({
-      type: agent ? 'agent.start' : 'chat.start',
-      id: reply.id,
-      messages: toModelMessages(kept),
-    });
+    post(
+      agent
+        ? {
+            type: 'agent.start',
+            id: reply.id,
+            messages: toModelMessages(kept),
+            conversationId: conversationIdRef.current,
+          }
+        : { type: 'chat.start', id: reply.id, messages: toModelMessages(kept) },
+    );
   }, [post]);
 
   const approve = useCallback(
@@ -160,11 +187,43 @@ export function useChat() {
     [post],
   );
 
-  const clear = useCallback(() => {
-    stop();
-    turnsRef.current = [];
-    setTurns([]);
-  }, [stop]);
+  const switchTo = useCallback(
+    async (id: string, turns: Turn[]) => {
+      stop();
+      // Save what is on screen first, so its last state is in the history.
+      await saveConversation(conversationIdRef.current, turnsRef.current);
+      conversationIdRef.current = id;
+      savedStructure.current = '';
+      await conversationIdItem.setValue(id);
+      show(turns);
+    },
+    [stop, show],
+  );
 
-  return { turns, loaded, streaming, send, stop, retry, clear, approve };
+  /** Starts a new conversation; the current one stays in the history. */
+  const clear = useCallback(() => {
+    void switchTo(newId(), []);
+  }, [switchTo]);
+
+  /** Opens a saved conversation. */
+  const open = useCallback(
+    async (id: string) => {
+      const turns = await loadConversation(id);
+      if (turns) await switchTo(id, turns);
+    },
+    [switchTo],
+  );
+
+  return {
+    turns,
+    loaded,
+    streaming,
+    send,
+    stop,
+    retry,
+    clear,
+    open,
+    approve,
+    conversationId: conversationIdRef,
+  };
 }

@@ -15,6 +15,7 @@ export default defineConfig({
       'storage',
       'debugger',
       'downloads',
+      'unlimitedStorage',
       'sidePanel',
       'scripting',
       'tabGroups',

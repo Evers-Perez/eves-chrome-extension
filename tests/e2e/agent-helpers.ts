@@ -10,6 +10,7 @@ export async function setUpAgent(
   options: {
     path: string;
     model?: string;
+    mode?: 'chat' | 'browse';
     permissions?: Record<string, unknown>;
     agent?: Record<string, unknown>;
   },
@@ -24,17 +25,22 @@ export async function setUpAgent(
     },
     {
       server: { baseUrl: llm.url, apiKey: '', model: options.model ?? 'mock-text' },
-      mode: 'browse',
+      mode: options.mode ?? 'browse',
       permissions: options.permissions ?? {},
       agent: options.agent ?? {},
     },
   );
   await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
-  await expect(panel.getByRole('radio', { name: 'Browse' })).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
+  await expect(
+    panel.getByRole('radio', { name: options.mode === 'chat' ? 'Chat' : 'Browse' }),
+  ).toHaveAttribute('aria-checked', 'true');
   return { site, panel };
+}
+
+/** Text of the conversation entries in the History view. */
+export async function openHistory(panel: Page) {
+  await panel.getByRole('button', { name: 'History' }).click();
+  return panel.getByRole('list', { name: 'Conversations' });
 }
 
 export async function send(panel: Page, text: string): Promise<void> {

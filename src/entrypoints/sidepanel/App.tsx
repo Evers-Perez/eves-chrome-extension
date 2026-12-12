@@ -12,6 +12,7 @@ import {
   type Settings,
 } from '../../storage/settings.ts';
 import { Composer } from './Composer.tsx';
+import { History } from './History.tsx';
 import { Message } from './Message.tsx';
 import { useChat } from './useChat.ts';
 import './sidepanel.css';
@@ -60,6 +61,7 @@ export function App() {
   const [attachPage, setAttachPage] = useState(false);
   const [pageTitle, setPageTitle] = useState('');
   const [pageError, setPageError] = useState<string | null>(null);
+  const [showHistory, setShowHistory] = useState(false);
 
   useEffect(() => {
     void loadSettings().then(setSettings);
@@ -143,10 +145,25 @@ export function App() {
             className="ghost icon"
             title="New chat"
             aria-label="New chat"
-            disabled={chat.turns.length === 0}
-            onClick={chat.clear}
+            disabled={chat.turns.length === 0 && !showHistory}
+            onClick={() => {
+              setShowHistory(false);
+              chat.clear();
+            }}
           >
             ＋
+          </button>
+          <button
+            type="button"
+            className="ghost icon"
+            title="History"
+            aria-label="History"
+            aria-pressed={showHistory}
+            onClick={() => {
+              setShowHistory(!showHistory);
+            }}
+          >
+            ☰
           </button>
           <button
             type="button"
@@ -160,7 +177,16 @@ export function App() {
         </div>
       </header>
 
-      <div className="messages" ref={listRef} aria-live="polite">
+      {showHistory && (
+        <History
+          currentId={chat.conversationId.current}
+          onOpen={(id) => {
+            setShowHistory(false);
+            void chat.open(id);
+          }}
+        />
+      )}
+      <div className="messages" ref={listRef} aria-live="polite" hidden={showHistory}>
         {!configured && (
           <div className="empty">
             <h1>Eves</h1>
@@ -176,8 +202,8 @@ export function App() {
             {browse ? (
               <p className="muted">
                 Give <strong>{settings.server.model}</strong> a task. It works in this tab and any
-                tabs it opens, in a group named Eves. It can read pages and navigate, but cannot
-                click or type yet.
+                tabs it opens, in a group named Eves, and asks before acting on sites you have not
+                allowed.
               </p>
             ) : (
               <>

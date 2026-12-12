@@ -22,6 +22,7 @@ import {
   updateSettings,
   type AgentSettings,
 } from '../storage/settings.ts';
+import { updateTurnInHistory } from '../storage/history.ts';
 import { toolsFor } from '../tools/index.ts';
 import { ToolError, type Tool, type ToolContext } from '../tools/types.ts';
 import { TabGroupAgentTabs } from './agent-tabs.ts';
@@ -93,11 +94,17 @@ export function resolveModes(
   return { vision, toolMode };
 }
 
+export interface AgentRunOptions {
+  /** Saved conversation to update with the final reply. */
+  conversationId?: string;
+}
+
 export async function startAgentRun(
   id: string,
   messages: ChatMessage[],
   broadcast: (event: BackgroundEvent) => void,
-): Promise<void> {
+  options: AgentRunOptions = {},
+): Promise<AssistantTurn> {
   const controller = new AbortController();
   const run: ActiveRun = { controller, turn: { ...startAssistantTurn(id), steps: [] } };
   active.set(id, run);
@@ -116,7 +123,7 @@ export async function startAgentRun(
         kind: 'not_configured',
         message: 'Choose a server and a model in the settings first.',
       });
-      return;
+      return run.turn;
     }
     await ensureServerOriginRule(settings.server.baseUrl);
     const target = (await getTargetTab()) ?? (await browser.tabs.create({ active: true }));
@@ -227,10 +234,14 @@ export async function startAgentRun(
       emit({ type: 'chat.error', id, kind: 'unknown', message: 'The run ended unexpectedly.' });
     }
     await persist(run.turn);
+    if (options.conversationId) {
+      await updateTurnInHistory(options.conversationId, run.turn).catch(() => undefined);
+    }
     active.delete(id);
     // Release the tabs (and Chrome's debugging bar) once no run needs them.
     if (active.size === 0) await Promise.all([detach(), hideIndicators()]);
   }
+  return run.turn;
 }
 
 export function stopAllAgentRuns(): void {
