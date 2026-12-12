@@ -1,5 +1,5 @@
 import { insertText } from '../browser/debugger.ts';
-import { focusElement } from '../browser/page-actions.ts';
+import { focusedElement, focusElement, type ElementInfo } from '../browser/page-actions.ts';
 import { runInTab } from '../browser/scripting.ts';
 import { authorizeCurrentTab } from './authorize.ts';
 import { settle } from './targets.ts';
@@ -24,18 +24,25 @@ export const type = defineTool<{ text: string; ref?: string; clear?: boolean }>(
     if (text.length > 5000) throw new ToolError('Type at most 5000 characters at once.');
     const tabId = ctx.tabs.currentTabId;
     let label = 'the focused field';
-    let target;
+    let info: ElementInfo | null;
     if (typeof args.ref === 'string' && args.ref.trim()) {
       const ref = args.ref.trim().replace(/^\[|\]$/g, '');
       const focused = await runInTab(tabId, focusElement, [ref, args.clear === true]);
       if (!focused.ok) throw new ToolError(focused.error);
-      target = {
-        role: focused.info.role,
-        name: focused.info.name,
-        ...(focused.info.inputType ? { inputType: focused.info.inputType } : {}),
-      };
-      label = `[${ref}] ${focused.info.name ? `"${focused.info.name}"` : focused.info.role}`;
+      info = focused.info;
+      label = `[${ref}] ${info.name ? `"${info.name}"` : info.role}`;
+    } else {
+      // Describe whatever has focus, so the risk rules see password fields too.
+      info = await runInTab(tabId, focusedElement, []);
+      if (info) label = info.name ? `${info.role} "${info.name}"` : info.role;
     }
+    const target = info
+      ? {
+          role: info.role,
+          name: info.name,
+          ...(info.inputType ? { inputType: info.inputType } : {}),
+        }
+      : undefined;
     const shown = target?.inputType === 'password' ? '(hidden)' : `"${text.slice(0, 60)}"`;
     await authorizeCurrentTab(ctx, 'act', 'type', `Type ${shown} into ${label}`, {
       ...(target ? { target } : {}),

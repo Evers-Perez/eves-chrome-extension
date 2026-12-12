@@ -59,7 +59,7 @@ test('types, presses keys, sets fields and clicks with real input on an allowed 
     { toolCalls: [{ name: 'key', arguments: { keys: 'Enter' } }] },
     { toolCalls: [{ name: 'form_input', arguments: { ref: 'e2', value: 'Large' } }] },
     { toolCalls: [{ name: 'form_input', arguments: { ref: 'e3', value: true } }] },
-    { toolCalls: [{ name: 'click', arguments: { ref: 'e4' } }] },
+    { toolCalls: [{ name: 'click', arguments: { ref: 'e5' } }] },
     { content: 'Saved the order.' },
   );
   await send(panel, 'Fill in the order for Ada, large, gift wrapped, and save it.');
@@ -69,7 +69,7 @@ test('types, presses keys, sets fields and clicks with real input on an allowed 
 
   await expect(site.locator('#keys')).toHaveText('enter in Ada');
   await expect(site.locator('#out')).toHaveText('saved Ada Large true trusted=true');
-  expect(toolResults(llm).at(-1)).toContain('Clicked [e4] button "Save"');
+  expect(toolResults(llm).at(-1)).toContain('Clicked [e5] button "Save"');
 });
 
 test('asks before acting on an ask site, and confirms risky clicks', async ({
@@ -80,14 +80,14 @@ test('asks before acting on an ask site, and confirms risky clicks', async ({
   const { site, panel } = await setUp(context, extensionId, llm, {});
   llm.enqueue(
     { toolCalls: [{ name: 'read_page', arguments: {} }] },
-    { toolCalls: [{ name: 'click', arguments: { ref: 'e4' } }] },
     { toolCalls: [{ name: 'click', arguments: { ref: 'e5' } }] },
+    { toolCalls: [{ name: 'click', arguments: { ref: 'e6' } }] },
     { content: 'The user did not want it deleted.' },
   );
   await send(panel, 'Save, then delete the order.');
 
   const dialog = panel.getByRole('alertdialog', { name: 'Approve this action?' });
-  await expect(dialog.getByText('Click [e4] button "Save"')).toBeVisible();
+  await expect(dialog.getByText('Click [e5] button "Save"')).toBeVisible();
   await dialog.getByRole('button', { name: 'Allow once' }).click();
   await expect(site.locator('#out')).toHaveText(/^saved/);
 
@@ -109,7 +109,7 @@ test('shows an indicator on the page whose Stop button ends the run', async ({
   const { site, panel } = await setUp(context, extensionId, llm, {});
   llm.enqueue(
     { toolCalls: [{ name: 'read_page', arguments: {} }] },
-    { toolCalls: [{ name: 'click', arguments: { ref: 'e4' } }] },
+    { toolCalls: [{ name: 'click', arguments: { ref: 'e5' } }] },
   );
   await send(panel, 'Save the order.');
   const dialog = panel.getByRole('alertdialog', { name: 'Approve this action?' });
@@ -124,4 +124,27 @@ test('shows an indicator on the page whose Stop button ends the run', async ({
   await expect(site.locator('#out')).toHaveText('');
   // Only the two scripted requests were made.
   expect(llm.requests.filter((r) => r.path === '/v1/chat/completions')).toHaveLength(2);
+});
+
+test('confirms typing into a focused password field, even on an allowed site', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  const { site, panel } = await setUp(context, extensionId, llm, {
+    sites: { '127.0.0.1': 'allow' },
+  });
+  llm.enqueue(
+    { toolCalls: [{ name: 'read_page', arguments: {} }] },
+    { toolCalls: [{ name: 'click', arguments: { ref: 'e4' } }] },
+    { toolCalls: [{ name: 'type', arguments: { text: 'hunter2' } }] },
+    { content: 'Not typed.' },
+  );
+  await send(panel, 'Enter my password.');
+  const dialog = panel.getByRole('alertdialog', { name: 'Approve this action?' });
+  await expect(dialog.getByText('Type (hidden) into textbox "Password"')).toBeVisible();
+  await expect(dialog.getByText(/sensitive information/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Deny' }).click();
+  await expect(panel.getByText('Not typed.')).toBeVisible();
+  await expect(site.locator('#pw')).toHaveValue('');
 });

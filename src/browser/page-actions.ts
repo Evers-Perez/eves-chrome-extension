@@ -160,15 +160,20 @@ export function focusElement(
 /** Describes the focused element, for the key tool. */
 export function focusedElement(): ElementInfo | null {
   const el = document.activeElement;
-  if (!el || el === document.body) return null;
-  const name = (el.getAttribute('aria-label') ?? (el as HTMLElement).innerText)
+  if (!(el instanceof HTMLElement) || el === document.body) return null;
+  const field = el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el : null;
+  const name = (
+    el.getAttribute('aria-label') ??
+    (field ? (field.labels?.[0]?.innerText ?? field.placeholder) : el.innerText)
+  )
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 80);
+  const tag = el.tagName.toLowerCase();
   return {
-    role: el.getAttribute('role') ?? el.tagName.toLowerCase(),
+    role: el.getAttribute('role') ?? (field || el.isContentEditable ? 'textbox' : tag),
     name,
-    tag: el.tagName.toLowerCase(),
+    tag,
     ...(el instanceof HTMLInputElement ? { inputType: el.type } : {}),
   };
 }
