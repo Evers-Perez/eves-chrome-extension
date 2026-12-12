@@ -7,12 +7,15 @@ import { startMockLlmServer, type MockLlmServer } from '../mock-llm/server.ts';
 const EXTENSION_PATH = fileURLToPath(new URL('../../.output/chrome-mv3', import.meta.url));
 
 interface Fixtures {
+  /** Keep the welcome tab that opens on install (closed by default). */
+  keepWelcome: boolean;
   context: BrowserContext;
   extensionId: string;
   llm: MockLlmServer;
 }
 
 export const test = base.extend<Fixtures>({
+  keepWelcome: [false, { option: true }],
   // eslint-disable-next-line no-empty-pattern
   context: async ({}, use) => {
     const context = await chromium.launchPersistentContext('', {
@@ -22,10 +25,23 @@ export const test = base.extend<Fixtures>({
     await use(context);
     await context.close();
   },
-  extensionId: async ({ context }, use) => {
+  extensionId: async ({ context, keepWelcome }, use) => {
     let [worker] = context.serviceWorkers();
     worker ??= await context.waitForEvent('serviceworker');
     const id = new URL(worker.url()).host;
+    if (!keepWelcome) {
+      // The install opens a welcome tab; close it so it cannot take focus mid-test.
+      const welcomeUrl = `chrome-extension://${id}/welcome.html`;
+      const welcome =
+        context.pages().find((p) => p.url() === welcomeUrl) ??
+        (await context
+          .waitForEvent('page', {
+            predicate: (p) => p.url() === welcomeUrl,
+            timeout: 5_000,
+          })
+          .catch(() => undefined));
+      await welcome?.close();
+    }
     await use(id);
   },
   // eslint-disable-next-line no-empty-pattern

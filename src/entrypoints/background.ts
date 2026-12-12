@@ -10,6 +10,13 @@ import { listenForNotifications } from '../workflows/notify.ts';
 import { startScheduler } from '../workflows/scheduler.ts';
 
 export default defineBackground(() => {
+  // First install: walk the user through connecting a server.
+  browser.runtime.onInstalled.addListener(({ reason }) => {
+    if (reason === 'install') {
+      void browser.tabs.create({ url: browser.runtime.getURL('/welcome.html') });
+    }
+  });
+
   // Clicking the toolbar icon opens the side panel.
   void browser.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
 

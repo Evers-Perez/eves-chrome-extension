@@ -1,0 +1,84 @@
+.welcome {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 32px 20px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.welcome header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.welcome h1 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.welcome h2 {
+  font-size: 17px;
+  margin: 0 0 8px;
+}
+
+.welcome section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.welcome .found,
+.welcome .tips {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.welcome .found li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.welcome .tips li {
+  padding-left: 14px;
+  border-left: 3px solid var(--accent-soft);
+}
+
+.welcome details {
+  width: 100%;
+}
+
+.welcome details[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.welcome .field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+}
+
+.welcome .row {
+  display: flex;
+  gap: 8px;
+}
+
+.welcome .error {
+  color: var(--danger);
+  margin: 0;
+}
