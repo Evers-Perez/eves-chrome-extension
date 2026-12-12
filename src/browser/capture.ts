@@ -37,19 +37,28 @@ async function waitForCaptureSlot(): Promise<void> {
 export async function captureBitmap(tabId: number): Promise<ImageBitmap> {
   const tab = await browser.tabs.get(tabId).catch(() => undefined);
   if (!tab) throw new ToolError(`Tab ${String(tabId)} no longer exists.`);
-  if (!tab.active) {
-    await browser.tabs.update(tabId, { active: true });
-    // Give the tab a moment to paint.
-    await new Promise((r) => setTimeout(r, 150));
-  }
-  let dataUrl: string;
+  // Only the visible tab can be captured. Bring the tab forward if needed,
+  // then give the user back the tab they had open.
   await waitForCaptureSlot();
+  let restore: number | undefined;
+  let dataUrl: string;
   try {
+    if (!tab.active) {
+      const [previous] = await browser.tabs.query({ active: true, windowId: tab.windowId });
+      restore = previous?.id;
+      await browser.tabs.update(tabId, { active: true });
+      // Give the tab a moment to paint.
+      await new Promise((r) => setTimeout(r, 150));
+    }
     dataUrl = await browser.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
   } catch (err) {
     throw new ToolError(
       `Could not take a screenshot: ${err instanceof Error ? err.message : String(err)}`,
     );
+  } finally {
+    if (restore !== undefined) {
+      await browser.tabs.update(restore, { active: true }).catch(() => undefined);
+    }
   }
   const blob = await (await fetch(dataUrl)).blob();
   return createImageBitmap(blob);

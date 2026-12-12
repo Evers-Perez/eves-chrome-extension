@@ -122,6 +122,8 @@ export interface AgentRunOptions {
   background?: boolean;
   /** Nobody is watching: ask for approvals with notifications, with a time limit. */
   unattended?: boolean;
+  /** Title for the run's tab group. */
+  groupTitle?: string;
 }
 
 export async function startAgentRun(
@@ -161,7 +163,10 @@ export async function startAgentRun(
         ? { conversationId: options.conversationId }
         : undefined;
     if (target.id === undefined) throw new Error('No tab to work in.');
-    const tabs = await TabGroupAgentTabs.start(target.id);
+    const tabs = await TabGroupAgentTabs.start(target.id, {
+      ...(options.background ? { background: true } : {}),
+      ...(options.groupTitle ? { title: options.groupTitle } : {}),
+    });
     resetCanceled();
     const caps = await getOllamaCapabilities(settings.server, settings.server.model).catch(
       () => null,

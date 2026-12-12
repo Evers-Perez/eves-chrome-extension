@@ -10,14 +10,18 @@ async function openOptions(
   context: BrowserContext,
   extensionId: string,
   llm: MockLlmServer,
+  model = 'mock-text',
 ): Promise<Page> {
   const options = await context.newPage();
   await options.goto(`chrome-extension://${extensionId}/options.html`);
-  await options.evaluate(async (url) => {
-    await chrome.storage.local.set({
-      settings: { server: { baseUrl: url, apiKey: '', model: 'mock-text' } },
-    });
-  }, llm.url);
+  await options.evaluate(
+    async ([url, m]) => {
+      await chrome.storage.local.set({
+        settings: { server: { baseUrl: url, apiKey: '', model: m } },
+      });
+    },
+    [llm.url, model] as const,
+  );
   await options.reload();
   return options;
 }
@@ -145,4 +149,65 @@ test('run now: an unattended browse run asks for approval and can be answered', 
   // The approval notification is gone once answered.
   const left = await options.evaluate(() => chrome.notifications.getAll());
   expect(Object.keys(left).some((id) => id.startsWith('approval|'))).toBe(false);
+});
+
+test('an unattended run works in background tabs, in its own collapsed group', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  llm.setPage('/form', form);
+  llm.setPage('/about', '<!doctype html><title>About</title><h1>About us</h1>');
+  const options = await openOptions(context, extensionId, llm);
+  const saved = await addShortcut(options, {
+    name: 'two-tabs',
+    prompt: 'Look at two pages.',
+    startUrl: `${llm.url}/form`,
+  });
+  llm.enqueue(
+    { toolCalls: [{ name: 'tabs_create', arguments: { url: `${llm.url}/about` } }] },
+    { toolCalls: [{ name: 'tabs_context', arguments: {} }] },
+    { content: 'Both pages are open.' },
+  );
+  await saved.getByRole('button', { name: 'Run now' }).click();
+  await expect.poll(async () => (await scheduleState(options))?.lastStatus).toBe('done');
+
+  const state = await options.evaluate(async () => {
+    const [active] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    const groups = await chrome.tabGroups.query({});
+    const grouped = await chrome.tabs.query({ groupId: groups[0]?.id ?? -2 });
+    return {
+      activeUrl: active?.url ?? '',
+      groups: groups.map((g) => ({ title: g.title, collapsed: g.collapsed })),
+      grouped: grouped.map((t) => new URL(t.url ?? '').pathname).sort(),
+    };
+  });
+  // The user's tab (the settings page) stayed in front the whole time.
+  expect(state.activeUrl).toContain('options.html');
+  expect(state.groups).toEqual([{ title: 'Eves /two-tabs', collapsed: true }]);
+  expect(state.grouped).toEqual(['/about', '/form']);
+  expect(toolResults(llm).at(-1)).toContain('/about');
+});
+
+test('a screenshot in a background run gives the user their tab back', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  llm.setPage('/form', form);
+  const options = await openOptions(context, extensionId, llm, 'mock-vision');
+  const saved = await addShortcut(options, {
+    name: 'look',
+    prompt: 'Look at the form.',
+    startUrl: `${llm.url}/form`,
+  });
+  llm.enqueue({ toolCalls: [{ name: 'screenshot', arguments: {} }] }, { content: 'It is a form.' });
+  await saved.getByRole('button', { name: 'Run now' }).click();
+  await expect.poll(async () => (await scheduleState(options))?.lastStatus).toBe('done');
+  expect(toolResults(llm)[0]).toMatch(/Screenshot of the visible area/);
+  const activeUrl = await options.evaluate(async () => {
+    const [active] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    return active?.url ?? '';
+  });
+  expect(activeUrl).toContain('options.html');
 });

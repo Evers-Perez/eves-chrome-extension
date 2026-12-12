@@ -35,18 +35,27 @@ export function waitForLoad(tabId: number, signal?: AbortSignal): Promise<void> 
   });
 }
 
+export interface AgentTabsOptions {
+  /** Work without bringing tabs to the front, for runs nobody is watching. */
+  background?: boolean;
+  /** The tab group's title (default "Eves"). */
+  title?: string;
+}
+
 export class TabGroupAgentTabs implements AgentTabs {
   private current: number;
   private groupId: number | undefined;
 
-  private constructor(tabId: number, groupId: number | undefined) {
+  private constructor(
+    tabId: number,
+    private readonly options: AgentTabsOptions,
+  ) {
     this.current = tabId;
-    this.groupId = groupId;
   }
 
-  /** Puts the starting tab into the agent's group (creating it if needed). */
-  static async start(tabId: number, groupId?: number): Promise<TabGroupAgentTabs> {
-    const tabs = new TabGroupAgentTabs(tabId, groupId);
+  /** Puts the starting tab into a new group for this run. */
+  static async start(tabId: number, options: AgentTabsOptions = {}): Promise<TabGroupAgentTabs> {
+    const tabs = new TabGroupAgentTabs(tabId, options);
     await tabs.addToGroup(tabId);
     return tabs;
   }
@@ -66,7 +75,12 @@ export class TabGroupAgentTabs implements AgentTabs {
         existing !== undefined ? { groupId: existing, tabIds: [tabId] } : { tabIds: [tabId] },
       );
       if (existing === undefined) {
-        await browser.tabGroups.update(groupId, { title: GROUP_TITLE, color: 'purple' });
+        await browser.tabGroups.update(groupId, {
+          title: this.options.title ?? GROUP_TITLE,
+          color: 'purple',
+          // Background runs stay out of the way until the user looks.
+          collapsed: this.options.background === true,
+        });
       }
       this.groupId = groupId;
     } catch {
@@ -98,7 +112,7 @@ export class TabGroupAgentTabs implements AgentTabs {
     const current = await browser.tabs.get(this.current).catch(() => undefined);
     const tab = await browser.tabs.create({
       ...(url ? { url } : {}),
-      active: true,
+      active: !this.options.background,
       ...(current ? { windowId: current.windowId, index: current.index + 1 } : {}),
     });
     if (tab.id === undefined) throw new ToolError('Could not open a tab.');
@@ -115,7 +129,7 @@ export class TabGroupAgentTabs implements AgentTabs {
         `Tab ${String(tabId)} is not one of the agent's tabs. Use tabs_context to list them.`,
       );
     }
-    await browser.tabs.update(tabId, { active: true });
+    if (!this.options.background) await browser.tabs.update(tabId, { active: true });
     this.current = tabId;
   }
 }

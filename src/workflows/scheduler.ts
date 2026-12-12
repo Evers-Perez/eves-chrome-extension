@@ -109,6 +109,7 @@ export async function runShortcut(
         ...(shortcut.startUrl ? { startUrl: shortcut.startUrl } : {}),
         background: true,
         unattended: true,
+        groupTitle: `Eves /${shortcut.name}`,
       });
     } else {
       turn = await runChatShortcut(placeholder.id, [user]);
