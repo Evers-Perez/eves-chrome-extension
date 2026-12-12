@@ -3,6 +3,7 @@
 // Stored values are merged over the defaults on every read, so adding a new
 // setting never breaks an existing install.
 import { storage } from 'wxt/utils/storage';
+import { DEFAULT_PERMISSIONS, type PermissionSettings } from '../permissions/policy.ts';
 
 export type ReasoningEffort = 'default' | 'none' | 'low' | 'medium' | 'high';
 
@@ -45,6 +46,7 @@ export interface Settings {
   /** Chat answers questions; browse runs the agent with browser tools. */
   mode: PanelMode;
   agent: AgentSettings;
+  permissions: PermissionSettings;
 }
 
 export interface AgentSettings {
@@ -78,12 +80,14 @@ export const DEFAULT_SETTINGS: Settings = {
     toolMode: 'auto',
     vision: 'auto',
   },
+  permissions: DEFAULT_PERMISSIONS,
 };
 
 /** Stored form: any subset of the settings, possibly from an older version. */
-export type SettingsPatch = Partial<Omit<Settings, 'server' | 'agent'>> & {
+export type SettingsPatch = Partial<Omit<Settings, 'server' | 'agent' | 'permissions'>> & {
   server?: Partial<ServerSettings>;
   agent?: Partial<AgentSettings>;
+  permissions?: Partial<PermissionSettings>;
 };
 type StoredSettings = SettingsPatch;
 
@@ -96,6 +100,11 @@ export function mergeSettings(stored: StoredSettings | null | undefined): Settin
     ...s,
     server: { ...DEFAULT_SETTINGS.server, ...s.server },
     agent: { ...DEFAULT_SETTINGS.agent, ...s.agent },
+    permissions: {
+      ...DEFAULT_SETTINGS.permissions,
+      ...s.permissions,
+      sites: { ...s.permissions?.sites },
+    },
   };
 }
 
@@ -114,6 +123,7 @@ export async function updateSettings(patch: SettingsPatch): Promise<Settings> {
     ...patch,
     server: { ...current.server, ...patch.server },
     agent: { ...current.agent, ...patch.agent },
+    permissions: { ...current.permissions, ...patch.permissions },
   });
   await saveSettings(next);
   return next;
