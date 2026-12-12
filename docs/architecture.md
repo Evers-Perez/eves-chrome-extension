@@ -190,3 +190,19 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   are recorded too. Password values are never recorded. Steps are kept in
   session storage, through a queue so quick bursts are not lost. On stop
   they become an editable prompt and start page, saved as a browse shortcut.
+
+## Release (Phase 6)
+
+- **Onboarding** (`src/entrypoints/welcome/`): opens on first install. It
+  probes the usual local addresses for Ollama, LM Studio, llama.cpp, vLLM and
+  Jan (`src/providers/detect.ts`, one at a time, 1.5 s each), pointing the
+  Origin rule at each candidate and back at the saved server afterwards. It
+  then lists the chosen server's models and says what the selected one can
+  do (tools, images) from Ollama's `/api/show` when available.
+- **Compatibility table:** `tests/live/tasks.spec.ts` saves one result file
+  per model in the gitignored `live-results/`, under a public label
+  (`EVES_MODEL_LABEL`), and `npm run compat` rewrites the generated part of
+  `docs/compatibility.md`.
+- **Store material:** `docs/store/listing.md` holds the listing text and
+  permission reasons; `npm run store:screenshots` makes the screenshots from
+  scripted runs against the mock server.

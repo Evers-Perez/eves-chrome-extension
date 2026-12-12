@@ -65,3 +65,8 @@ models above: a shortcut run unattended (it finds the support number from the
 shop's home page and saves the answer to the history), and a recorded
 workflow (the contact form, demonstrated once with real typing) replayed with
 different values. All three models passed both, in 19 to 36 seconds each.
+
+## 2026-12-12, Phase 6 (release)
+
+All six tasks, run again for the [compatibility table](compatibility.md):
+6/6 on all three models.

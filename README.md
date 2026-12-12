@@ -63,8 +63,12 @@ Until the first store release, install from a build:
    `npm install && npm run build` (the output is in `.output/chrome-mv3`).
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Choose **Load unpacked** and pick the unzipped folder.
-4. Click the Eves icon in the toolbar to open the side panel, then
-   **Open settings** to point it at your server.
+4. A welcome page opens. It looks for a model server on your computer,
+   connects to it and helps you choose a model. Then click the Eves icon in
+   the toolbar to open the side panel.
+
+The [setup guides](docs/servers/README.md) cover each server, and the
+[compatibility table](docs/compatibility.md) lists models that were tested.
 
 ## Privacy
 
