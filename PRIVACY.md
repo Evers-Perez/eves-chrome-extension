@@ -1,0 +1,79 @@
+# Privacy policy
+
+_Last updated: 2026-12-12_
+
+Eves is a browser extension that lets a language model **you** choose read and
+act on web pages for you. It is built to keep your data between your browser
+and your own model server.
+
+## What Eves sends, and where
+
+Eves sends data only to the model server you configure in its settings, for
+example Ollama on your own computer:
+
+- the messages you write, and the replies so far in that conversation;
+- when you ask about a page or start a browse task, the content Eves reads
+  from pages for the model: page text, element labels, form values (never
+  password values), screenshots, and, if you use those tools, the page's
+  console messages and network requests;
+- your API key, if you entered one, so the server accepts the request.
+
+If you turn on the setting that lets the model run JavaScript (off by
+default), the model can read anything the page's own scripts can, including
+field values.
+
+What the server does with that data is up to the server. If you point Eves at
+a server run by someone else, its operator can see everything above.
+
+Eves itself has **no analytics, no telemetry, no crash reporting, no accounts
+and no servers of its own**. It makes no requests to its developers or any
+other third party.
+
+Pages that Eves visits or acts on for you see the same requests as if you had
+visited them. When the model asks to upload a file from a web address, Eves
+downloads it from that address without your cookies.
+
+## What Eves keeps on your computer
+
+In the browser's extension storage, on this device only (it is not synced):
+
+- settings, including the server address and API key;
+- your site permissions (allow, ask or block per site);
+- up to 100 recent conversations, which you can delete one by one or all at
+  once from the history;
+- your shortcuts and their schedules;
+- while you record a workflow, the steps you take in that tab (cleared when
+  you stop, and never including password values).
+
+Console and network messages are kept in memory only while a task runs.
+GIF recordings are saved to your Downloads folder when you ask for one.
+Uninstalling Eves deletes everything it stored.
+
+## Why Eves asks for its permissions
+
+| Permission                            | Used for                                                                                        |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Access to all sites                   | Reading and acting on the pages you send it to, and reaching your model server                  |
+| `debugger`                            | Real clicks and typing, screenshots, and console and network messages                           |
+| `scripting`                           | Reading page content and labels, and recording a workflow you demonstrate                       |
+| `sidePanel`                           | The chat panel                                                                                  |
+| `tabGroups`                           | Keeping the tabs a task uses in one group                                                       |
+| `storage`, `unlimitedStorage`         | Settings, history and shortcuts on your device                                                  |
+| `alarms`                              | Running scheduled shortcuts                                                                     |
+| `notifications`                       | Asking for approval during scheduled runs, and reporting results                                |
+| `downloads`                           | Saving GIF recordings                                                                           |
+| `declarativeNetRequestWithHostAccess` | Removing the `Origin` header from requests to your model server, which Ollama otherwise refuses |
+
+## Your control
+
+- Eves acts only on sites you allow, or after you approve each action.
+  Risky actions (buying, deleting, sending, passwords, uploads) are always
+  confirmed, and banking and payment sites are blocked by default.
+- You can stop any task from the panel or from the bar Eves shows on the page.
+- You can delete your history at any time.
+
+## Changes and contact
+
+Changes to this policy are made in this file, in the project's public
+repository, with the date above updated. Questions: open an issue in the
+repository.

@@ -68,7 +68,9 @@ Until the first store release, install from a build:
 ## Privacy
 
 Your chats, the pages you share and your API key go only to the server you
-configure. The extension has no analytics and talks to no other service.
+configure. The extension has no analytics and talks to no other service. See
+the [privacy policy](PRIVACY.md) for what is stored and why each permission is
+needed.
 
 ## License
 
