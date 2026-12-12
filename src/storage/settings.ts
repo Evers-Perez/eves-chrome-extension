@@ -14,6 +14,12 @@ export const REASONING_EFFORTS: readonly ReasoningEffort[] = [
   'high',
 ];
 
+export type PanelMode = 'chat' | 'browse';
+/** How tools are offered: the API's tool calling, or described in the prompt. */
+export type ToolMode = 'auto' | 'native' | 'text';
+/** Whether the model is sent screenshots. */
+export type VisionMode = 'auto' | 'on' | 'off';
+
 export interface ServerSettings {
   /** Base URL of an OpenAI-compatible server, with or without a trailing /v1. */
   baseUrl: string;
@@ -36,6 +42,21 @@ export interface Settings {
   showThinking: boolean;
   /** Characters of page text attached by "ask about this page". */
   pageTextBudget: number;
+  /** Chat answers questions; browse runs the agent with browser tools. */
+  mode: PanelMode;
+  agent: AgentSettings;
+}
+
+export interface AgentSettings {
+  /** Agent steps are many short calls, so they default to low effort. */
+  reasoningEffort: ReasoningEffort;
+  maxSteps: number;
+  /** Token cap for each model call within a run. */
+  stepMaxTokens: number;
+  /** Tokens of conversation and tool results kept per call. */
+  contextBudget: number;
+  toolMode: ToolMode;
+  vision: VisionMode;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -48,10 +69,23 @@ export const DEFAULT_SETTINGS: Settings = {
   maxTokens: 4096,
   showThinking: true,
   pageTextBudget: 24_000,
+  mode: 'chat',
+  agent: {
+    reasoningEffort: 'low',
+    maxSteps: 20,
+    stepMaxTokens: 2048,
+    contextBudget: 48_000,
+    toolMode: 'auto',
+    vision: 'auto',
+  },
 };
 
 /** Stored form: any subset of the settings, possibly from an older version. */
-type StoredSettings = Partial<Omit<Settings, 'server'>> & { server?: Partial<ServerSettings> };
+export type SettingsPatch = Partial<Omit<Settings, 'server' | 'agent'>> & {
+  server?: Partial<ServerSettings>;
+  agent?: Partial<AgentSettings>;
+};
+type StoredSettings = SettingsPatch;
 
 const settingsItem = storage.defineItem<StoredSettings>('local:settings', { fallback: {} });
 
@@ -61,6 +95,7 @@ export function mergeSettings(stored: StoredSettings | null | undefined): Settin
     ...DEFAULT_SETTINGS,
     ...s,
     server: { ...DEFAULT_SETTINGS.server, ...s.server },
+    agent: { ...DEFAULT_SETTINGS.agent, ...s.agent },
   };
 }
 
@@ -72,14 +107,13 @@ export async function saveSettings(next: Settings): Promise<void> {
   await settingsItem.setValue(next);
 }
 
-export async function updateSettings(
-  patch: Partial<Omit<Settings, 'server'>> & { server?: Partial<ServerSettings> },
-): Promise<Settings> {
+export async function updateSettings(patch: SettingsPatch): Promise<Settings> {
   const current = await loadSettings();
   const next = mergeSettings({
     ...current,
     ...patch,
     server: { ...current.server, ...patch.server },
+    agent: { ...current.agent, ...patch.agent },
   });
   await saveSettings(next);
   return next;

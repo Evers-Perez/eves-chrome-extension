@@ -33,6 +33,13 @@ describe('settings', () => {
     expect(s.maxTokens).toBe(512);
   });
 
+  it('merges agent settings field by field', async () => {
+    await updateSettings({ agent: { maxSteps: 5 } });
+    const s = await loadSettings();
+    expect(s.agent).toEqual({ ...DEFAULT_SETTINGS.agent, maxSteps: 5 });
+    expect(mergeSettings({ agent: { vision: 'off' } }).agent.reasoningEffort).toBe('low');
+  });
+
   it('notifies watchers with merged settings', async () => {
     const seen = vi.fn();
     const unwatch = watchSettings(seen);
