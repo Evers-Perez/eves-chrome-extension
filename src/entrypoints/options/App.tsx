@@ -12,6 +12,7 @@ import {
   type ToolMode,
   type VisionMode,
 } from '../../storage/settings.ts';
+import { SitePermissions } from './SitePermissions.tsx';
 import './options.css';
 
 const EFFORT_LABELS: Record<ReasoningEffort, string> = {
@@ -396,6 +397,23 @@ export function App() {
               )}
             </Field>
           </div>
+        </section>
+
+        <section>
+          <h2>Permissions</h2>
+          <p className="muted">
+            What the model may do on each site in browse mode. A site&apos;s own setting covers its
+            subdomains.
+          </p>
+          <SitePermissions
+            value={settings.permissions}
+            onChange={(patch) => {
+              setSaved(false);
+              setSettings((cur) =>
+                cur ? { ...cur, permissions: { ...cur.permissions, ...patch } } : cur,
+              );
+            }}
+          />
         </section>
 
         <footer>

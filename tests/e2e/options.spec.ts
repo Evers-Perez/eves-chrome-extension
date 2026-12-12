@@ -39,3 +39,34 @@ test('settings: test the connection, pick a model and save', async ({
   await expect(page.getByLabel('Server URL')).toHaveValue(llm.url);
   await expect(page.getByRole('status')).toContainText('Connected');
 });
+
+test('settings: add, change and remove site permissions', async ({ context, extensionId }) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/options.html`);
+
+  await page.getByRole('textbox', { name: 'Add a site' }).fill('https://www.Example.com/shop');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Add a site' }).fill('news.test');
+  await page.getByRole('combobox', { name: 'Permission', exact: true }).selectOption('block');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Add a site' }).fill('nonsense');
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Enter a site' })).toBeVisible();
+
+  const list = page.getByRole('list', { name: 'Site permissions' });
+  await expect(list.getByRole('listitem')).toHaveCount(2);
+  await page.getByRole('combobox', { name: 'Permission for example.com' }).selectOption('ask');
+  await page.getByRole('button', { name: 'Remove news.test' }).click();
+  await page.getByRole('checkbox', { name: /plan to approve/ }).check();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByRole('status')).toHaveText('Saved');
+
+  const { settings } = await page.evaluate(async () =>
+    chrome.storage.local.get<{ settings: { permissions: Record<string, unknown> } }>('settings'),
+  );
+  expect(settings.permissions).toMatchObject({
+    sites: { 'example.com': 'ask' },
+    requirePlan: true,
+    useBlocklist: true,
+  });
+});
