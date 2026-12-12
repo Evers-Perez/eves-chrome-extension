@@ -27,6 +27,8 @@ export interface ToolContext {
   proposePlan?: (plan: { steps: string[]; sites: string[] }) => Promise<void>;
   /** Records the run as a GIF when the model asks for it. */
   recorder?: GifRecorder;
+  /** Runs another tool by name, for batch. */
+  runTool?: (name: string, args: Record<string, unknown>, ctx: ToolContext) => Promise<ToolResult>;
 }
 
 export interface ToolResult {

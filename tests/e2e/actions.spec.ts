@@ -148,3 +148,52 @@ test('confirms typing into a focused password field, even on an allowed site', a
   await expect(panel.getByText('Not typed.')).toBeVisible();
   await expect(site.locator('#pw')).toHaveValue('');
 });
+
+test('batches several actions in one step and stops at the first error', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  const { site, panel } = await setUp(context, extensionId, llm, {
+    sites: { '127.0.0.1': 'allow' },
+  });
+  llm.enqueue(
+    { toolCalls: [{ name: 'read_page', arguments: {} }] },
+    {
+      toolCalls: [
+        {
+          name: 'batch',
+          arguments: {
+            actions: [
+              { tool: 'type', args: { ref: 'e1', text: 'Lin' } },
+              { tool: 'form_input', args: { ref: 'e2', value: 'Large' } },
+              { tool: 'click', args: { ref: 'e5' } },
+            ],
+          },
+        },
+      ],
+    },
+    {
+      toolCalls: [
+        {
+          name: 'batch',
+          arguments: {
+            actions: [
+              { tool: 'click', args: { ref: 'e99' } },
+              { tool: 'click', args: { ref: 'e6' } },
+            ],
+          },
+        },
+      ],
+    },
+    { content: 'Saved; the second batch stopped.' },
+  );
+  await send(panel, 'Save an order for Lin, large.');
+  await expect(panel.getByText('Saved; the second batch stopped.')).toBeVisible();
+  await expect(site.locator('#out')).toHaveText('saved Lin Large false trusted=true');
+
+  const results = toolResults(llm);
+  expect(results[1]).toMatch(/^1\. type: Typed 3 characters[\s\S]*\n3\. click: Clicked \[e5\]/);
+  expect(results[2]).toContain('1. click failed: No element e99');
+  expect(results[2]).toContain('Stopped; 1 action(s) not run.');
+});

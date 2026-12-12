@@ -1,4 +1,5 @@
 // The tools offered to the agent, in the order the model sees them.
+import { batch } from './batch.ts';
 import { click } from './click.ts';
 import { readConsole, readNetwork } from './devtools.ts';
 import { drag } from './drag.ts';
@@ -42,6 +43,7 @@ export const ALL_TOOLS: Tool<never>[] = [
   switchTab,
   resizeWindow,
   gifRecording,
+  batch,
 ] as Tool<never>[];
 
 export function toolsFor(options: {

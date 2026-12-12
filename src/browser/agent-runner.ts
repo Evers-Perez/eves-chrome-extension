@@ -23,7 +23,7 @@ import {
   type AgentSettings,
 } from '../storage/settings.ts';
 import { toolsFor } from '../tools/index.ts';
-import { ToolError } from '../tools/types.ts';
+import { ToolError, type Tool, type ToolContext } from '../tools/types.ts';
 import { TabGroupAgentTabs } from './agent-tabs.ts';
 import { detach, resetCanceled } from './debugger.ts';
 import { hideIndicators, showIndicator } from './indicator.ts';
@@ -142,6 +142,30 @@ export async function startAgentRun(
       newId: () => crypto.randomUUID(),
     });
 
+    // Each step shows the on-page indicator on the tab it works in and, while
+    // recording, adds a frame to the GIF.
+    const tools = toolsFor({
+      vision,
+      plan: permissions.requirePlan,
+      javascript: settings.agent.allowJavaScript,
+    }).map((tool): Tool<never> => ({
+      ...tool,
+      run: async (args, ctx) => {
+        await showIndicator(ctx.tabs.currentTabId);
+        const result = await tool.run(args, ctx);
+        if (recorder.recording && tool.name !== 'gif_recording') {
+          const caption = result.summary ? `${tool.name}: ${result.summary}` : tool.name;
+          await recorder.capture(ctx.tabs.currentTabId, caption);
+        }
+        return result;
+      },
+    }));
+    const runTool = (name: string, args: Record<string, unknown>, ctx: ToolContext) => {
+      const tool = tools.find((t) => t.name === name);
+      if (!tool) throw new ToolError(`There is no tool named ${name}.`);
+      return tool.run(args as never, ctx);
+    };
+
     await runAgent(
       {
         id,
@@ -152,23 +176,7 @@ export async function startAgentRun(
         server: settings.server,
         model: settings.server.model,
         settings: settings.agent,
-        // Show the on-page indicator on whichever tab each step works in.
-        tools: toolsFor({
-          vision,
-          plan: permissions.requirePlan,
-          javascript: settings.agent.allowJavaScript,
-        }).map((tool) => ({
-          ...tool,
-          run: async (args, ctx) => {
-            await showIndicator(ctx.tabs.currentTabId);
-            const result = await tool.run(args, ctx);
-            if (recorder.recording && tool.name !== 'gif_recording') {
-              const caption = result.summary ? `${tool.name}: ${result.summary}` : tool.name;
-              await recorder.capture(ctx.tabs.currentTabId, caption);
-            }
-            return result;
-          },
-        })),
+        tools,
         requirePlan: permissions.requirePlan,
         toolContext: {
           tabs,
@@ -176,6 +184,7 @@ export async function startAgentRun(
           vision,
           authorize: (request) => gate.authorize(request),
           recorder,
+          runTool,
           proposePlan: async (plan) => {
             const decision = await askUser(
               id,
