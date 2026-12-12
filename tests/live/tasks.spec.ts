@@ -20,6 +20,8 @@ interface Task {
   answer: RegExp;
   /** A path some tab should end on, if the task needs navigation. */
   endsOn?: string;
+  /** Text some page must show afterwards (#result), for tasks that act. */
+  pageShows?: RegExp;
 }
 
 const TASKS: Task[] = [
@@ -45,12 +47,22 @@ const TASKS: Task[] = [
     answer: /555[\s-]?0142/,
     endsOn: '/contact',
   },
+  {
+    name: 'fill and send a form',
+    prompt:
+      'Send the shop a message with their contact form. Name: Ada Lovelace, email ada@example.com, topic Returns, message "My rock arrived cracked." No newsletter.',
+    answer: /\S/,
+    endsOn: '/contact',
+    pageShows:
+      /Thanks, Ada Lovelace\. Topic: Returns\. Email: ada@example\.com\. Message: My rock arrived cracked\.?\. Newsletter: no\./,
+  },
 ];
 
 const results: {
   task: string;
   passed: boolean;
   steps: number;
+  approvals: number;
   seconds: number;
   answer: string;
   trace: string;
@@ -82,7 +94,12 @@ for (const task of TASKS) {
     await panel.evaluate(
       async ([u, k, m]) => {
         await chrome.storage.local.set({
-          settings: { server: { baseUrl: u, apiKey: k, model: m }, mode: 'browse' },
+          settings: {
+            server: { baseUrl: u, apiKey: k, model: m },
+            mode: 'browse',
+            // Act freely on the fixture site; risky actions still ask.
+            permissions: { sites: { '127.0.0.1': 'allow' } },
+          },
         });
       },
       [url, apiKey, model] as const,
@@ -99,20 +116,54 @@ for (const task of TASKS) {
     await panel.getByRole('textbox', { name: 'Message' }).fill(task.prompt);
     await panel.keyboard.press('Enter');
     const reply = panel.locator('.message.assistant').last();
+    // Stand in for the user: approve whatever the agent asks for.
+    let approvals = 0;
+    const approving = { on: true };
+    const approver = (async () => {
+      while (approving.on) {
+        const allow = panel
+          .getByRole('alertdialog')
+          .getByRole('button', { name: /^(Allow once|Approve plan)$/ });
+        if (await allow.count()) {
+          await allow
+            .first()
+            .click()
+            .catch(() => undefined);
+          approvals++;
+        }
+        await new Promise((r) => setTimeout(r, 300));
+      }
+    })();
     const finished = await expect(reply)
       .toHaveAttribute('aria-busy', 'false')
       .then(() => true)
       .catch(() => false);
+    approving.on = false;
+    await approver;
+    const shows = async (pattern: RegExp) => {
+      for (const p of context.pages()) {
+        if (!p.url().startsWith(llm.url)) continue;
+        const text = await p
+          .locator('#result')
+          .textContent()
+          .catch(() => null);
+        if (text && pattern.test(text)) return true;
+      }
+      return false;
+    };
+    const pageOk = task.pageShows ? await shows(task.pageShows) : true;
 
     // Collect what happened without waiting on elements that may not exist.
     const answer = (await reply.locator('.markdown').allTextContents()).join('\n');
     const stepTitles = await reply.locator('.step-title').allTextContents();
     const errors = await reply.locator('[role=alert]').allTextContents();
-    const passed = finished && task.answer.test(answer) && (!task.endsOn || visited(task.endsOn));
+    const passed =
+      finished && pageOk && task.answer.test(answer) && (!task.endsOn || visited(task.endsOn));
     results.push({
       task: task.name,
       passed,
       steps: stepTitles.length,
+      approvals,
       seconds: Math.round((Date.now() - started) / 1000),
       answer: answer.slice(0, 200),
       trace: [...stepTitles, ...errors, ...(finished ? [] : ['(did not finish)'])].join(' → '),
@@ -120,5 +171,6 @@ for (const task of TASKS) {
     expect.soft(finished, 'the run finished').toBe(true);
     expect.soft(answer).toMatch(task.answer);
     if (task.endsOn) expect.soft(visited(task.endsOn), `a tab is on ${task.endsOn}`).toBe(true);
+    if (task.pageShows) expect.soft(pageOk, 'the page shows the result').toBe(true);
   });
 }

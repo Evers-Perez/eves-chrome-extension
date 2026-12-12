@@ -16,7 +16,7 @@ test('connects to the server and streams a reply', async ({ context, extensionId
   await options.getByRole('button', { name: 'Test connection' }).click();
   await expect(options.getByRole('status')).toContainText('Connected');
   await options.getByLabel('Model', { exact: true }).selectOption(model);
-  await options.getByLabel('Reasoning effort').selectOption('low');
+  await options.getByLabel('Reasoning effort', { exact: true }).selectOption('low');
   await options.getByLabel('Maximum tokens per reply').fill('512');
   await options.getByRole('button', { name: 'Save' }).click();
   await expect(options.getByText('Saved', { exact: true })).toBeVisible();

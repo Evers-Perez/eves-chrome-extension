@@ -9,6 +9,43 @@
       <h1>Contact</h1>
       <p>Write to us at <a href="mailto:hello@pebble.example">hello@pebble.example</a>.</p>
       <p>Phone support: +1 555 0142, weekdays 9 to 5.</p>
+      <h2>Send us a message</h2>
+      <form id="contact">
+        <p>
+          <label>Your name <input name="name" required /></label>
+        </p>
+        <p>
+          <label>Email <input name="email" type="email" required /></label>
+        </p>
+        <p>
+          <label
+            >Topic
+            <select name="topic">
+              <option>General question</option>
+              <option>Orders</option>
+              <option>Returns</option>
+            </select></label
+          >
+        </p>
+        <p>
+          <label>Message <textarea name="message" rows="4" required></textarea></label>
+        </p>
+        <p>
+          <label><input name="newsletter" type="checkbox" /> Send me the newsletter</label>
+        </p>
+        <p><button type="submit">Send message</button></p>
+      </form>
+      <p id="result" role="status"></p>
     </main>
+    <script>
+      document.getElementById('contact').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const f = new FormData(e.target);
+        document.getElementById('result').textContent =
+          `Thanks, ${f.get('name')}. Topic: ${f.get('topic')}. Email: ${f.get('email')}. ` +
+          `Message: ${f.get('message')}. Newsletter: ${f.get('newsletter') ? 'yes' : 'no'}.`;
+        e.target.hidden = true;
+      });
+    </script>
   </body>
 </html>
