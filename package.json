@@ -24,6 +24,7 @@
     "test:watch": "vitest",
     "test:e2e": "wxt build && playwright test",
     "test:live": "wxt build && playwright test --config playwright.live.config.ts",
+    "store:screenshots": "wxt build && playwright test --config playwright.store.config.ts",
     "compat": "node scripts/compat-table.ts && prettier --write docs/compatibility.md"
   },
   "devDependencies": {
