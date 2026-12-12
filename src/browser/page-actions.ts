@@ -257,3 +257,60 @@ export function setFormValue(
   }
   return { ok: false, error: `Element ${ref} is not a form field; use click or type instead.` };
 }
+
+/**
+ * Puts a file into a file input (by ref), or drops it on a drop zone. The
+ * file's bytes arrive base64-encoded.
+ */
+export function putFile(
+  ref: string,
+  name: string,
+  mimeType: string,
+  base64: string,
+  dryRun: boolean,
+): { ok: true; info: ElementInfo; how: 'input' | 'drop' } | { ok: false; error: string } {
+  interface RefStore {
+    byRef: Map<string, WeakRef<Element>>;
+  }
+  const store = (globalThis as unknown as { __evesRefs?: RefStore }).__evesRefs;
+  const el = store?.byRef.get(ref)?.deref();
+  if (!el?.isConnected) {
+    return { ok: false, error: `No element ${ref} on the page now. Call read_page or find again.` };
+  }
+  const input = el instanceof HTMLInputElement ? el : el.querySelector('input[type=file]');
+  const fileInput = input instanceof HTMLInputElement && input.type === 'file' ? input : null;
+  const label = (
+    el.getAttribute('aria-label') ??
+    fileInput?.labels?.[0]?.innerText ??
+    (el as HTMLElement).innerText
+  )
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 80);
+  const info: ElementInfo = {
+    role: fileInput ? 'file input' : (el.getAttribute('role') ?? el.tagName.toLowerCase()),
+    name: label,
+    tag: el.tagName.toLowerCase(),
+  };
+  if (dryRun) return { ok: true, info, how: fileInput ? 'input' : 'drop' };
+
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  const file = new File([bytes], name, { type: mimeType });
+  const transfer = new DataTransfer();
+  transfer.items.add(file);
+
+  if (fileInput) {
+    fileInput.files = transfer.files;
+    fileInput.dispatchEvent(new Event('input', { bubbles: true }));
+    fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+    return { ok: true, info, how: 'input' };
+  }
+  for (const type of ['dragenter', 'dragover', 'drop']) {
+    el.dispatchEvent(
+      new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: transfer }),
+    );
+  }
+  return { ok: true, info, how: 'drop' };
+}

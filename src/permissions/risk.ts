@@ -40,6 +40,7 @@ const PAYMENT_PATHS = /\/(checkout|payment|billing|pay|order\/confirm|cart\/conf
 
 /** A short reason when the action is risky, or null. */
 export function riskOf(action: ActionInfo): string | null {
+  if (action.tool === 'upload_file') return 'sends a file to the site';
   const target = action.target;
   if (target && (action.tool === 'type' || action.tool === 'form_input')) {
     if (target.inputType === 'password' || SENSITIVE_FIELDS.test(target.name)) {

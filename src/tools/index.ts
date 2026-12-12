@@ -16,6 +16,7 @@ import { screenshot, zoom } from './screenshot.ts';
 import { scroll } from './scroll.ts';
 import { switchTab, tabsContext, tabsCreate } from './tabs.ts';
 import { type } from './type.ts';
+import { uploadFile } from './upload.ts';
 import type { Tool } from './types.ts';
 
 export const ALL_TOOLS: Tool<never>[] = [
@@ -31,6 +32,7 @@ export const ALL_TOOLS: Tool<never>[] = [
   scroll,
   hover,
   drag,
+  uploadFile,
   navigate,
   readConsole,
   readNetwork,

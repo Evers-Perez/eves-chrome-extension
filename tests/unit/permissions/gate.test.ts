@@ -131,6 +131,10 @@ describe('riskOf', () => {
     expect(riskOf({ tool: 'type', url, target: { role: 'textbox', name: 'Search' } })).toBeNull();
   });
 
+  it('always flags uploads', () => {
+    expect(riskOf({ tool: 'upload_file', url })).toMatch(/sends a file/);
+  });
+
   it('flags acting on payment pages and leaves ordinary clicks alone', () => {
     expect(riskOf({ tool: 'click', url: 'https://shop.test/checkout/step-2' })).toMatch(/checkout/);
     expect(riskOf({ tool: 'click', url, target: { role: 'link', name: 'Next page' } })).toBeNull();

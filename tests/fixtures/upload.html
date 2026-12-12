@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Upload</title>
+  </head>
+  <body>
+    <h1>Upload</h1>
+    <label>Attachment <input id="file" type="file" /></label>
+    <div id="zone" role="button" aria-label="Drop zone" tabindex="0">Drop files here</div>
+    <p id="out"></p>
+    <script>
+      const out = document.getElementById('out');
+      const show = async (file, how) => {
+        out.textContent = `${how}: ${file.name} ${file.type} ${String(file.size)} ${(await file.text()).slice(0, 20)}`;
+      };
+      document.getElementById('file').addEventListener('change', (e) => {
+        void show(e.target.files[0], 'input');
+      });
+      const zone = document.getElementById('zone');
+      zone.addEventListener('dragover', (e) => e.preventDefault());
+      zone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        void show(e.dataTransfer.files[0], 'drop');
+      });
+    </script>
+  </body>
+</html>
