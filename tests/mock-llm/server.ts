@@ -44,6 +44,8 @@ export interface MockLlmServer {
   setModels: (models: MockModel[]) => void;
   /** When set, requests without `Authorization: Bearer <key>` get a 401. */
   setApiKey: (key: string | undefined) => void;
+  /** Serves an HTML page at `path` (unauthenticated), for browser tests. */
+  setPage: (path: string, html: string) => void;
   close: () => Promise<void>;
 }
 
@@ -57,6 +59,7 @@ export async function startMockLlmServer(port = 0): Promise<MockLlmServer> {
   const requests: RecordedRequest[] = [];
   let models = DEFAULT_MODELS;
   let apiKey: string | undefined;
+  const pages = new Map<string, string>();
 
   const server: Server = createServer((req, res) => {
     void handle(req, res);
@@ -79,6 +82,11 @@ export async function startMockLlmServer(port = 0): Promise<MockLlmServer> {
     res.setHeader('Access-Control-Allow-Headers', '*');
     if (req.method === 'OPTIONS') {
       res.writeHead(204).end();
+      return;
+    }
+    const html = req.method === 'GET' ? pages.get(path) : undefined;
+    if (html !== undefined) {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
       return;
     }
     if (apiKey && req.headers.authorization !== `Bearer ${apiKey}`) {
@@ -123,6 +131,9 @@ export async function startMockLlmServer(port = 0): Promise<MockLlmServer> {
     },
     setApiKey: (key) => {
       apiKey = key;
+    },
+    setPage: (path, html) => {
+      pages.set(path, html);
     },
     close: () =>
       new Promise((resolve, reject) => {

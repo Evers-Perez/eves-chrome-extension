@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { browser } from 'wxt/browser';
+import type { PageContext } from '../../agent/conversation.ts';
+import { getTargetTab, readPage } from '../../browser/page-text.ts';
 import { listModels } from '../../providers/openai.ts';
 import {
   isConfigured,
@@ -52,6 +54,10 @@ export function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const chat = useChat();
   const listRef = useRef<HTMLDivElement>(null);
+  // "Ask about this page": attach the current tab's text to the next message.
+  const [attachPage, setAttachPage] = useState(false);
+  const [pageTitle, setPageTitle] = useState('');
+  const [pageError, setPageError] = useState<string | null>(null);
 
   useEffect(() => {
     void loadSettings().then(setSettings);
@@ -72,6 +78,36 @@ export function App() {
   if (!settings || !chat.loaded) return null;
   const configured = isConfigured(settings);
   const lastIndex = chat.turns.length - 1;
+  const budget = settings.pageTextBudget;
+
+  async function toggleAttach() {
+    setPageError(null);
+    if (attachPage) {
+      setAttachPage(false);
+      return;
+    }
+    const tab = await getTargetTab();
+    setPageTitle(tab?.title ?? tab?.url ?? '');
+    setAttachPage(true);
+  }
+
+  async function send(text: string, withPage = attachPage): Promise<boolean> {
+    setPageError(null);
+    let page: PageContext | undefined;
+    if (withPage) {
+      try {
+        const tab = await getTargetTab();
+        if (!tab) throw new Error('No web page is open.');
+        page = await readPage(tab, budget);
+      } catch (err) {
+        setPageError(err instanceof Error ? err.message : String(err));
+        return false;
+      }
+    }
+    chat.send(text, page);
+    setAttachPage(false);
+    return true;
+  }
 
   return (
     <div className="panel">
@@ -116,6 +152,9 @@ export function App() {
             <p className="muted">
               Chatting with <strong>{settings.server.model}</strong> on your server.
             </p>
+            <button type="button" onClick={() => void send('Summarize this page.', true)}>
+              Summarize this page
+            </button>
           </div>
         )}
         {chat.turns.map((turn, i) => (
@@ -131,10 +170,33 @@ export function App() {
       <Composer
         disabled={!configured}
         streaming={chat.streaming}
-        onSend={(text) => {
-          chat.send(text);
-        }}
+        onSend={(text) => send(text)}
         onStop={chat.stop}
+        accessory={
+          <>
+            {pageError && (
+              <p className="notice error small" role="alert">
+                {pageError}
+              </p>
+            )}
+            {configured && (
+              <div className="accessories">
+                <button
+                  type="button"
+                  className={`chip${attachPage ? ' on' : ''}`}
+                  aria-pressed={attachPage}
+                  title={
+                    attachPage ? pageTitle : 'Send the text of the current page with your message'
+                  }
+                  onClick={() => void toggleAttach()}
+                >
+                  <span aria-hidden="true">▤</span>{' '}
+                  {attachPage ? pageTitle || 'This page' : 'Ask about this page'}
+                </button>
+              </div>
+            )}
+          </>
+        }
       />
     </div>
   );

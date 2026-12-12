@@ -3,7 +3,8 @@ import { useState, type KeyboardEvent } from 'react';
 export function Composer(props: {
   disabled: boolean;
   streaming: boolean;
-  onSend: (text: string) => void;
+  /** Returns false to keep the text, e.g. when the message could not be sent. */
+  onSend: (text: string) => boolean | Promise<boolean>;
   onStop: () => void;
   /** Extra controls shown above the text box. */
   accessory?: React.ReactNode;
@@ -11,16 +12,15 @@ export function Composer(props: {
   const [text, setText] = useState('');
   const canSend = !props.disabled && !props.streaming && text.trim() !== '';
 
-  function submit() {
+  async function submit() {
     if (!canSend) return;
-    props.onSend(text.trim());
-    setText('');
+    if (await props.onSend(text.trim())) setText('');
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      submit();
+      void submit();
     }
   }
 
@@ -29,7 +29,7 @@ export function Composer(props: {
       className="composer"
       onSubmit={(e) => {
         e.preventDefault();
-        submit();
+        void submit();
       }}
     >
       {props.accessory}

@@ -254,3 +254,25 @@ button.icon {
   border-radius: 50%;
   flex-shrink: 0;
 }
+
+.accessories {
+  display: flex;
+  gap: 6px;
+}
+
+.chip {
+  font-size: 12px;
+  border-radius: 999px;
+  padding: 2px 10px;
+  color: var(--text-muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text);
+}

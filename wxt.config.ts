@@ -11,7 +11,7 @@ export default defineConfig({
     short_name: 'Eves',
     description: 'A side-panel browser agent for your own local LLM server.',
     minimum_chrome_version: '120',
-    permissions: ['storage', 'sidePanel', 'declarativeNetRequestWithHostAccess'],
+    permissions: ['storage', 'sidePanel', 'scripting', 'declarativeNetRequestWithHostAccess'],
     // All sites: the LLM server can be at any address, and later phases read
     // and act on pages the user opens.
     host_permissions: ['<all_urls>'],
