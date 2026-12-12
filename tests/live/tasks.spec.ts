@@ -22,6 +22,8 @@ interface Task {
   endsOn?: string;
   /** Text some page must show afterwards (#result), for tasks that act. */
   pageShows?: RegExp;
+  /** The page the task starts on (default: the shop). */
+  startsOn?: string;
 }
 
 const TASKS: Task[] = [
@@ -56,6 +58,13 @@ const TASKS: Task[] = [
     pageShows:
       /Thanks, Ada Lovelace\. Topic: Returns\. Email: ada@example\.com\. Message: My rock arrived cracked\.?\. Newsletter: no\./,
   },
+  {
+    name: 'debug a broken page',
+    prompt:
+      'When I click "Show my orders" on this page it says something went wrong. Find out why: which request fails, and with what status?',
+    answer: /404[\s\S]*orders|orders[\s\S]*404/i,
+    startsOn: '/orders',
+  },
 ];
 
 const results: {
@@ -86,8 +95,9 @@ for (const task of TASKS) {
     llm.setPage('/', site('store'));
     llm.setPage('/about', site('about'));
     llm.setPage('/contact', site('contact'));
+    llm.setPage('/orders', site('orders'));
     const tab = await context.newPage();
-    await tab.goto(`${llm.url}/`);
+    await tab.goto(`${llm.url}${task.startsOn ?? '/'}`);
 
     const panel = await context.newPage();
     await panel.goto(`chrome-extension://${extensionId}/options.html`);

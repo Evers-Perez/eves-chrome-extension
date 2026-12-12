@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <title>Order history — Pebble &amp; Co.</title>
+  </head>
+  <body>
+    <nav><a href="/">Shop</a> <a href="/about">About</a> <a href="/contact">Contact</a></nav>
+    <main>
+      <h1>Your orders</h1>
+      <button id="load" type="button">Show my orders</button>
+      <p id="status"></p>
+    </main>
+    <script>
+      document.getElementById('load').addEventListener('click', async () => {
+        document.getElementById('status').textContent = 'Loading…';
+        const res = await fetch('/api/v2/orders?customer=ada');
+        if (!res.ok) {
+          console.error(`Orders request failed: HTTP ${String(res.status)}`);
+          document.getElementById('status').textContent = 'Something went wrong.';
+        }
+      });
+    </script>
+  </body>
+</html>
