@@ -22,7 +22,8 @@
     "secrets": "secretlint --maskSecrets \"**/*\"",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "wxt build && playwright test"
+    "test:e2e": "wxt build && playwright test",
+    "test:live": "wxt build && playwright test --config playwright.live.config.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
