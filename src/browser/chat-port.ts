@@ -1,8 +1,19 @@
-// Background end of the side panel's chat port.
+// Background end of the side panel's port.
+//
+// Chat replies belong to the port that asked for them and stop when it
+// disconnects. Agent runs outlive the panel; their events go to every open
+// panel.
 import { browser, type Browser } from 'wxt/browser';
 import { runChat } from '../agent/chat.ts';
 import { CHAT_PORT, type BackgroundEvent, type PanelRequest } from '../agent/protocol.ts';
 import { loadSettings } from '../storage/settings.ts';
+import { agentRunSnapshot, startAgentRun, stopAgentRun } from './agent-runner.ts';
+
+const ports = new Set<Browser.runtime.Port>();
+
+function broadcast(event: BackgroundEvent): void {
+  for (const port of ports) port.postMessage(event);
+}
 
 export function listenForChatPorts(): void {
   browser.runtime.onConnect.addListener((port) => {
@@ -19,18 +30,18 @@ export function listenForChatPorts(): void {
 }
 
 function handlePort(port: Browser.runtime.Port): void {
-  const running = new Map<string, AbortController>();
-  let connected = true;
+  const chats = new Map<string, AbortController>();
+  ports.add(port);
 
   const emit = (event: BackgroundEvent) => {
-    if (connected) port.postMessage(event);
+    if (ports.has(port)) port.postMessage(event);
   };
 
   port.onMessage.addListener((message: PanelRequest) => {
     switch (message.type) {
       case 'chat.start': {
         const controller = new AbortController();
-        running.set(message.id, controller);
+        chats.set(message.id, controller);
         void loadSettings()
           .then((settings) =>
             runChat({
@@ -41,18 +52,38 @@ function handlePort(port: Browser.runtime.Port): void {
               emit,
             }),
           )
-          .finally(() => running.delete(message.id));
+          .finally(() => chats.delete(message.id));
         break;
       }
       case 'chat.stop':
-        running.get(message.id)?.abort();
+        chats.get(message.id)?.abort();
+        stopAgentRun(message.id);
+        break;
+      case 'agent.start':
+        void startAgentRun(message.id, message.messages, broadcast);
+        break;
+      case 'agent.sync':
+        for (const id of message.ids) {
+          void agentRunSnapshot(id).then((turn) => {
+            if (turn) {
+              emit({ type: 'agent.snapshot', id, turn });
+            } else {
+              emit({
+                type: 'chat.error',
+                id,
+                kind: 'interrupted',
+                message: 'This run was lost when the browser or extension restarted.',
+              });
+            }
+          });
+        }
         break;
     }
   });
 
   port.onDisconnect.addListener(() => {
-    connected = false;
-    for (const controller of running.values()) controller.abort();
-    running.clear();
+    ports.delete(port);
+    for (const controller of chats.values()) controller.abort();
+    chats.clear();
   });
 }

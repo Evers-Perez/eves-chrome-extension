@@ -1,0 +1,136 @@
+// Runs agent tasks in the background service worker.
+//
+// Unlike plain chat, an agent run does not belong to the panel that started
+// it: closing the panel leaves it running, and reopening the panel picks it
+// up again through a snapshot. The reply's state is saved to session storage
+// after every step.
+import { browser } from 'wxt/browser';
+import { storage } from 'wxt/utils/storage';
+import { applyToTurn, startAssistantTurn, type AssistantTurn } from '../agent/conversation.ts';
+import { runAgent } from '../agent/loop.ts';
+import type { BackgroundEvent } from '../agent/protocol.ts';
+import { getOllamaCapabilities } from '../providers/ollama.ts';
+import type { ChatMessage, ModelCapabilities } from '../providers/types.ts';
+import { isConfigured, loadSettings, type AgentSettings } from '../storage/settings.ts';
+import { toolsFor } from '../tools/index.ts';
+import { TabGroupAgentTabs } from './agent-tabs.ts';
+import { getTargetTab } from './page-text.ts';
+
+const MAX_STORED_RUNS = 20;
+
+const runStore = storage.defineItem<Record<string, AssistantTurn>>('session:agentRuns', {
+  fallback: {},
+});
+
+interface ActiveRun {
+  controller: AbortController;
+  turn: AssistantTurn;
+}
+
+const active = new Map<string, ActiveRun>();
+
+async function persist(turn: AssistantTurn): Promise<void> {
+  const stored = await runStore.getValue();
+  // Keep the newest runs; insertion order is chronological.
+  const entries = Object.entries(stored).filter(([id]) => id !== turn.id);
+  const kept = entries.slice(Math.max(0, entries.length - (MAX_STORED_RUNS - 1)));
+  await runStore.setValue({ ...Object.fromEntries(kept), [turn.id]: turn });
+}
+
+export function resolveModes(
+  agent: AgentSettings,
+  caps: ModelCapabilities | null,
+): { vision: boolean; toolMode: 'native' | 'text' } {
+  const vision = agent.vision === 'on' || (agent.vision === 'auto' && caps?.vision === true);
+  const toolMode =
+    agent.toolMode === 'auto' ? (caps && !caps.tools ? 'text' : 'native') : agent.toolMode;
+  return { vision, toolMode };
+}
+
+export async function startAgentRun(
+  id: string,
+  messages: ChatMessage[],
+  broadcast: (event: BackgroundEvent) => void,
+): Promise<void> {
+  const controller = new AbortController();
+  const run: ActiveRun = { controller, turn: { ...startAssistantTurn(id), steps: [] } };
+  active.set(id, run);
+  const emit = (event: BackgroundEvent) => {
+    run.turn = applyToTurn(run.turn, event);
+    broadcast(event);
+  };
+
+  try {
+    const settings = await loadSettings();
+    if (!isConfigured(settings)) {
+      emit({
+        type: 'chat.error',
+        id,
+        kind: 'not_configured',
+        message: 'Choose a server and a model in the settings first.',
+      });
+      return;
+    }
+    const target = (await getTargetTab()) ?? (await browser.tabs.create({ active: true }));
+    if (target.id === undefined) throw new Error('No tab to work in.');
+    const tabs = await TabGroupAgentTabs.start(target.id);
+    const caps = await getOllamaCapabilities(settings.server, settings.server.model).catch(
+      () => null,
+    );
+    const { vision, toolMode } = resolveModes(settings.agent, caps);
+
+    await runAgent(
+      {
+        id,
+        messages,
+        startingPoint: `Starting tab ${String(target.id)}: ${target.title ?? ''} — ${target.url ?? 'new tab'}`,
+      },
+      {
+        server: settings.server,
+        model: settings.server.model,
+        settings: settings.agent,
+        tools: toolsFor({ vision }),
+        toolContext: { tabs, signal: controller.signal, vision },
+        toolMode,
+        signal: controller.signal,
+        emit,
+        onStep: () => persist(run.turn),
+      },
+    );
+  } catch (err) {
+    emit({
+      type: 'chat.error',
+      id,
+      kind: 'unknown',
+      message: err instanceof Error ? err.message : String(err),
+    });
+  } finally {
+    if (run.turn.status === 'streaming') {
+      emit({ type: 'chat.error', id, kind: 'unknown', message: 'The run ended unexpectedly.' });
+    }
+    await persist(run.turn);
+    active.delete(id);
+  }
+}
+
+export function stopAgentRun(id: string): boolean {
+  const run = active.get(id);
+  run?.controller.abort();
+  return !!run;
+}
+
+/** The latest state of a run, for a panel that reconnects. */
+export async function agentRunSnapshot(id: string): Promise<AssistantTurn | undefined> {
+  const live = active.get(id);
+  if (live) return live.turn;
+  const stored = (await runStore.getValue())[id];
+  if (stored?.status === 'streaming') {
+    // Saved mid-run, then the service worker restarted.
+    return {
+      ...stored,
+      status: 'error',
+      error: 'The run was interrupted when the extension restarted. Ask again to continue.',
+    };
+  }
+  return stored;
+}
