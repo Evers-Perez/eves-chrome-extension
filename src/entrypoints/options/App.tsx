@@ -1,8 +1,299 @@
-export function App() {
+import { useEffect, useId, useState, type ReactNode } from 'react';
+import { syncServerOriginRule } from '../../browser/server-origin.ts';
+import { testConnection, type ConnectionResult } from '../../providers/connection.ts';
+import { getOllamaCapabilities } from '../../providers/ollama.ts';
+import type { ModelCapabilities } from '../../providers/types.ts';
+import {
+  REASONING_EFFORTS,
+  loadSettings,
+  saveSettings,
+  type ReasoningEffort,
+  type Settings,
+} from '../../storage/settings.ts';
+import './options.css';
+
+const EFFORT_LABELS: Record<ReasoningEffort, string> = {
+  default: "Server's default",
+  none: 'Off',
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+};
+
+function Field(props: { label: string; hint?: ReactNode; children: (id: string) => ReactNode }) {
+  const id = useId();
   return (
-    <main>
-      <h1>Eves settings</h1>
-      <p>Settings placeholder.</p>
+    <div className="field">
+      <label htmlFor={id}>{props.label}</label>
+      {props.children(id)}
+      {props.hint && <small className="muted">{props.hint}</small>}
+    </div>
+  );
+}
+
+export function App() {
+  const [settings, setSettings] = useState<Settings | null>(null);
+  const [connection, setConnection] = useState<ConnectionResult | null>(null);
+  const [testing, setTesting] = useState(false);
+  const [caps, setCaps] = useState<{ key: string; value: ModelCapabilities | null } | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    void loadSettings().then((s) => {
+      setSettings(s);
+      if (s.server.baseUrl) void runTest(s);
+    });
+    // Run once on mount; runTest reads the settings it is given.
+  }, []);
+
+  // Look up what the chosen model supports (Ollama only; null elsewhere).
+  const server = settings?.server;
+  const capsKey = server ? JSON.stringify([server.baseUrl, server.apiKey, server.model]) : '';
+  useEffect(() => {
+    if (!server?.model) return;
+    const controller = new AbortController();
+    const key = capsKey;
+    getOllamaCapabilities(server, server.model, controller.signal)
+      .then((value) => {
+        setCaps({ key, value });
+      })
+      .catch(() => undefined);
+    return () => {
+      controller.abort();
+    };
+    // capsKey captures every field of `server` that matters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [capsKey]);
+  const capabilities = caps?.key === capsKey ? caps.value : null;
+
+  async function runTest(s: Settings) {
+    setTesting(true);
+    setConnection(null);
+    // The Origin rule follows the saved URL; point it at the one being tested.
+    await syncServerOriginRule(s.server.baseUrl);
+    const result = await testConnection(s.server);
+    setConnection(result);
+    setTesting(false);
+    // Pick the first model when none is chosen yet.
+    if (result.ok && !s.server.model && result.models[0]) {
+      const first = result.models[0];
+      setSettings((cur) => (cur ? { ...cur, server: { ...cur.server, model: first } } : cur));
+    }
+  }
+
+  function update(patch: Partial<Settings>) {
+    setSaved(false);
+    setSettings((cur) => (cur ? { ...cur, ...patch } : cur));
+  }
+
+  function updateServer(patch: Partial<Settings['server']>) {
+    setSaved(false);
+    setSettings((cur) => (cur ? { ...cur, server: { ...cur.server, ...patch } } : cur));
+  }
+
+  async function save() {
+    if (!settings) return;
+    await saveSettings(settings);
+    setSaved(true);
+  }
+
+  if (!settings) return null;
+
+  const models = connection?.ok ? connection.models : [];
+  const modelInList = models.includes(settings.server.model);
+
+  return (
+    <main className="options">
+      <header>
+        <img src="/icon/48.png" alt="" width={32} height={32} />
+        <h1>Eves settings</h1>
+      </header>
+
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <section>
+          <h2>Server</h2>
+          <p className="muted">
+            Any server with an OpenAI-compatible API: Ollama, LM Studio, llama.cpp, vLLM.
+          </p>
+          <Field label="Server URL">
+            {(id) => (
+              <input
+                id={id}
+                type="url"
+                required
+                value={settings.server.baseUrl}
+                placeholder="http://localhost:11434"
+                onChange={(e) => {
+                  updateServer({ baseUrl: e.target.value });
+                }}
+              />
+            )}
+          </Field>
+          <Field
+            label="API key"
+            hint="Stored in this browser profile only and sent only to the server above."
+          >
+            {(id) => (
+              <input
+                id={id}
+                type="password"
+                value={settings.server.apiKey}
+                placeholder="Leave empty if the server has none"
+                autoComplete="off"
+                onChange={(e) => {
+                  updateServer({ apiKey: e.target.value });
+                }}
+              />
+            )}
+          </Field>
+          <div className="row">
+            <button type="button" disabled={testing} onClick={() => void runTest(settings)}>
+              {testing ? 'Testing…' : 'Test connection'}
+            </button>
+            {connection?.ok && (
+              <span className="notice ok" role="status">
+                Connected: {connection.models.length} model
+                {connection.models.length === 1 ? '' : 's'} in {connection.elapsedMs} ms
+              </span>
+            )}
+          </div>
+          {connection && !connection.ok && (
+            <p className="notice error" role="alert">
+              {connection.message}
+            </p>
+          )}
+        </section>
+
+        <section>
+          <h2>Model</h2>
+          <Field label="Model">
+            {(id) =>
+              models.length > 0 ? (
+                <select
+                  id={id}
+                  value={settings.server.model}
+                  onChange={(e) => {
+                    updateServer({ model: e.target.value });
+                  }}
+                >
+                  {!modelInList && (
+                    <option value={settings.server.model}>
+                      {settings.server.model || 'Choose a model'}
+                    </option>
+                  )}
+                  {models.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  id={id}
+                  type="text"
+                  value={settings.server.model}
+                  placeholder="Test the connection to list models, or type a name"
+                  onChange={(e) => {
+                    updateServer({ model: e.target.value });
+                  }}
+                />
+              )
+            }
+          </Field>
+          {capabilities && (
+            <p className="capabilities" aria-label="Model capabilities">
+              <span className="badge">{capabilities.vision ? 'Images' : 'Text only'}</span>
+              <span className="badge">
+                {capabilities.tools ? 'Tool calling' : 'No tool calling'}
+              </span>
+              {capabilities.thinking && <span className="badge">Thinking</span>}
+            </p>
+          )}
+        </section>
+
+        <section>
+          <h2>Replies</h2>
+          <Field
+            label="Reasoning effort"
+            hint="Thinking takes as long as writing the answer. Not every model accepts every level."
+          >
+            {(id) => (
+              <select
+                id={id}
+                value={settings.chatReasoningEffort}
+                onChange={(e) => {
+                  update({ chatReasoningEffort: e.target.value as ReasoningEffort });
+                }}
+              >
+                {REASONING_EFFORTS.map((effort) => (
+                  <option key={effort} value={effort}>
+                    {EFFORT_LABELS[effort]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <Field
+            label="Maximum tokens per reply"
+            hint="Stopping a reply does not stop the server; it keeps generating up to this cap."
+          >
+            {(id) => (
+              <input
+                id={id}
+                type="number"
+                min={256}
+                max={65536}
+                step={256}
+                value={settings.maxTokens}
+                onChange={(e) => {
+                  update({ maxTokens: Number(e.target.value) });
+                }}
+              />
+            )}
+          </Field>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={settings.showThinking}
+              onChange={(e) => {
+                update({ showThinking: e.target.checked });
+              }}
+            />
+            <span>Show the model&apos;s thinking</span>
+          </label>
+          <Field label="Page text sent with “Ask about this page” (characters)">
+            {(id) => (
+              <input
+                id={id}
+                type="number"
+                min={2000}
+                max={200000}
+                step={1000}
+                value={settings.pageTextBudget}
+                onChange={(e) => {
+                  update({ pageTextBudget: Number(e.target.value) });
+                }}
+              />
+            )}
+          </Field>
+        </section>
+
+        <footer>
+          <button type="submit" className="primary">
+            Save
+          </button>
+          {saved && (
+            <span className="muted" role="status">
+              Saved
+            </span>
+          )}
+        </footer>
+      </form>
     </main>
   );
 }
