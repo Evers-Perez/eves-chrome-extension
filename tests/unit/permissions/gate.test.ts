@@ -121,6 +121,11 @@ describe('riskOf', () => {
     expect(riskOf({ tool: 'click', url, target: { role: 'button', name } })).toMatch(reason);
   });
 
+  it('reads as a sentence after "This"', () => {
+    const reason = riskOf({ tool: 'click', url, target: { role: 'button', name: 'Send message' } });
+    expect(`This ${reason ?? ''}.`).toBe('This sends or publishes something.');
+  });
+
   it('flags typing into sensitive fields, not ordinary ones', () => {
     expect(
       riskOf({ tool: 'type', url, target: { role: 'textbox', name: 'Card number' }, text: '4' }),

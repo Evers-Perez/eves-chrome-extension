@@ -38,7 +38,10 @@ const SENSITIVE_FIELDS =
 
 const PAYMENT_PATHS = /\/(checkout|payment|billing|pay|order\/confirm|cart\/confirm)\b/i;
 
-/** A short reason when the action is risky, or null. */
+/**
+ * A short reason when the action is risky, or null. It completes a sentence
+ * that starts with "This", under the action's own description.
+ */
 export function riskOf(action: ActionInfo): string | null {
   if (action.tool === 'upload_file') return 'sends a file to the site';
   const target = action.target;
@@ -49,7 +52,7 @@ export function riskOf(action: ActionInfo): string | null {
   }
   if (target && (action.tool === 'click' || action.tool === 'key')) {
     for (const [pattern, what] of RISKY_LABELS) {
-      if (pattern.test(target.name)) return `clicking "${target.name}" ${what}`;
+      if (pattern.test(target.name)) return what;
     }
   }
   if (action.tool === 'click' || action.tool === 'key') {
