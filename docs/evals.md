@@ -9,12 +9,16 @@ Results are written to `test-results/live-tasks.json`.
 The set is deliberately small for now. It grows with each phase, and Phase 6
 turns it into the model compatibility table.
 
-| Task              | What it checks                                           |
-| ----------------- | -------------------------------------------------------- |
-| read a table      | Reads a price from a product table                       |
-| count rows        | Counts table rows matching a condition                   |
-| navigate and read | Follows a link to another page and reads a fact          |
-| find a contact    | Finds the right page on its own and reads a phone number |
+| Task                 | What it checks                                                                                        |
+| -------------------- | ----------------------------------------------------------------------------------------------------- |
+| read a table         | Reads a price from a product table                                                                    |
+| count rows           | Counts table rows matching a condition                                                                |
+| navigate and read    | Follows a link to another page and reads a fact                                                       |
+| find a contact       | Finds the right page on its own and reads a phone number                                              |
+| fill and send a form | Fills a contact form (text, select, checkbox) and sends it; the page must show exactly what was asked |
+
+From Phase 3, the fixture site is set to "allow", so only risky actions ask.
+The harness approves every prompt and counts them.
 
 ## 2026-12-12, Phase 2 (read-only tools)
 
@@ -29,3 +33,14 @@ effort low, native tool calling.
 
 The first task's time includes loading the model into VRAM. One run per model
 is noise-prone; treat these as a smoke test, not a ranking.
+
+## 2026-12-12, Phase 3 (actions)
+
+Same server and settings. "Approvals" is the number of prompts; each run asked
+once, before sending the form.
+
+| Model                               | Passed | Steps (per task) | Seconds (per task) |
+| ----------------------------------- | ------ | ---------------- | ------------------ |
+| Gemma 4 26B-A4B, Q4_K_M             | 5/5    | 1, 1, 3, 3, 9    | 3, 3, 5, 5, 14     |
+| Qwen3.8 27B, Q4_K_M                 | 5/5    | 2, 1, 3, 4, 9    | 18, 3, 7, 10, 22   |
+| Qwen3.8 27B Coder fine-tune, Q4_K_M | 5/5    | 1, 1, 4, 4, 8    | 15, 4, 10, 11, 23  |

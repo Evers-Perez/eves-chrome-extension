@@ -71,7 +71,8 @@ panel ──agent.start──▶ background: agent-runner ──▶ agent/loop �
   DOM), so pages cannot read or forge them, and they stay stable while the
   page is loaded.
 - **Screenshots** (`src/browser/capture.ts`): `tabs.captureVisibleTab`,
-  scaled to 1024 px wide as JPEG. No debugger is attached in Phase 2.
+  scaled to 1024 px wide as JPEG. The debugger is used only for input
+  (Phase 3), not for screenshots.
 - **Context budget** (`src/agent/budget.ts`): before each call, all but the
   newest screenshot are replaced with a note, then the oldest tool results
   are shortened until the estimate fits the budget.
@@ -80,3 +81,49 @@ panel ──agent.start──▶ background: agent-runner ──▶ agent/loop �
   `<tool_call>{...}</tool_call>`. The same parser catches tool calls a model
   writes as text while native calling is on, and the loop switches to text
   mode if the server rejects the `tools` field.
+
+## Acting, with permission (Phase 3)
+
+```
+tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ ask │ block
+                          │ ask, or risky
+                          ▼
+              agent.approval ──▶ panel card ──agent.approve──▶ answer
+```
+
+- **Policies** (`src/permissions/policy.ts`): each site is `allow`, `ask` or
+  `block`. A site's entry covers its subdomains, and the most specific entry
+  wins. Sites without an entry use the default (`ask`), except those on the
+  built-in blocklist (banking, payments, password managers, account security,
+  government identity), which are blocked until the user allows them.
+- **Gate** (`src/permissions/gate.ts`): every tool calls `authorize()` before
+  it touches a page. Blocked sites refuse everything, including reading.
+  Reading, scrolling, hovering and navigating need no approval elsewhere;
+  clicking, typing, pressing keys, dragging and setting form fields ask on
+  `ask` sites. The user can allow once, for the rest of the task, or always
+  (saved to the site list). A refusal is a tool error the model reads and is
+  told not to work around.
+- **Risky actions** (`src/permissions/risk.ts`): a heuristic on the element's
+  label, the field and the URL flags buying, paying, deleting, sending,
+  subscribing, agreeing to terms, entering passwords or card details, and
+  acting on checkout pages. These are confirmed even on allowed sites, and
+  only "Allow once" is offered.
+- **Plans** (`src/tools/propose-plan.ts`): with "ask for a plan" on, the
+  model must call `propose_plan` (steps and sites) and the user approves it
+  before any action; approved sites then skip per-action prompts, though
+  risky actions still ask.
+- **Input** (`src/browser/debugger.ts`, `keys.ts`): clicks, typing, keys,
+  scrolling and drags go through `chrome.debugger` (`Input.dispatch*`), so
+  pages receive trusted events. The debugger is attached on the first
+  action and detached when no run is active. If the user presses Cancel on
+  Chrome's debugging bar, the agent stops acting on that tab for the task.
+  `form_input` sets select, checkbox and text values directly from the
+  isolated world and fires `input` and `change`.
+- **Targets** (`src/tools/targets.ts`): tools take an element ref (scrolled
+  into view and clicked at its centre) or a screenshot coordinate (scaled
+  back to CSS pixels). The element under the point is described in the
+  approval prompt and checked by the risk rules.
+- **Indicator** (`src/browser/indicator.ts`): before each step, a glowing
+  frame and a "Eves is working in this tab" badge with a Stop button are
+  drawn in a shadow root on the agent's tab. Stop aborts the run; the
+  background accepts the message only from tabs it drew on.

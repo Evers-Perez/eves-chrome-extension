@@ -22,11 +22,19 @@ Part of the Eves tooling family. MIT licensed.
   it reads the page as a labelled outline, finds elements, reads text, takes
   screenshots (for models that accept images), navigates and opens tabs, in a
   tab group named Eves. Runs continue if you close the panel.
+- It can also act: click, type, press keys, scroll, hover, drag and fill
+  forms, with real input events.
+- **Permissions:** every site is allow, ask or block. On "ask" sites (the
+  default) you approve each action, for this task, or always. Purchases,
+  deletions, sending and entering passwords are confirmed even on allowed
+  sites. Banking, payment and account security sites are blocked unless you
+  allow them. Optionally, the model proposes a plan for you to approve first.
+- A frame and a Stop button on the page show when the agent is working there.
 - Works with models that lack tool calling, by describing the tools in the
   prompt.
 
-Planned (see the [roadmap](docs/ROADMAP.md)): clicking, typing and filling
-forms, gated by per-site permissions; saved and scheduled workflows.
+Planned (see the [roadmap](docs/ROADMAP.md)): running scripts, console and
+network reading, uploads and recordings; saved and scheduled workflows.
 
 ## Requirements
 
