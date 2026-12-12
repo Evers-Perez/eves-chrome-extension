@@ -56,3 +56,11 @@ task takes fewer steps than in Phase 3.
 | Gemma 4 26B-A4B, Q4_K_M             | 6/6    | 2, 1, 3, 3, 5, 6 | 5, 3, 5, 5, 11, 13   |
 | Qwen3.8 27B, Q4_K_M                 | 6/6    | 1, 1, 3, 4, 6, 7 | 8, 5, 8, 10, 25, 17  |
 | Qwen3.8 27B Coder fine-tune, Q4_K_M | 6/6    | 1, 1, 3, 5, 5, 4 | 7, 3, 11, 12, 21, 21 |
+
+## 2026-12-12, Phase 5 (workflows)
+
+`tests/live/workflows.spec.ts` checks two workflows end to end, on all three
+models above: a shortcut run unattended (it finds the support number from the
+shop's home page and saves the answer to the history), and a recorded
+workflow (the contact form, demonstrated once with real typing) replayed with
+different values. All three models passed both, in 19 to 36 seconds each.

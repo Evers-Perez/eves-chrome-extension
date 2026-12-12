@@ -158,3 +158,35 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   captured.
 - **Batch** (`src/tools/batch.ts`): runs up to 20 tool calls in order in one
   step, each through the same permission checks, and stops at the first error.
+
+## Workflows (Phase 5)
+
+- **History** (`src/storage/history.ts`): each conversation is one
+  `chrome.storage.local` item, plus an index of titles, newest first; the
+  newest 100 are kept. The panel saves on every new turn and status change.
+  Agent runs carry their conversation's id and write their final reply into
+  it, so a run that ends after the panel closed is still saved.
+- **Shortcuts** (`src/storage/shortcuts.ts`): a name, prompt, mode, optional
+  start page and optional schedule. Typing `/` in the composer lists them; a
+  user message can be saved as one. A browse shortcut with a start page opens
+  it in a new tab and works there.
+- **Schedules** (`src/workflows/schedule.ts`, `scheduler.ts`): daily, on
+  chosen weekdays, or every 1 to 24 hours, in local time. Each scheduled
+  shortcut has one `chrome.alarms` alarm at its next run; alarms are kept in
+  step with the shortcuts, survive restarts, and fire on startup if missed.
+  A scheduled (or "Run now") run is unattended: it opens its own tab in the
+  background, in a collapsed group named after the shortcut, and never brings
+  tabs to the front. Screenshots must show the tab for a moment, then return
+  the user to the tab they had open.
+- **Notifications** (`src/workflows/notify.ts`): unattended runs ask for
+  approval with a notification (Allow once / Deny, or Approve plan / Reject)
+  as well as in any panel showing the conversation. Unanswered requests are
+  denied after 10 minutes. A notification also reports the result; clicking
+  it opens the conversation in a tab (`sidepanel.html?conversation=<id>`).
+- **Recorded workflows** (`src/workflows/demo-capture.ts`,
+  `demo-recorder.ts`, `demo.ts`): a script in the recorded tab (re-injected
+  after each page load) reports trusted clicks, typing, selections,
+  checkboxes and Enter presses, described by role and label; URL changes
+  are recorded too. Password values are never recorded. Steps are kept in
+  session storage, through a queue so quick bursts are not lost. On stop
+  they become an editable prompt and start page, saved as a browse shortcut.

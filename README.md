@@ -35,11 +35,17 @@ Part of the Eves tooling family. MIT licensed.
   screenshot), records its work as a GIF in your Downloads folder, and runs
   several actions in one step. Running JavaScript in pages is available but
   off until you turn it on.
+- **Workflows:** conversations are kept in a history. Save any prompt as a
+  shortcut and run it with `/name`, or show Eves a task once by recording
+  your own clicks and typing, and save that. Shortcuts can run on a schedule
+  (daily, on chosen days, or every few hours) in background tabs; you get a
+  notification when one needs approval or is done.
 - Works with models that lack tool calling, by describing the tools in the
   prompt.
 
-Planned (see the [roadmap](docs/ROADMAP.md)): saved and scheduled workflows,
-then a bridge so other local agents can drive Chrome through Eves.
+Planned (see the [roadmap](docs/ROADMAP.md)): the 1.0 release (model
+compatibility table, onboarding, privacy policy), then a bridge so other
+local agents can drive Chrome through Eves.
 
 ## Requirements
 

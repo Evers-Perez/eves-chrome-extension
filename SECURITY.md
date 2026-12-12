@@ -23,6 +23,8 @@ In scope:
 - Leaking the configured server key or chat history to a page or another
   origin.
 - Anything that lets a page script reach extension APIs.
+- A page adding steps to a workflow the user is recording, or starting,
+  answering or changing scheduled runs.
 
 Out of scope:
 
