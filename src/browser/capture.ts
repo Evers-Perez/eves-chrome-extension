@@ -1,0 +1,97 @@
+// Screenshots of the agent's tab, scaled down to save the model's context.
+//
+// Phase 2 uses tabs.captureVisibleTab, which needs no debugger (and so no
+// "started debugging this browser" bar). It captures what is on screen, so the
+// tab is brought to the front first.
+import { browser } from 'wxt/browser';
+import { ToolError } from '../tools/types.ts';
+
+/** Screenshots are scaled to at most this width. */
+export const SCREENSHOT_MAX_WIDTH = 1024;
+
+export interface Capture {
+  dataUrl: string;
+  width: number;
+  height: number;
+}
+
+/** A rectangle in screenshot coordinates (as the model saw them). */
+export interface Region {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+async function captureBitmap(tabId: number): Promise<ImageBitmap> {
+  const tab = await browser.tabs.get(tabId).catch(() => undefined);
+  if (!tab) throw new ToolError(`Tab ${String(tabId)} no longer exists.`);
+  if (!tab.active) {
+    await browser.tabs.update(tabId, { active: true });
+    // Give the tab a moment to paint.
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  let dataUrl: string;
+  try {
+    dataUrl = await browser.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
+  } catch (err) {
+    throw new ToolError(
+      `Could not take a screenshot: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+  const blob = await (await fetch(dataUrl)).blob();
+  return createImageBitmap(blob);
+}
+
+async function toJpegDataUrl(canvas: OffscreenCanvas): Promise<string> {
+  const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: 0.75 });
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return `data:image/jpeg;base64,${btoa(binary)}`;
+}
+
+/** The size a full screenshot is scaled to, given the captured size. */
+export function scaledSize(width: number, height: number): { width: number; height: number } {
+  const scale = Math.min(1, SCREENSHOT_MAX_WIDTH / width);
+  return { width: Math.round(width * scale), height: Math.round(height * scale) };
+}
+
+export async function screenshot(tabId: number): Promise<Capture> {
+  const bitmap = await captureBitmap(tabId);
+  const size = scaledSize(bitmap.width, bitmap.height);
+  const canvas = new OffscreenCanvas(size.width, size.height);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new ToolError('Could not draw the screenshot.');
+  ctx.drawImage(bitmap, 0, 0, size.width, size.height);
+  bitmap.close();
+  return { dataUrl: await toJpegDataUrl(canvas), ...size };
+}
+
+/** Captures a region of the screen at higher detail. */
+export async function zoom(tabId: number, region: Region): Promise<Capture> {
+  const bitmap = await captureBitmap(tabId);
+  const full = scaledSize(bitmap.width, bitmap.height);
+  const ratio = bitmap.width / full.width;
+  const sx = Math.max(0, Math.round(region.x * ratio));
+  const sy = Math.max(0, Math.round(region.y * ratio));
+  const sw = Math.min(bitmap.width - sx, Math.round(region.width * ratio));
+  const sh = Math.min(bitmap.height - sy, Math.round(region.height * ratio));
+  if (sw < 4 || sh < 4) {
+    bitmap.close();
+    throw new ToolError(
+      `The region is outside the screenshot, which is ${String(full.width)}x${String(full.height)}.`,
+    );
+  }
+  const scale = Math.min(SCREENSHOT_MAX_WIDTH / sw, SCREENSHOT_MAX_WIDTH / sh, 4);
+  const width = Math.round(sw * scale);
+  const height = Math.round(sh * scale);
+  const canvas = new OffscreenCanvas(width, height);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new ToolError('Could not draw the screenshot.');
+  ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, width, height);
+  bitmap.close();
+  return { dataUrl: await toJpegDataUrl(canvas), width, height };
+}
