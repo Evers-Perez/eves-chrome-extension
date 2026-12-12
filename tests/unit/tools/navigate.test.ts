@@ -9,6 +9,16 @@ describe('normalizeUrl', () => {
     expect(normalizeUrl(' http://x.test ')).toBe('http://x.test/');
   });
 
+  it('resolves relative links against the current page', () => {
+    expect(normalizeUrl('/about', 'https://shop.test/products/1')).toBe('https://shop.test/about');
+    expect(normalizeUrl('../2', 'https://shop.test/products/1/')).toBe(
+      'https://shop.test/products/2',
+    );
+    expect(normalizeUrl('?page=2', 'https://shop.test/list')).toBe('https://shop.test/list?page=2');
+    expect(() => normalizeUrl('/about')).toThrow(ToolError);
+    expect(() => normalizeUrl('/about', 'chrome://newtab/')).toThrow(ToolError);
+  });
+
   it('refuses non-web schemes', () => {
     for (const bad of [
       'javascript:alert(1)',

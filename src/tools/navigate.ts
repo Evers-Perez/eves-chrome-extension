@@ -2,13 +2,21 @@ import { browser } from 'wxt/browser';
 import { waitForLoad } from '../browser/agent-tabs.ts';
 import { defineTool, stringArg, ToolError } from './types.ts';
 
-/** Accepts "example.com" as well as full URLs; refuses non-web schemes. */
-export function normalizeUrl(input: string): string {
+/**
+ * Accepts full URLs, bare hosts ("example.com") and, given the current page's
+ * URL, relative links ("/about", "../next"). Refuses non-web schemes.
+ */
+export function normalizeUrl(input: string, base?: string): string {
   const trimmed = input.trim();
-  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  const relative = /^(\/|\.\.?\/|\?|#)/.test(trimmed);
   let url: URL;
   try {
-    url = new URL(withScheme);
+    if (relative) {
+      if (!base || !/^https?:/.test(base)) throw new Error('no base');
+      url = new URL(trimmed, base);
+    } else {
+      url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`);
+    }
   } catch {
     throw new ToolError(`"${input}" is not a valid URL.`);
   }
@@ -25,7 +33,11 @@ export const navigate = defineTool<{ url: string }>({
   parameters: {
     type: 'object',
     properties: {
-      url: { type: 'string', description: 'A URL, or "back" or "forward".' },
+      url: {
+        type: 'string',
+        description:
+          'A URL (a path like /about is resolved against the current page), or "back" or "forward".',
+      },
     },
     required: ['url'],
   },
@@ -35,7 +47,10 @@ export const navigate = defineTool<{ url: string }>({
     const tabId = ctx.tabs.currentTabId;
     if (target === 'back') await browser.tabs.goBack(tabId);
     else if (target === 'forward') await browser.tabs.goForward(tabId);
-    else await browser.tabs.update(tabId, { url: normalizeUrl(target) });
+    else {
+      const current = await browser.tabs.get(tabId);
+      await browser.tabs.update(tabId, { url: normalizeUrl(target, current.url) });
+    }
     // Let the navigation start before waiting for it to finish.
     await new Promise((r) => setTimeout(r, 100));
     await waitForLoad(tabId, ctx.signal);

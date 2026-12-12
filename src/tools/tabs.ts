@@ -28,7 +28,8 @@ export const tabsCreate = defineTool<{ url?: string }>({
   readOnly: false,
   async run(args, ctx) {
     const raw = stringArg(args, 'url', false);
-    const url = raw ? normalizeUrl(raw) : undefined;
+    const base = (await ctx.tabs.list()).find((t) => t.current)?.url;
+    const url = raw ? normalizeUrl(raw, base) : undefined;
     const id = await ctx.tabs.create(url);
     return {
       text: `Opened tab ${String(id)}${url ? ` at ${url}` : ''}. It is now the current tab.`,
