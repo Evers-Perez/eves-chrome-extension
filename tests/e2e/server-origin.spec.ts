@@ -14,9 +14,11 @@ test('requests to the configured server arrive without the extension Origin head
   }, llm.url);
   await expect
     .poll(() =>
-      worker.evaluate(async () => (await chrome.declarativeNetRequest.getDynamicRules()).length),
+      worker.evaluate(async () =>
+        (await chrome.declarativeNetRequest.getDynamicRules()).map((r) => r.condition.urlFilter),
+      ),
     )
-    .toBe(1);
+    .toEqual([`|${llm.url}/`]);
 
   await worker.evaluate(async (url) => {
     await fetch(`${url}/v1/models`, { method: 'POST' });
