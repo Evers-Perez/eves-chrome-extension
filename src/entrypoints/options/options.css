@@ -80,3 +80,9 @@
   gap: 12px;
   margin-top: 20px;
 }
+
+.options .row.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+}

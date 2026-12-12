@@ -9,6 +9,8 @@ import {
   saveSettings,
   type ReasoningEffort,
   type Settings,
+  type ToolMode,
+  type VisionMode,
 } from '../../storage/settings.ts';
 import './options.css';
 
@@ -84,6 +86,11 @@ export function App() {
   function update(patch: Partial<Settings>) {
     setSaved(false);
     setSettings((cur) => (cur ? { ...cur, ...patch } : cur));
+  }
+
+  function updateAgent(patch: Partial<Settings['agent']>) {
+    setSaved(false);
+    setSettings((cur) => (cur ? { ...cur, agent: { ...cur.agent, ...patch } } : cur));
   }
 
   function updateServer(patch: Partial<Settings['server']>) {
@@ -281,6 +288,114 @@ export function App() {
               />
             )}
           </Field>
+        </section>
+
+        <section>
+          <h2>Browse mode</h2>
+          <p className="muted">
+            In browse mode the model reads pages and navigates to do a task, one step at a time.
+          </p>
+          <Field
+            label="Reasoning effort per step"
+            hint="Each step is a separate request; low effort keeps runs fast."
+          >
+            {(id) => (
+              <select
+                id={id}
+                value={settings.agent.reasoningEffort}
+                onChange={(e) => {
+                  updateAgent({ reasoningEffort: e.target.value as ReasoningEffort });
+                }}
+              >
+                {REASONING_EFFORTS.map((effort) => (
+                  <option key={effort} value={effort}>
+                    {EFFORT_LABELS[effort]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </Field>
+          <div className="row two">
+            <Field label="Step limit">
+              {(id) => (
+                <input
+                  id={id}
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={settings.agent.maxSteps}
+                  onChange={(e) => {
+                    updateAgent({ maxSteps: Number(e.target.value) });
+                  }}
+                />
+              )}
+            </Field>
+            <Field label="Maximum tokens per step">
+              {(id) => (
+                <input
+                  id={id}
+                  type="number"
+                  min={256}
+                  max={32768}
+                  step={256}
+                  value={settings.agent.stepMaxTokens}
+                  onChange={(e) => {
+                    updateAgent({ stepMaxTokens: Number(e.target.value) });
+                  }}
+                />
+              )}
+            </Field>
+          </div>
+          <Field
+            label="Context budget (tokens)"
+            hint="Keep this below the server's context size minus the step cap. Older page reads and screenshots are trimmed to fit."
+          >
+            {(id) => (
+              <input
+                id={id}
+                type="number"
+                min={4000}
+                max={1000000}
+                step={1000}
+                value={settings.agent.contextBudget}
+                onChange={(e) => {
+                  updateAgent({ contextBudget: Number(e.target.value) });
+                }}
+              />
+            )}
+          </Field>
+          <div className="row two">
+            <Field label="Tool calling">
+              {(id) => (
+                <select
+                  id={id}
+                  value={settings.agent.toolMode}
+                  onChange={(e) => {
+                    updateAgent({ toolMode: e.target.value as ToolMode });
+                  }}
+                >
+                  <option value="auto">Detect</option>
+                  <option value="native">Through the API</option>
+                  <option value="text">Described in the prompt</option>
+                </select>
+              )}
+            </Field>
+            <Field label="Screenshots">
+              {(id) => (
+                <select
+                  id={id}
+                  value={settings.agent.vision}
+                  onChange={(e) => {
+                    updateAgent({ vision: e.target.value as VisionMode });
+                  }}
+                >
+                  <option value="auto">If the model takes images</option>
+                  <option value="on">Always</option>
+                  <option value="off">Never</option>
+                </select>
+              )}
+            </Field>
+          </div>
         </section>
 
         <footer>
