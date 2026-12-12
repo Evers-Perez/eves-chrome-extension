@@ -4,6 +4,8 @@ import { defineConfig } from 'wxt';
 export default defineConfig({
   srcDir: 'src',
   modules: ['@wxt-dev/module-react'],
+  // Explicit imports keep every file readable on its own.
+  imports: false,
   manifest: {
     name: 'Eves Chrome Extension',
     short_name: 'Eves',
