@@ -20,6 +20,21 @@ export interface UserTurn {
 
 export type AssistantStatus = 'streaming' | 'done' | 'stopped' | 'error';
 
+/** One thing the agent did during a reply. */
+export type AgentStep =
+  | {
+      id: string;
+      kind: 'tool';
+      name: string;
+      args: Record<string, unknown>;
+      status: 'running' | 'done' | 'error';
+      summary?: string;
+      error?: string;
+      hasImage?: boolean;
+    }
+  /** Text the model wrote before calling tools, or a notice from the loop. */
+  | { id: string; kind: 'note'; text: string };
+
 export interface AssistantTurn {
   id: string;
   role: 'assistant';
@@ -32,6 +47,8 @@ export interface AssistantTurn {
   thinkingMs?: number;
   finishReason?: string;
   usage?: Usage;
+  /** Set for agent replies. */
+  steps?: AgentStep[];
 }
 
 export type Turn = UserTurn | AssistantTurn;
@@ -50,28 +67,49 @@ export function applyEvent(turns: Turn[], event: BackgroundEvent, now = Date.now
     if (turn.role !== 'assistant' || turn.id !== event.id || turn.status !== 'streaming') {
       return turn;
     }
-    switch (event.type) {
-      case 'chat.reasoning':
-        return { ...turn, reasoning: turn.reasoning + event.text };
-      case 'chat.content':
-        return {
-          ...turn,
-          content: turn.content + event.text,
-          thinkingMs: turn.thinkingMs ?? (turn.reasoning ? now - turn.startedAt : undefined),
-        };
-      case 'chat.done':
-        return {
-          ...turn,
-          status: 'done',
-          finishReason: event.finishReason,
-          ...(event.usage ? { usage: event.usage } : {}),
-          thinkingMs: turn.thinkingMs ?? (turn.reasoning ? now - turn.startedAt : undefined),
-        };
-      case 'chat.error':
-        if (event.kind === 'aborted') return { ...turn, status: 'stopped' };
-        return { ...turn, status: 'error', error: event.message };
-    }
+    return applyToTurn(turn, event, now);
   });
+}
+
+export function applyToTurn(
+  turn: AssistantTurn,
+  event: BackgroundEvent,
+  now = Date.now(),
+): AssistantTurn {
+  switch (event.type) {
+    case 'chat.reasoning':
+      return { ...turn, reasoning: turn.reasoning + event.text };
+    case 'chat.content':
+      return {
+        ...turn,
+        content: turn.content + event.text,
+        thinkingMs: turn.thinkingMs ?? (turn.reasoning ? now - turn.startedAt : undefined),
+      };
+    case 'chat.done':
+      return {
+        ...turn,
+        status: 'done',
+        finishReason: event.finishReason,
+        ...(event.usage ? { usage: event.usage } : {}),
+        thinkingMs: turn.thinkingMs ?? (turn.reasoning ? now - turn.startedAt : undefined),
+      };
+    case 'chat.error':
+      if (event.kind === 'aborted') return { ...turn, status: 'stopped' };
+      return { ...turn, status: 'error', error: event.message };
+    case 'agent.step': {
+      const steps = turn.steps ?? [];
+      const at = steps.findIndex((s) => s.id === event.step.id);
+      return {
+        ...turn,
+        steps:
+          at === -1 ? [...steps, event.step] : steps.map((s, i) => (i === at ? event.step : s)),
+      };
+    }
+    case 'agent.reset_content':
+      return { ...turn, content: '' };
+    case 'agent.snapshot':
+      return event.turn;
+  }
 }
 
 /** Marks any reply still streaming as failed, e.g. after losing the port. */
