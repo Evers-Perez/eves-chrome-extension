@@ -14,6 +14,7 @@ export default defineConfig({
     permissions: [
       'storage',
       'debugger',
+      'downloads',
       'sidePanel',
       'scripting',
       'tabGroups',

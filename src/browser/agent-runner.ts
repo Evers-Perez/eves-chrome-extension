@@ -27,6 +27,7 @@ import { ToolError } from '../tools/types.ts';
 import { TabGroupAgentTabs } from './agent-tabs.ts';
 import { detach, resetCanceled } from './debugger.ts';
 import { hideIndicators, showIndicator } from './indicator.ts';
+import { GifRecorder } from './recorder.ts';
 import { getTargetTab } from './page-text.ts';
 import { ensureServerOriginRule } from './server-origin.ts';
 
@@ -105,6 +106,7 @@ export async function startAgentRun(
     broadcast(event);
   };
 
+  const recorder = new GifRecorder();
   try {
     const settings = await loadSettings();
     if (!isConfigured(settings)) {
@@ -159,7 +161,12 @@ export async function startAgentRun(
           ...tool,
           run: async (args, ctx) => {
             await showIndicator(ctx.tabs.currentTabId);
-            return tool.run(args, ctx);
+            const result = await tool.run(args, ctx);
+            if (recorder.recording && tool.name !== 'gif_recording') {
+              const caption = result.summary ? `${tool.name}: ${result.summary}` : tool.name;
+              await recorder.capture(ctx.tabs.currentTabId, caption);
+            }
+            return result;
           },
         })),
         requirePlan: permissions.requirePlan,
@@ -168,6 +175,7 @@ export async function startAgentRun(
           signal: controller.signal,
           vision,
           authorize: (request) => gate.authorize(request),
+          recorder,
           proposePlan: async (plan) => {
             const decision = await askUser(
               id,
@@ -204,6 +212,8 @@ export async function startAgentRun(
       message: err instanceof Error ? err.message : String(err),
     });
   } finally {
+    // Save a recording the model forgot to stop.
+    if (recorder.recording) await recorder.stop().catch(() => undefined);
     if (run.turn.status === 'streaming') {
       emit({ type: 'chat.error', id, kind: 'unknown', message: 'The run ended unexpectedly.' });
     }

@@ -52,6 +52,7 @@ const TOOL_LABELS: Record<string, string> = {
   javascript: 'Run script',
   resize_window: 'Resize the window',
   upload_file: 'Upload',
+  gif_recording: 'Recording',
   read_console_messages: 'Read the console',
   read_network_requests: 'Read network requests',
   navigate: 'Go to',

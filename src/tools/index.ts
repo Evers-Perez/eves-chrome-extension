@@ -4,6 +4,7 @@ import { readConsole, readNetwork } from './devtools.ts';
 import { drag } from './drag.ts';
 import { find } from './find.ts';
 import { formInput } from './form-input.ts';
+import { gifRecording } from './gif.ts';
 import { getPageText } from './get-page-text.ts';
 import { hover } from './hover.ts';
 import { javascript } from './javascript.ts';
@@ -40,6 +41,7 @@ export const ALL_TOOLS: Tool<never>[] = [
   tabsCreate,
   switchTab,
   resizeWindow,
+  gifRecording,
 ] as Tool<never>[];
 
 export function toolsFor(options: {

@@ -23,7 +23,18 @@ export interface Region {
   height: number;
 }
 
-async function captureBitmap(tabId: number): Promise<ImageBitmap> {
+// Chrome allows about two captureVisibleTab calls per second.
+const CAPTURE_INTERVAL_MS = 550;
+let nextCaptureAt = 0;
+
+async function waitForCaptureSlot(): Promise<void> {
+  const now = Date.now();
+  const at = Math.max(now, nextCaptureAt);
+  nextCaptureAt = at + CAPTURE_INTERVAL_MS;
+  if (at > now) await new Promise((r) => setTimeout(r, at - now));
+}
+
+export async function captureBitmap(tabId: number): Promise<ImageBitmap> {
   const tab = await browser.tabs.get(tabId).catch(() => undefined);
   if (!tab) throw new ToolError(`Tab ${String(tabId)} no longer exists.`);
   if (!tab.active) {
@@ -32,6 +43,7 @@ async function captureBitmap(tabId: number): Promise<ImageBitmap> {
     await new Promise((r) => setTimeout(r, 150));
   }
   let dataUrl: string;
+  await waitForCaptureSlot();
   try {
     dataUrl = await browser.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
   } catch (err) {

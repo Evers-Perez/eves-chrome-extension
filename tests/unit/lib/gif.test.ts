@@ -59,6 +59,22 @@ describe('lzw', () => {
     lzw(input, w);
     expect(lzwDecode(w.result(), 0).indices).toEqual([...input]);
   });
+
+  it('round-trips screen-like frames: long flat runs with a few details', () => {
+    const w = 640;
+    const h = 388;
+    const input = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        input[y * w + x] = y > h - 28 ? 1 : x < 3 || (y % 50 === 0 && x < 200) ? 2 : 0;
+      }
+    }
+    const out = new ByteWriter();
+    lzw(input, out);
+    const decoded = lzwDecode(out.result(), 0).indices;
+    expect(decoded.length).toBe(input.length);
+    expect(decoded).toEqual([...input]);
+  });
 });
 
 describe('palette', () => {

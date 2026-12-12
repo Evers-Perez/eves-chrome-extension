@@ -1,5 +1,6 @@
 // The browser tools the agent can call. Each tool is one file in this folder:
 // its JSON schema (what the model sees) and its executor.
+import type { GifRecorder } from '../browser/recorder.ts';
 import type { AccessRequest } from '../permissions/gate.ts';
 import type { ToolDefinition } from '../providers/types.ts';
 
@@ -24,6 +25,8 @@ export interface ToolContext {
   authorize: (request: AccessRequest) => Promise<void>;
   /** Shows a plan for approval; throws a ToolError if the user rejects it. */
   proposePlan?: (plan: { steps: string[]; sites: string[] }) => Promise<void>;
+  /** Records the run as a GIF when the model asks for it. */
+  recorder?: GifRecorder;
 }
 
 export interface ToolResult {

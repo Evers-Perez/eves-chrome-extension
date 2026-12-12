@@ -41,3 +41,35 @@ test('resizes the window', async ({ context, extensionId, llm }) => {
   await expect(panel.getByText('Resized.')).toBeVisible();
   expect(toolResults(llm)[0]).toMatch(/Resized the window to 900x700\. The page now has \d+x\d+/);
 });
+
+test('records the run as a GIF in the Downloads folder', async ({ context, extensionId, llm }) => {
+  llm.setPage('/devtools', page);
+  const { panel } = await setUpAgent(context, extensionId, llm, {
+    path: '/devtools',
+    permissions: { sites: { '127.0.0.1': 'allow' } },
+  });
+  llm.enqueue(
+    { toolCalls: [{ name: 'gif_recording', arguments: { action: 'start' } }] },
+    { toolCalls: [{ name: 'read_page', arguments: {} }] },
+    { toolCalls: [{ name: 'click', arguments: { ref: 'e1' } }] },
+    { toolCalls: [{ name: 'gif_recording', arguments: { action: 'stop' } }] },
+    { content: 'Recorded.' },
+  );
+  await send(panel, 'Record yourself loading the data.');
+  // Playwright stores downloads under random names, so match by type.
+  await expect(panel.getByText('Recorded.')).toBeVisible();
+  expect(toolResults(llm)[3]).toMatch(
+    /Saved Eves\/eves-recording-\d{8}-\d{6}\.gif \(4 frames, \d+ KB\)/,
+  );
+
+  const download = await panel.evaluate(async () => {
+    for (let i = 0; i < 50; i++) {
+      const [item] = await chrome.downloads.search({ mime: 'image/gif' });
+      if (item?.state === 'complete') return { bytes: item.fileSize, mime: item.mime };
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return null;
+  });
+  expect(download?.mime).toBe('image/gif');
+  expect(download?.bytes).toBeGreaterThan(1000);
+});
