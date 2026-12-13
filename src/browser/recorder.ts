@@ -64,9 +64,9 @@ export class GifRecorder {
       if (!ctx) return;
       ctx.drawImage(bitmap, 0, 0, width, height - CAPTION_HEIGHT);
       bitmap.close();
-      ctx.fillStyle = '#1e1b3a';
+      ctx.fillStyle = '#012e1b';
       ctx.fillRect(0, height - CAPTION_HEIGHT, width, CAPTION_HEIGHT);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#fcefd3';
       ctx.font = '500 13px system-ui, sans-serif';
       ctx.textBaseline = 'middle';
       ctx.fillText(caption.slice(0, 90), 10, height - CAPTION_HEIGHT / 2, width - 20);

@@ -18,10 +18,10 @@ export function drawIndicator(label: string, stopMessage: string): void {
   const root = host.attachShadow({ mode: 'open' });
   root.innerHTML = `
     <style>
-      .frame { position: fixed; inset: 0; box-shadow: inset 0 0 0 3px #6d5dfc, inset 0 0 24px rgba(109, 93, 252, 0.45); animation: pulse 2s ease-in-out infinite; }
-      .badge { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 999px; background: #1e1b3a; color: #fff; font: 500 13px/1.2 system-ui, sans-serif; box-shadow: 0 4px 16px rgba(0,0,0,0.3); pointer-events: auto; }
-      button { all: unset; cursor: pointer; padding: 4px 12px; border-radius: 999px; background: #fff; color: #1e1b3a; font-weight: 600; }
-      button:focus-visible { outline: 2px solid #6d5dfc; outline-offset: 2px; }
+      .frame { position: fixed; inset: 0; box-shadow: inset 0 0 0 3px #1f8a55, inset 0 0 24px rgba(31, 138, 85, 0.45); animation: pulse 2s ease-in-out infinite; }
+      .badge { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 999px; background: #012e1b; color: #fcefd3; font: 500 13px/1.2 system-ui, sans-serif; box-shadow: 0 4px 16px rgba(0,0,0,0.3); pointer-events: auto; }
+      button { all: unset; cursor: pointer; padding: 4px 12px; border-radius: 999px; background: #fcefd3; color: #012e1b; font-weight: 600; }
+      button:focus-visible { outline: 2px solid #f3d9a0; outline-offset: 2px; }
       @keyframes pulse { 50% { opacity: 0.55; } }
       @media (prefers-reduced-motion: reduce) { .frame { animation: none; } }
     </style>
