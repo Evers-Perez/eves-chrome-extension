@@ -76,6 +76,10 @@ button.icon {
   font-size: 22px;
 }
 
+.empty .logo {
+  display: block;
+}
+
 .empty p {
   margin: 0;
 }
