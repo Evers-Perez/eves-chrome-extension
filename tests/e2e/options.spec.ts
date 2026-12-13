@@ -15,7 +15,9 @@ test('settings: test the connection, pick a model and save', async ({
 
   await page.getByLabel('API key').fill('test-key');
   await page.getByRole('button', { name: 'Test connection' }).click();
-  await expect(page.getByRole('status')).toContainText('Connected: 2 models');
+  await expect(page.getByRole('status').filter({ hasText: 'Connected:' })).toContainText(
+    'Connected: 2 models',
+  );
 
   await page.getByLabel('Model', { exact: true }).selectOption('mock-vision');
   await expect(page.getByLabel('Model capabilities')).toContainText('Images');
@@ -37,7 +39,7 @@ test('settings: test the connection, pick a model and save', async ({
   // Reopening the page shows the saved values and reconnects on its own.
   await page.reload();
   await expect(page.getByLabel('Server URL')).toHaveValue(llm.url);
-  await expect(page.getByRole('status')).toContainText('Connected');
+  await expect(page.getByRole('status').filter({ hasText: 'Connected:' })).toBeVisible();
 });
 
 test('settings: add, change and remove site permissions', async ({ context, extensionId }) => {
@@ -59,7 +61,7 @@ test('settings: add, change and remove site permissions', async ({ context, exte
   await page.getByRole('button', { name: 'Remove news.test' }).click();
   await page.getByRole('checkbox', { name: /plan to approve/ }).check();
   await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('status')).toHaveText('Saved');
+  await expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible();
 
   const { settings } = await page.evaluate(async () =>
     chrome.storage.local.get<{ settings: { permissions: Record<string, unknown> } }>('settings'),
