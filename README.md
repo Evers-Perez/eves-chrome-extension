@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="public/logo.png" alt="Eves" width="96" height="96">
+</p>
+
 # eves-chrome-extension
 
 A browser agent for local AI. It opens in Chrome's side panel, talks to an
@@ -12,6 +16,36 @@ Part of the Eves tooling family. MIT licensed.
 
 > **Status:** early development. See the [roadmap](docs/ROADMAP.md) for what
 > exists and what is planned.
+
+## Screenshots
+
+![The side panel next to a shop page, answering which rock is cheapest with a table read from the page](docs/screenshots/1-browse.png)
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/1-browse-dark.png" alt="The same answer in dark mode, forest green with cream text">
+      <p align="center">Dark mode follows your system setting.</p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/2-approval.png" alt="Eves has filled in a contact form and asks before clicking Send message">
+      <p align="center">Sending, buying and deleting always ask first.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/screenshots/3-welcome.png" alt="The welcome page, which found LM Studio on this computer and offers its models">
+      <p align="center">The welcome page finds the server on your computer.</p>
+    </td>
+    <td width="50%">
+      <img src="docs/screenshots/4-shortcuts.png" alt="Settings for a shortcut that runs on weekday mornings">
+      <p align="center">Shortcuts can run on a schedule.</p>
+    </td>
+  </tr>
+</table>
+
+The screenshots come from scripted runs against a mock model server
+(`npm run store:screenshots`), so they stay in step with the interface.
 
 ## What it does
 
