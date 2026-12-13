@@ -25,6 +25,9 @@ In scope:
 - Anything that lets a page script reach extension APIs.
 - A page adding steps to a workflow the user is recording, or starting,
   answering or changing scheduled runs.
+- Anything other than an app the user configured reaching the bridge: another
+  user account, a web page, or a connection without the bridge token; or a
+  bridge call that skips the site permissions or confirmations.
 
 Out of scope:
 

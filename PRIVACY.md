@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-13_
 
 Eves is a browser extension that lets a language model **you** choose read and
 act on web pages for you. It is built to keep your data between your browser
@@ -9,7 +9,9 @@ and your own model server.
 ## What Eves sends, and where
 
 Eves sends data only to the model server you configure in its settings, for
-example Ollama on your own computer:
+example Ollama on your own computer, and, if you turn on the bridge, to the
+apps you connect to it (see [below](#the-bridge-for-other-apps)). To the model
+server it sends:
 
 - the messages you write, and the replies so far in that conversation;
 - when you ask about a page or start a browse task, the content Eves reads
@@ -62,7 +64,20 @@ Uninstalling Eves deletes everything it stored.
 | `alarms`                              | Running scheduled shortcuts                                                                     |
 | `notifications`                       | Asking for approval during scheduled runs, and reporting results                                |
 | `downloads`                           | Saving GIF recordings                                                                           |
+| `nativeMessaging`                     | The optional bridge that lets apps on your computer use Eves's browser tools (off by default)   |
 | `declarativeNetRequestWithHostAccess` | Removing the `Origin` header from requests to your model server, which Ollama otherwise refuses |
+
+## The bridge for other apps
+
+Off by default. When you turn it on, Eves talks to a small program on your
+computer (`eves-bridge`) that you installed yourself. Apps on this computer
+that you configure to use it (MCP clients) can then ask Eves to read pages and
+act in your browser. What they read (page content, screenshots, console and
+network messages) goes to those apps, and from there to whatever model they
+use, which may be a cloud service. Their actions follow your site permissions,
+and risky ones are always confirmed by notification. The bridge accepts only
+connections that present the token in its folder, which only your user
+account can read.
 
 ## Your control
 

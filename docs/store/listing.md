@@ -72,6 +72,9 @@ the user's permission.
 - **notifications:** asks for approval during scheduled runs and reports
   their results.
 - **downloads:** saves GIF recordings the user asks for.
+- **nativeMessaging:** the optional, off-by-default bridge that lets MCP
+  clients the user runs on their computer use the browser tools, through a
+  native host the user installs themselves.
 - **declarativeNetRequestWithHostAccess:** removes the Origin header from the
   extension's own requests to the user's model server; Ollama refuses
   extension origins otherwise.
