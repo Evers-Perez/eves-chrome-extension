@@ -43,7 +43,7 @@ export default tseslint.config(
     ...reactHooks.configs.flat['recommended-latest'],
   },
   {
-    files: ['scripts/**', '*.config.{js,ts}', 'tests/**'],
+    files: ['scripts/**', 'bridge/**', '*.config.{js,ts}', 'tests/**'],
     languageOptions: { globals: { ...globals.node } },
   },
   prettier,
