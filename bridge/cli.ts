@@ -7,7 +7,7 @@
 //   eves-bridge uninstall                      remove the registration
 //   eves-bridge mcp                            the MCP server (run by MCP clients)
 //   eves-bridge host                           the native host (run by the browser)
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { createConnection } from 'node:net';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -18,6 +18,16 @@ import { BROWSERS, bridgeDir, socketPath, tokenPath, type BrowserName } from './
 import pkg from '../package.json' with { type: 'json' };
 
 const VERSION = pkg.version;
+
+const USAGE = `eves-bridge ${pkg.version}: lets MCP clients drive the browser through Eves.
+
+  install --extension-id <id> [--browser chrome|chromium|brave|edge] [--user-data-dir <dir>]
+            register the bridge with your browsers
+  config    print the entry for your MCP client
+  status    check that Eves is connected
+  uninstall remove the registration
+  mcp       the MCP server (your MCP client runs this)
+  host      the native host (the browser runs this)`;
 const script = fileURLToPath(import.meta.url);
 
 function browsersFrom(values: string[] | undefined): BrowserName[] {
@@ -126,13 +136,7 @@ async function main(argv: string[]): Promise<number> {
       console.log(VERSION);
       return 0;
     default:
-      console.log(
-        readFileSync(script, 'utf8')
-          .split('\n')
-          .slice(1, 9)
-          .map((l) => l.replace(/^\/\/ ?/, ''))
-          .join('\n'),
-      );
+      console.log(USAGE);
       return command ? 1 : 0;
   }
 }
