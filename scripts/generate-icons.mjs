@@ -1,5 +1,5 @@
 // Makes the extension's icons from the Eves logo (assets/eves-logo.png, a
-// 128×128 RGB tile with black outside its rounded corners). The black corners
+// square RGB tile with black outside its rounded corners). The black corners
 // become transparent, then the tile is scaled to every size the manifest
 // needs. No image libraries: PNGs are decoded and encoded by hand with zlib,
 // so the script runs on a bare Node install.
@@ -13,8 +13,12 @@ const SIZES = [16, 32, 48, 96, 128];
 // The Chrome Web Store wants 128px icons drawn at 96×96 with 16px of
 // transparent padding on each side; the smaller sizes fill their square.
 const PADDING = { 128: 16 };
+const LOGO_SIZE = 256; // public/logo.png: sharp at up to 128 CSS pixels on 2x screens
 const FOREST = [1, 46, 27]; // the logo's background, #012e1b
-const CORNER = 34; // the rounded corners fit inside this many pixels
+// The tile's background varies by a few levels, so any green at least this
+// bright counts as fully opaque.
+const OPAQUE_GREEN = FOREST[1] - 3;
+const CORNER = 0.27; // the rounded corners fit inside this share of the width
 
 function decodePng(buf) {
   let pos = 8;
@@ -72,15 +76,16 @@ function decodePng(buf) {
 
 /** Turns the black outside the tile's rounded corners into transparency. */
 function cutCorners({ width, height, rgba }) {
+  const corner = Math.ceil(width * CORNER);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      const nearX = x < CORNER || x >= width - CORNER;
-      const nearY = y < CORNER || y >= height - CORNER;
+      const nearX = x < corner || x >= width - corner;
+      const nearY = y < corner || y >= height - corner;
       if (!nearX || !nearY) continue;
       // Only the forest background reaches the corners, blended with black
       // along the edge, so the green channel tells how much tile there is.
       const i = (y * width + x) * 4;
-      const alpha = Math.min(1, (rgba[i + 1] * 255) / FOREST[1]);
+      const alpha = Math.min(1, (rgba[i + 1] * 255) / OPAQUE_GREEN);
       for (let ch = 0; ch < 3; ch++) rgba[i + ch] = FOREST[ch] / 255;
       rgba[i + 3] = alpha;
     }
@@ -166,5 +171,5 @@ for (const size of SIZES) {
   writeFileSync(new URL(`${size}.png`, ICON_DIR), resize(logo, size, PADDING[size]));
 }
 // The full tile, unpadded, for the pages to show as a logo.
-writeFileSync(LOGO_OUT, resize(logo, logo.width));
+writeFileSync(LOGO_OUT, resize(logo, LOGO_SIZE));
 console.log(`Wrote ${SIZES.length} icons to public/icon/ and the logo to public/logo.png`);
