@@ -34,8 +34,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run zip
-      - name: Upload the zip
+      - run: npm run bridge:build
+      - name: Upload the zip and the bridge
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
-        run: gh release upload "$TAG" .output/*-chrome.zip --clobber
+        run: gh release upload "$TAG" .output/*-chrome.zip .output/eves-bridge.mjs --clobber
