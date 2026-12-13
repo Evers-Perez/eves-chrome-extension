@@ -1,13 +1,14 @@
-// Store screenshots (1280×800): the site on the left and the side panel on the
-// right, from scripted conversations with the mock server. Run with
-// `npm run store:screenshots`; images land in test-results/store/.
+// Store and README screenshots (1280×800): the site on the left and the side
+// panel on the right, from scripted conversations with the mock server. Run
+// with `npm run store:screenshots`; images land in docs/screenshots/, which is
+// committed so the README can show them.
 import { mkdirSync, readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { startMockLlmServer, type MockLlmServer } from '../mock-llm/server.ts';
 import { setUpAgent, send } from '../e2e/agent-helpers.ts';
 import { expect, test } from '../e2e/fixtures.ts';
 
-const OUT = 'test-results/store';
+const OUT = 'docs/screenshots';
 const site = (name: string) =>
   readFileSync(new URL(`../live/sites/${name}.html`, import.meta.url), 'utf8');
 
@@ -61,6 +62,8 @@ test('1: browse, an answer from the page', async ({ context, extensionId, llm })
   await send(panel, 'Which rock is cheapest here? List the three cheapest.');
   await expect(panel.locator('.message.assistant').last()).toHaveAttribute('aria-busy', 'false');
   await sideBySide(shop, panel, '1-browse.png');
+  await panel.emulateMedia({ colorScheme: 'dark' });
+  await sideBySide(shop, panel, '1-browse-dark.png');
 });
 
 test('2: confirms a risky action', async ({ context, extensionId, llm }) => {
