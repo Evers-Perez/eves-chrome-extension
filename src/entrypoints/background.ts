@@ -1,5 +1,7 @@
 import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
+import { startBridge } from '../bridge/connection.ts';
+import { BridgeSession } from '../bridge/session.ts';
 import { resolveApproval, stopAllAgentRuns } from '../browser/agent-runner.ts';
 import { broadcast, listenForChatPorts } from '../browser/chat-port.ts';
 import { listenForPageStop } from '../browser/indicator.ts';
@@ -27,7 +29,14 @@ export default defineBackground(() => {
   });
 
   listenForChatPorts();
-  listenForPageStop(stopAllAgentRuns);
+  // Other apps on this computer, through the MCP bridge (off by default).
+  const bridge = new BridgeSession();
+  startBridge(bridge);
+  // The Stop button on the page stops whatever is acting there.
+  listenForPageStop(() => {
+    stopAllAgentRuns();
+    bridge.stop();
+  });
   listenForNotifications(resolveApproval);
   startScheduler(broadcast);
   listenForDemos();

@@ -17,6 +17,7 @@ export default defineConfig({
       'notifications',
       'debugger',
       'downloads',
+      'nativeMessaging',
       'unlimitedStorage',
       'sidePanel',
       'scripting',
