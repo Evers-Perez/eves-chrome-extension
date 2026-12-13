@@ -2,7 +2,7 @@
 
 Text for the store's forms, kept here so it changes with the extension.
 Screenshots come from `npm run store:screenshots` (1280×800, in
-`test-results/store/`).
+`docs/screenshots/`, which the README also shows).
 
 ## Name
 
