@@ -77,7 +77,7 @@ export class TabGroupAgentTabs implements AgentTabs {
       if (existing === undefined) {
         await browser.tabGroups.update(groupId, {
           title: this.options.title ?? GROUP_TITLE,
-          color: 'purple',
+          color: 'green',
           // Background runs stay out of the way until the user looks.
           collapsed: this.options.background === true,
         });
