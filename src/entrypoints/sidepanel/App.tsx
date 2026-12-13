@@ -241,7 +241,9 @@ export function App() {
         )}
         {!configured && (
           <div className="empty">
-            <h1>Eves</h1>
+            <h1>
+              <img className="logo" src="/logo.png" alt="Eves" width={72} height={72} />
+            </h1>
             <p className="muted">Connect a server to start chatting with your own model.</p>
             <button type="button" className="primary" onClick={openSettings}>
               Open settings
@@ -250,7 +252,9 @@ export function App() {
         )}
         {configured && chat.turns.length === 0 && (
           <div className="empty">
-            <h1>Eves</h1>
+            <h1>
+              <img className="logo" src="/logo.png" alt="Eves" width={72} height={72} />
+            </h1>
             {browse ? (
               <p className="muted">
                 Give <strong>{settings.server.model}</strong> a task. It works in this tab and any
