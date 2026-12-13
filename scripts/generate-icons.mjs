@@ -1,61 +1,123 @@
-// Draws the extension icon (a rounded square with a lowercase "e") as PNGs
-// at every size the manifest needs. No image libraries: the PNG is encoded
-// by hand with zlib, so the script runs on a bare Node install.
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { deflateSync } from 'node:zlib';
+// Makes the extension's icons from the Eves logo (assets/eves-logo.png, a
+// 128×128 RGB tile with black outside its rounded corners). The black corners
+// become transparent, then the tile is scaled to every size the manifest
+// needs. No image libraries: PNGs are decoded and encoded by hand with zlib,
+// so the script runs on a bare Node install.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { deflateSync, inflateSync } from 'node:zlib';
 
+const SOURCE = new URL('../assets/eves-logo.png', import.meta.url);
+const ICON_DIR = new URL('../public/icon/', import.meta.url);
+const LOGO_OUT = new URL('../public/logo.png', import.meta.url);
 const SIZES = [16, 32, 48, 96, 128];
-const OUT_DIR = new URL('../public/icon/', import.meta.url);
-const BG = [79, 70, 229]; // indigo
-const FG = [255, 255, 255];
-const SAMPLES = 4; // supersampling per axis, for anti-aliasing
+// The Chrome Web Store wants 128px icons drawn at 96×96 with 16px of
+// transparent padding on each side; the smaller sizes fill their square.
+const PADDING = { 128: 16 };
+const FOREST = [1, 46, 27]; // the logo's background, #012e1b
+const CORNER = 34; // the rounded corners fit inside this many pixels
 
-function coverage(x, y) {
-  // Coordinates are in a 0..1 unit square.
-  const r = 0.22;
-  const cx = Math.min(Math.max(x, r), 1 - r);
-  const cy = Math.min(Math.max(y, r), 1 - r);
-  const inBg = (x - cx) ** 2 + (y - cy) ** 2 <= r * r;
-  if (!inBg) return { bg: 0, fg: 0 };
-
-  // The "e": a ring with a horizontal bar and a gap at the lower right.
-  const dx = x - 0.5;
-  const dy = y - 0.5;
-  const d = Math.hypot(dx, dy);
-  const ring = d <= 0.3 && d >= 0.19;
-  const angle = Math.atan2(dy, dx); // y grows downwards
-  const gap = angle > 0.15 && angle < 0.95 && dy > 0;
-  const bar = Math.abs(dy + 0.0) <= 0.05 && dx >= -0.28 && dx <= 0.28;
-  return { bg: 1, fg: (ring && !gap) || bar ? 1 : 0 };
-}
-
-function render(size) {
-  const pixels = Buffer.alloc(size * size * 4);
-  for (let py = 0; py < size; py++) {
-    for (let px = 0; px < size; px++) {
-      let bg = 0;
-      let fg = 0;
-      for (let sy = 0; sy < SAMPLES; sy++) {
-        for (let sx = 0; sx < SAMPLES; sx++) {
-          const c = coverage(
-            (px + (sx + 0.5) / SAMPLES) / size,
-            (py + (sy + 0.5) / SAMPLES) / size,
-          );
-          bg += c.bg;
-          fg += c.fg;
-        }
+function decodePng(buf) {
+  let pos = 8;
+  let width = 0;
+  let height = 0;
+  let colorType = 0;
+  const idat = [];
+  while (pos < buf.length) {
+    const len = buf.readUInt32BE(pos);
+    const type = buf.toString('ascii', pos + 4, pos + 8);
+    const data = buf.subarray(pos + 8, pos + 8 + len);
+    if (type === 'IHDR') {
+      width = data.readUInt32BE(0);
+      height = data.readUInt32BE(4);
+      colorType = data[9];
+      if (data[8] !== 8 || data[12] !== 0) throw new Error('Need an 8-bit, non-interlaced PNG');
+    }
+    if (type === 'IDAT') idat.push(data);
+    pos += 12 + len;
+  }
+  const bpp = { 2: 3, 6: 4 }[colorType];
+  if (!bpp) throw new Error('Need an RGB or RGBA PNG');
+  const raw = inflateSync(Buffer.concat(idat));
+  const stride = width * bpp;
+  const out = Buffer.alloc(height * stride);
+  for (let y = 0; y < height; y++) {
+    const filter = raw[y * (stride + 1)];
+    const line = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    for (let x = 0; x < stride; x++) {
+      const a = x >= bpp ? out[y * stride + x - bpp] : 0;
+      const b = y > 0 ? out[(y - 1) * stride + x] : 0;
+      const c = x >= bpp && y > 0 ? out[(y - 1) * stride + x - bpp] : 0;
+      let v = line[x];
+      if (filter === 1) v += a;
+      else if (filter === 2) v += b;
+      else if (filter === 3) v += (a + b) >> 1;
+      else if (filter === 4) {
+        const p = a + b - c;
+        const pa = Math.abs(p - a);
+        const pb = Math.abs(p - b);
+        const pc = Math.abs(p - c);
+        v += pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
       }
-      const n = SAMPLES * SAMPLES;
-      const alpha = bg / n;
-      const mix = bg === 0 ? 0 : fg / bg;
-      const i = (py * size + px) * 4;
-      for (let ch = 0; ch < 3; ch++) {
-        pixels[i + ch] = Math.round(BG[ch] * (1 - mix) + FG[ch] * mix);
-      }
-      pixels[i + 3] = Math.round(alpha * 255);
+      out[y * stride + x] = v & 255;
     }
   }
-  return encodePng(size, pixels);
+  // Return straight RGBA as floats in 0..1.
+  const rgba = new Float64Array(width * height * 4);
+  for (let i = 0; i < width * height; i++) {
+    for (let ch = 0; ch < 3; ch++) rgba[i * 4 + ch] = out[i * bpp + ch] / 255;
+    rgba[i * 4 + 3] = bpp === 4 ? out[i * bpp + 3] / 255 : 1;
+  }
+  return { width, height, rgba };
+}
+
+/** Turns the black outside the tile's rounded corners into transparency. */
+function cutCorners({ width, height, rgba }) {
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const nearX = x < CORNER || x >= width - CORNER;
+      const nearY = y < CORNER || y >= height - CORNER;
+      if (!nearX || !nearY) continue;
+      // Only the forest background reaches the corners, blended with black
+      // along the edge, so the green channel tells how much tile there is.
+      const i = (y * width + x) * 4;
+      const alpha = Math.min(1, (rgba[i + 1] * 255) / FOREST[1]);
+      for (let ch = 0; ch < 3; ch++) rgba[i + ch] = FOREST[ch] / 255;
+      rgba[i + 3] = alpha;
+    }
+  }
+}
+
+/** Area-averaged scaling (with premultiplied alpha) into a padded square. */
+function resize(src, size, padding = 0) {
+  const inner = size - padding * 2;
+  const out = new Float64Array(size * size * 4);
+  const scale = src.width / inner;
+  for (let oy = 0; oy < inner; oy++) {
+    const y0 = oy * scale;
+    const y1 = y0 + scale;
+    for (let ox = 0; ox < inner; ox++) {
+      const x0 = ox * scale;
+      const x1 = x0 + scale;
+      const sum = [0, 0, 0, 0];
+      let area = 0;
+      for (let sy = Math.floor(y0); sy < Math.ceil(y1); sy++) {
+        const wy = Math.min(y1, sy + 1) - Math.max(y0, sy);
+        for (let sx = Math.floor(x0); sx < Math.ceil(x1); sx++) {
+          const w = wy * (Math.min(x1, sx + 1) - Math.max(x0, sx));
+          const i = (sy * src.width + sx) * 4;
+          const a = src.rgba[i + 3];
+          for (let ch = 0; ch < 3; ch++) sum[ch] += src.rgba[i + ch] * a * w;
+          sum[3] += a * w;
+          area += w;
+        }
+      }
+      const o = ((oy + padding) * size + ox + padding) * 4;
+      const alpha = sum[3] / area;
+      for (let ch = 0; ch < 3; ch++) out[o + ch] = sum[3] > 0 ? sum[ch] / sum[3] : 0;
+      out[o + 3] = alpha;
+    }
+  }
+  return encodePng(size, out);
 }
 
 function crc32(buf) {
@@ -85,18 +147,24 @@ function encodePng(size, rgba) {
   const raw = Buffer.alloc(size * (size * 4 + 1));
   for (let y = 0; y < size; y++) {
     raw[y * (size * 4 + 1)] = 0; // filter: none
-    rgba.copy(raw, y * (size * 4 + 1) + 1, y * size * 4, (y + 1) * size * 4);
+    for (let i = 0; i < size * 4; i++) {
+      raw[y * (size * 4 + 1) + 1 + i] = Math.round(rgba[y * size * 4 + i] * 255);
+    }
   }
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk('IHDR', header),
-    chunk('IDAT', deflateSync(raw)),
+    chunk('IDAT', deflateSync(raw, { level: 9 })),
     chunk('IEND', Buffer.alloc(0)),
   ]);
 }
 
-mkdirSync(OUT_DIR, { recursive: true });
+const logo = decodePng(readFileSync(SOURCE));
+cutCorners(logo);
+mkdirSync(ICON_DIR, { recursive: true });
 for (const size of SIZES) {
-  writeFileSync(new URL(`${size}.png`, OUT_DIR), render(size));
+  writeFileSync(new URL(`${size}.png`, ICON_DIR), resize(logo, size, PADDING[size]));
 }
-console.log(`Wrote ${SIZES.length} icons to public/icon/`);
+// The full tile, unpadded, for the pages to show as a logo.
+writeFileSync(LOGO_OUT, resize(logo, logo.width));
+console.log(`Wrote ${SIZES.length} icons to public/icon/ and the logo to public/logo.png`);
