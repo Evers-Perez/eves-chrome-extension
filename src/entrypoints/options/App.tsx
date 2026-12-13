@@ -1,10 +1,11 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { syncServerOriginRule } from '../../browser/server-origin.ts';
 import { testConnection, type ConnectionResult } from '../../providers/connection.ts';
 import { getOllamaCapabilities } from '../../providers/ollama.ts';
 import type { ModelCapabilities } from '../../providers/types.ts';
 import {
   REASONING_EFFORTS,
+  applyEdits,
   loadSettings,
   saveSettings,
   type ReasoningEffort,
@@ -37,6 +38,8 @@ function Field(props: { label: string; hint?: ReactNode; children: (id: string) 
 
 export function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
+  // What the form last loaded or saved, to tell its edits from changes made elsewhere.
+  const base = useRef<Settings | null>(null);
   const [connection, setConnection] = useState<ConnectionResult | null>(null);
   const [testing, setTesting] = useState(false);
   const [caps, setCaps] = useState<{ key: string; value: ModelCapabilities | null } | null>(null);
@@ -44,6 +47,7 @@ export function App() {
 
   useEffect(() => {
     void loadSettings().then((s) => {
+      base.current = s;
       setSettings(s);
       if (s.server.baseUrl) void runTest(s);
     });
@@ -102,7 +106,11 @@ export function App() {
 
   async function save() {
     if (!settings) return;
-    await saveSettings(settings);
+    const latest = await loadSettings();
+    const next = base.current ? applyEdits(latest, base.current, settings) : settings;
+    await saveSettings(next);
+    base.current = next;
+    setSettings(next);
     setSaved(true);
   }
 

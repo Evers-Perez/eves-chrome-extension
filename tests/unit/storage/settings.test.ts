@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import {
+  applyEdits,
   DEFAULT_SETTINGS,
   isConfigured,
   loadSettings,
@@ -56,5 +57,25 @@ describe('settings', () => {
     expect(isConfigured(mergeSettings({ server: { baseUrl: 'http://x', model: 'llama' } }))).toBe(
       true,
     );
+  });
+});
+
+describe('applyEdits', () => {
+  it('keeps changes made elsewhere while the form was open', () => {
+    const base = mergeSettings({ permissions: { sites: { 'a.test': 'ask' } } });
+    // The form changed the model and removed a.test, and added b.test.
+    const edited = mergeSettings({
+      server: { model: 'new-model' },
+      permissions: { sites: { 'b.test': 'block' } },
+    });
+    // Meanwhile the panel allowed c.test and lowered the step limit.
+    const latest = mergeSettings({
+      agent: { maxSteps: 5 },
+      permissions: { sites: { 'a.test': 'ask', 'c.test': 'allow' } },
+    });
+    const next = applyEdits(latest, base, edited);
+    expect(next.server.model).toBe('new-model');
+    expect(next.agent.maxSteps).toBe(5);
+    expect(next.permissions.sites).toEqual({ 'b.test': 'block', 'c.test': 'allow' });
   });
 });
