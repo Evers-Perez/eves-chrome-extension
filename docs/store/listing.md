@@ -6,7 +6,7 @@ Screenshots come from `npm run store:screenshots` (1280×800, in
 
 ## Name
 
-Eves: local AI browser agent
+Eves (the manifest's `name`; the store reads it from the package)
 
 ## Summary (132 characters at most)
 
