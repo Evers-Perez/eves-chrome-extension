@@ -13,6 +13,7 @@ import {
   type ToolMode,
   type VisionMode,
 } from '../../storage/settings.ts';
+import { Bridge } from './Bridge.tsx';
 import { Shortcuts } from './Shortcuts.tsx';
 import { SitePermissions } from './SitePermissions.tsx';
 import './options.css';
@@ -457,6 +458,16 @@ export function App() {
           saved on its own.
         </p>
         <Shortcuts />
+      </section>
+
+      <section className="standalone" aria-labelledby="bridge-heading">
+        <h2 id="bridge-heading">Bridge for other apps</h2>
+        <p className="muted">
+          Lets AI apps on this computer that speak MCP (desktop assistants, code editors, agent
+          frameworks) use Eves&apos;s browser tools. Their actions follow the same site permissions
+          and confirmations as Eves; approvals come as notifications. Off by default.
+        </p>
+        <Bridge />
       </section>
     </main>
   );

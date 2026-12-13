@@ -22,9 +22,10 @@
     "secrets": "secretlint --maskSecrets \"**/*\"",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "wxt build && playwright test",
+    "test:e2e": "wxt build && npm run bridge:build && playwright test",
     "test:live": "wxt build && playwright test --config playwright.live.config.ts",
     "store:screenshots": "wxt build && playwright test --config playwright.store.config.ts",
+    "bridge:build": "esbuild bridge/cli.ts --bundle --platform=node --format=esm --target=node22 --outfile=.output/eves-bridge.mjs --banner:js=\"import { createRequire as __evesRequire } from 'node:module'; const require = __evesRequire(import.meta.url);\"",
     "compat": "node scripts/compat-table.ts && prettier --write docs/compatibility.md"
   },
   "devDependencies": {

@@ -1,6 +1,9 @@
 // Playwright fixtures: a Chromium profile with the built extension loaded,
 // its extension id, and a fresh mock LLM server per test.
 import { chromium, test as base, type BrowserContext } from '@playwright/test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startMockLlmServer, type MockLlmServer } from '../mock-llm/server.ts';
 
@@ -9,6 +12,8 @@ const EXTENSION_PATH = fileURLToPath(new URL('../../.output/chrome-mv3', import.
 interface Fixtures {
   /** Keep the welcome tab that opens on install (closed by default). */
   keepWelcome: boolean;
+  /** The browser profile folder (--user-data-dir). */
+  profileDir: string;
   context: BrowserContext;
   extensionId: string;
   llm: MockLlmServer;
@@ -17,8 +22,13 @@ interface Fixtures {
 export const test = base.extend<Fixtures>({
   keepWelcome: [false, { option: true }],
   // eslint-disable-next-line no-empty-pattern
-  context: async ({}, use) => {
-    const context = await chromium.launchPersistentContext('', {
+  profileDir: async ({}, use) => {
+    const dir = mkdtempSync(join(tmpdir(), 'eves-profile-'));
+    await use(dir);
+    rmSync(dir, { recursive: true, force: true });
+  },
+  context: async ({ profileDir }, use) => {
+    const context = await chromium.launchPersistentContext(profileDir, {
       channel: 'chromium',
       args: [`--disable-extensions-except=${EXTENSION_PATH}`, `--load-extension=${EXTENSION_PATH}`],
     });
