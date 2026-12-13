@@ -58,7 +58,11 @@ export function resolveApproval(runId: string, approvalId: string, decision: App
 /** Unanswered approvals in runs nobody is watching are denied after this. */
 export const UNATTENDED_APPROVAL_MS = 10 * 60_000;
 
-function askUser(
+/**
+ * Asks the user to approve an action: in the panel through `emit`, and, when
+ * `unattended` is given, with a notification that is denied after a while.
+ */
+export function askUser(
   runId: string,
   request: ApprovalRequest,
   emit: (event: BackgroundEvent) => void,
@@ -297,6 +301,11 @@ async function openStartPage(
   const tab = await browser.tabs.create({ url, active: !background });
   if (tab.id !== undefined) await waitForLoad(tab.id);
   return tab;
+}
+
+/** Whether an agent run is using the browser (so the debugger must stay attached). */
+export function agentRunsActive(): boolean {
+  return active.size > 0;
 }
 
 export function stopAllAgentRuns(): void {

@@ -51,6 +51,8 @@ export interface Settings {
   mode: PanelMode;
   agent: AgentSettings;
   permissions: PermissionSettings;
+  /** Let MCP clients use the browser tools through the native bridge. Off by default. */
+  bridgeEnabled: boolean;
 }
 
 export interface AgentSettings {
@@ -88,6 +90,7 @@ export const DEFAULT_SETTINGS: Settings = {
     allowJavaScript: false,
   },
   permissions: DEFAULT_PERMISSIONS,
+  bridgeEnabled: false,
 };
 
 /** Stored form: any subset of the settings, possibly from an older version. */
@@ -139,8 +142,8 @@ export async function updateSettings(patch: SettingsPatch): Promise<Settings> {
 /**
  * Applies a form's edits (the difference between what it loaded, `base`, and
  * what it holds now, `edited`) to the latest stored settings, so changes made
- * elsewhere while the form was open (an "always allow" from the panel)
- * survive its Save.
+ * elsewhere while the form was open (an "always allow" from the panel, the
+ * bridge switch) survive its Save.
  */
 export function applyEdits(latest: Settings, base: Settings, edited: Settings): Settings {
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
