@@ -70,3 +70,25 @@ test('settings: add, change and remove site permissions', async ({ context, exte
     useBlocklist: true,
   });
 });
+
+test('settings: saving keeps permissions given elsewhere while the page was open', async ({
+  context,
+  extensionId,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  await page.getByLabel('Step limit').fill('8');
+  // Meanwhile, "Always allow on this site" in the panel.
+  await page.evaluate(async () => {
+    const { settings } = await chrome.storage.local.get<{ settings?: object }>('settings');
+    await chrome.storage.local.set({
+      settings: { ...settings, permissions: { sites: { 'shop.example': 'allow' } } },
+    });
+  });
+  await page.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  const stored = await page.evaluate(async () => chrome.storage.local.get('settings'));
+  expect(stored).toMatchObject({
+    settings: { agent: { maxSteps: 8 }, permissions: { sites: { 'shop.example': 'allow' } } },
+  });
+});

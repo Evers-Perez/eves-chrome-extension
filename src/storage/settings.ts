@@ -3,7 +3,11 @@
 // Stored values are merged over the defaults on every read, so adding a new
 // setting never breaks an existing install.
 import { storage } from 'wxt/utils/storage';
-import { DEFAULT_PERMISSIONS, type PermissionSettings } from '../permissions/policy.ts';
+import {
+  DEFAULT_PERMISSIONS,
+  type PermissionSettings,
+  type SitePolicy,
+} from '../permissions/policy.ts';
 
 export type ReasoningEffort = 'default' | 'none' | 'low' | 'medium' | 'high';
 
@@ -130,6 +134,47 @@ export async function updateSettings(patch: SettingsPatch): Promise<Settings> {
   });
   await saveSettings(next);
   return next;
+}
+
+/**
+ * Applies a form's edits (the difference between what it loaded, `base`, and
+ * what it holds now, `edited`) to the latest stored settings, so changes made
+ * elsewhere while the form was open (an "always allow" from the panel)
+ * survive its Save.
+ */
+export function applyEdits(latest: Settings, base: Settings, edited: Settings): Settings {
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  function merge<T extends object>(l: T, b: T, e: T): T {
+    const out = { ...l };
+    for (const key of Object.keys(e) as (keyof T)[]) {
+      if (!same(e[key], b[key])) out[key] = e[key];
+    }
+    return out;
+  }
+  // Sites the form added, changed or removed win; the rest come from the latest.
+  const siteKeys = new Set([
+    ...Object.keys(latest.permissions.sites),
+    ...Object.keys(base.permissions.sites),
+    ...Object.keys(edited.permissions.sites),
+  ]);
+  const sites = Object.fromEntries(
+    [...siteKeys]
+      .map((site) => {
+        const was = base.permissions.sites[site];
+        const now = edited.permissions.sites[site];
+        return [site, was === now ? latest.permissions.sites[site] : now] as const;
+      })
+      .filter((entry): entry is readonly [string, SitePolicy] => entry[1] !== undefined),
+  );
+  return {
+    ...merge(latest, base, edited),
+    server: merge(latest.server, base.server, edited.server),
+    agent: merge(latest.agent, base.agent, edited.agent),
+    permissions: {
+      ...merge(latest.permissions, base.permissions, edited.permissions),
+      sites,
+    },
+  };
 }
 
 export function watchSettings(callback: (settings: Settings) => void): () => void {
