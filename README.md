@@ -40,12 +40,13 @@ Part of the Eves tooling family. MIT licensed.
   your own clicks and typing, and save that. Shortcuts can run on a schedule
   (daily, on chosen days, or every few hours) in background tabs; you get a
   notification when one needs approval or is done.
+- **Bridge for other apps:** turn it on and AI apps on your computer that
+  speak MCP can use Eves's browser tools, under the same permissions. See
+  [the bridge](docs/bridge.md).
 - Works with models that lack tool calling, by describing the tools in the
   prompt.
 
-Planned (see the [roadmap](docs/ROADMAP.md)): the 1.0 release (model
-compatibility table, onboarding, privacy policy), then a bridge so other
-local agents can drive Chrome through Eves.
+See the [roadmap](docs/ROADMAP.md) for how it was built, phase by phase.
 
 ## Requirements
 

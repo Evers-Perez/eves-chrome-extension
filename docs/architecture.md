@@ -206,3 +206,33 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
 - **Store material:** `docs/store/listing.md` holds the listing text and
   permission reasons; `npm run store:screenshots` makes the screenshots from
   scripted runs against the mock server.
+
+## Bridge (Phase 7)
+
+- **Processes:** an MCP client starts `eves-bridge mcp` (stdio). Chrome
+  starts `eves-bridge host` through native messaging when Eves connects
+  (`chrome.runtime.connectNative('com.eves.bridge')`, only while the bridge
+  setting is on). The two meet on a Unix socket (a named pipe on Windows) in
+  the bridge folder, `~/.eves` by default. Both are one bundled file,
+  `eves-bridge.mjs` (`bridge/`, bundled with esbuild).
+- **Trust:** the folder is mode 700 and the socket 600; each connection sends
+  the token from the folder first (compared in constant time). The host
+  manifest allows only the Eves extension ids given at install. A second
+  browser profile's host finds the socket alive and reports "busy" instead of
+  taking it over.
+- **Protocol** (`src/bridge/protocol.ts`): `list` and `call` requests and
+  `tools`, `result` and `error` answers, plus host events (`ready`, `busy`,
+  `clients`). The host prefixes request ids with the client's number to route
+  answers back.
+- **In Eves** (`src/bridge/`): `connection.ts` keeps the port open while the
+  setting is on, reconnects with backoff, and records a status the settings
+  page shows (with what to do when the host is missing or registered for
+  another id). `session.ts` runs calls with the same tools, permission gate
+  and on-page indicator as the agent, in a tab group named "Eves bridge";
+  approvals go through `askUser` with a notification and the 10-minute limit.
+  After a minute without calls it detaches the debugger, unless an agent run
+  is using it. The page's Stop button stops bridge calls too.
+- **MCP server** (`bridge/mcp.ts`): registers the tools Eves lists (JSON
+  schemas through the SDK's `fromJsonSchema`), re-checks every 5 seconds
+  while Eves is away and every minute while present, and updates its list
+  (with a list-changed notification) when Eves's list changes.
