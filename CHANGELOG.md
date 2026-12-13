@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.1.0](https://github.com/Evers-Perez/eves-chrome-extension/compare/v1.0.0...v1.1.0) (2026-12-13)
+
+
+### Features
+
+* forest green and cream theme ([2ea5e2f](https://github.com/Evers-Perez/eves-chrome-extension/commit/2ea5e2f4c30b195b405dde32e55ef65153f4197f))
+* make the icons and logo from a 1254px copy of the logo ([a50094a](https://github.com/Evers-Perez/eves-chrome-extension/commit/a50094a29a853f4491949a93c9afc57862d4a94e))
+* match the page frame, stop badge, tab group and GIFs to the theme ([4e0d328](https://github.com/Evers-Perez/eves-chrome-extension/commit/4e0d3287487932c7413c1cf01523d565b5681e59))
+* **panel:** show the Eves logo when the panel is empty ([264b1d2](https://github.com/Evers-Perez/eves-chrome-extension/commit/264b1d281fd52ad564eb979b38320b277c0afffd))
+* use the Eves logo as the extension icon ([df30bf0](https://github.com/Evers-Perez/eves-chrome-extension/commit/df30bf02b19ce8a4d318f414c2f91dd9dfea352b))
+
+
+### Bug fixes
+
+* name the extension "Eves" ([bee4294](https://github.com/Evers-Perez/eves-chrome-extension/commit/bee4294b0346fee915aab670da0ba563c5d40e12))
+* style text fields that have no type attribute ([321d891](https://github.com/Evers-Perez/eves-chrome-extension/commit/321d8919f80c1ebe69475463a1ce10adf7802a5b))
+
+
+### Documentation
+
+* add the logo and screenshots to the README ([60080bc](https://github.com/Evers-Perez/eves-chrome-extension/commit/60080bcd92847a9593ce1d5006f83915e55aa39f))
+
 ## 1.0.0 (2026-12-13)
 
 
