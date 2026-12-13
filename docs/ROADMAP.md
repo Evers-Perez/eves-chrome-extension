@@ -17,7 +17,7 @@ set is built from Phase 2 onward.
 ## Decisions
 
 - **Name:** `eves-chrome-extension` (repository and package); the manifest
-  shows "Eves Chrome Extension", short name "Eves".
+  and the Chrome Web Store show "Eves".
 - **License:** MIT.
 - **Stack:** WXT + React + TypeScript (over plain JS + esbuild): types and hot
   reload pay off at this size.
