@@ -90,7 +90,9 @@ docs/            roadmap, architecture, server setup guides, decisions
   no version exists where the model can click ungated.
 - **Distribution:** "Load unpacked" from a GitHub Release zip. The Web Store
   listing text and screenshots are ready (`docs/store/`); the debugger and
-  all-sites permissions mean a slower review.
+  all-sites permissions mean a slower review. Once the store item exists, each
+  release is submitted to it automatically
+  ([publishing.md](store/publishing.md)).
 
 ## Commit rules
 
