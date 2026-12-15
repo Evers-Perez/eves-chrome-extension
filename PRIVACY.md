@@ -17,6 +17,9 @@ server it sends:
 - files you attach to a message: their text (PDF text is extracted in your
   browser, not by an outside service) and, for models that accept images,
   the images themselves;
+- your saved files when you use them: a file you add to a message with `@`,
+  and, for files you pinned, their names and descriptions in every
+  conversation and their contents when the model reads one;
 - the names and descriptions of your skills that the model may pick, and the
   full instructions and reference files of a skill when you choose it or the
   model loads it;
@@ -56,6 +59,8 @@ In the browser's extension storage, on this device only (it is not synced):
 - your shortcuts and their schedules;
 - your skills, including any you imported and their reference files. Eves
   keeps only text files from an imported skill and never runs its scripts;
+- your saved files (up to 10 MB each and 200 MB in all), until you delete
+  them. Clearing the conversation history does not delete them;
 - while you record a workflow, the steps you take in that tab (cleared when
   you stop, and never including password values).
 

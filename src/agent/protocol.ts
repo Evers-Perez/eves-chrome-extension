@@ -43,7 +43,7 @@ export type BackgroundEvent =
   | { type: 'chat.content'; id: string; text: string }
   | { type: 'chat.done'; id: string; finishReason: string; usage?: Usage }
   /** The model loaded a skill for this reply. */
-  | { type: 'chat.used'; id: string; kind: 'skill'; name: string }
+  | { type: 'chat.used'; id: string; kind: 'skill' | 'file'; name: string }
   | { type: 'agent.step'; id: string; step: AgentStep }
   /** The streamed text was a preamble to tool calls, not the answer. */
   | { type: 'agent.reset_content'; id: string }

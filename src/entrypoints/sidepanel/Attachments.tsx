@@ -1,6 +1,12 @@
 import { useCallback, useState } from 'react';
 import { attachmentTokens, formatSize, type Attachment } from '../../files/attachments.ts';
 import { AttachmentError, readAttachment } from '../../files/read.ts';
+import {
+  saveFile,
+  SavedFileError,
+  savedFileAttachment,
+  type SavedFile,
+} from '../../storage/files.ts';
 
 /** Files waiting to go with the next message, and errors from reading them. */
 export function useAttachments() {
@@ -24,6 +30,28 @@ export function useAttachments() {
     setErrors(failed);
   }, []);
 
+  /** Adds a saved file, unless it is already attached. */
+  const reference = useCallback(async (file: SavedFile) => {
+    setErrors([]);
+    try {
+      const attachment = await savedFileAttachment(file);
+      setFiles((cur) => (cur.some((f) => f.savedId === file.id) ? cur : [...cur, attachment]));
+    } catch (err) {
+      setErrors([err instanceof Error ? err.message : String(err)]);
+    }
+  }, []);
+
+  /** Keeps an attached file in the saved files, so it need not be uploaded again. */
+  const keep = useCallback(async (attachment: Attachment) => {
+    setErrors([]);
+    try {
+      const saved = await saveFile(attachment);
+      setFiles((cur) => cur.map((f) => (f.id === attachment.id ? { ...f, savedId: saved.id } : f)));
+    } catch (err) {
+      setErrors([err instanceof SavedFileError ? err.message : String(err)]);
+    }
+  }, []);
+
   const remove = useCallback((id: string) => {
     setFiles((cur) => cur.filter((f) => f.id !== id));
   }, []);
@@ -33,7 +61,7 @@ export function useAttachments() {
     setErrors([]);
   }, []);
 
-  return { files, errors, reading, add, remove, clear };
+  return { files, errors, reading, add, reference, keep, remove, clear };
 }
 
 function percent(part: number, whole: number): string {
@@ -51,6 +79,8 @@ export function AttachmentChips(props: {
   vision: boolean;
   contextBudget: number;
   onRemove: (id: string) => void;
+  /** Saves the file to the user's saved files. */
+  onKeep?: (file: Attachment) => void;
 }) {
   if (props.files.length === 0) return null;
   return (
@@ -72,6 +102,26 @@ export function AttachmentChips(props: {
               {f.name}
             </span>
             <span className="attachment-meta">{details.join(' · ')}</span>
+            {props.onKeep &&
+              (f.savedId ? (
+                <span className="attachment-saved" title="In your saved files">
+                  Saved
+                </span>
+              ) : (
+                f.data && (
+                  <button
+                    type="button"
+                    className="ghost attachment-keep"
+                    aria-label={`Save ${f.name} to my files`}
+                    title="Save to my files, to use it again later"
+                    onClick={() => {
+                      props.onKeep?.(f);
+                    }}
+                  >
+                    Save
+                  </button>
+                )
+              ))}
             <button
               type="button"
               className="ghost attachment-remove"

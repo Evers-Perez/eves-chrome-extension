@@ -29,6 +29,8 @@ export interface AgentRunInput {
   attachedFiles?: string[];
   /** The skills section of the system prompt, when the model may pick skills. */
   skills?: string;
+  /** The pinned files section of the system prompt. */
+  pinnedFiles?: string;
 }
 
 export interface AgentDeps {
@@ -101,6 +103,7 @@ export async function runAgent(input: AgentRunInput, deps: AgentDeps): Promise<A
       startingPoint: input.startingPoint,
       ...(input.attachedFiles ? { attachedFiles: input.attachedFiles } : {}),
       ...(input.skills ? { skills: input.skills } : {}),
+      ...(input.pinnedFiles ? { pinnedFiles: input.pinnedFiles } : {}),
       ...(deps.requirePlan ? { requirePlan: true } : {}),
       ...(toolMode === 'text' ? { textTools: textToolsPrompt(deps.tools) } : {}),
     }),

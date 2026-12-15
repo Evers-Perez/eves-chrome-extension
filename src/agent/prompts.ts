@@ -30,6 +30,8 @@ export interface AgentPromptOptions {
   attachedFiles?: string[];
   /** Skills the model may load, as a prompt section. */
   skills?: string;
+  /** Pinned saved files the model may read, as a prompt section. */
+  pinnedFiles?: string;
 }
 
 export function agentSystemPrompt(options: AgentPromptOptions, now: Date = new Date()): string {
@@ -61,6 +63,7 @@ export function agentSystemPrompt(options: AgentPromptOptions, now: Date = new D
     );
   }
   if (options.skills) lines.push('', options.skills);
+  if (options.pinnedFiles) lines.push('', options.pinnedFiles);
   if (options.attachedFiles?.length) {
     lines.push(
       '',

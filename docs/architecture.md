@@ -188,6 +188,27 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   `upload_file` can put the file on a page. The agent's screenshot budget
   never drops images in the conversation it was given, only its own.
 
+## Saved files
+
+- **Storage** (`src/storage/files.ts`): an index of metadata (name, type,
+  size, date, pinned, description) plus one `chrome.storage.local` item per
+  file with what the model reads (text, or a downscaled image) and the
+  original bytes, for uploads and downloads. Up to 10 MB per file and 200 MB
+  in all. Clearing the history leaves them alone.
+- **Files view** (`src/ui/SavedFiles.tsx`): the same component in the side
+  panel (a `PanelView`, like History) and on the settings page. Files are
+  read with the same code as attachments; an attached file can also be saved
+  from its chip.
+- **`@` in the composer**: matches saved file names like `/` matches
+  shortcuts. Choosing one adds it as an attachment (with `savedId`), so it is
+  fitted to the budget and sent like any attached file.
+- **Pinned files** (`src/agent/saved-files.ts`): like skills, the model sees
+  only names and descriptions, and `read_saved_file` returns a file's text
+  (cut to the file budget) or, for models that can see, its image. Chat
+  offers the tool only when something is pinned; each file read shows as
+  "Used file" above the reply. `upload_file` can also take `saved_file`, so
+  a browse task can upload any saved file, with approval.
+
 ## Skills
 
 - **Format** (`src/skills/format.ts`): a `SKILL.md` with a front matter

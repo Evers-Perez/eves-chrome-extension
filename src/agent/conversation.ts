@@ -61,7 +61,7 @@ export interface AssistantTurn {
   /** An action waiting for the user's approval. */
   approval?: ApprovalRequest;
   /** Skills (and later saved files) the model loaded for this reply. */
-  used?: { kind: 'skill'; name: string }[];
+  used?: { kind: 'skill' | 'file'; name: string }[];
 }
 
 export type Turn = UserTurn | AssistantTurn;
@@ -120,7 +120,7 @@ export function applyToTurn(
     }
     case 'chat.used': {
       const used = turn.used ?? [];
-      if (used.some((u) => u.name === event.name)) return turn;
+      if (used.some((u) => u.kind === event.kind && u.name === event.name)) return turn;
       return { ...turn, used: [...used, { kind: event.kind, name: event.name }] };
     }
     case 'agent.reset_content':

@@ -30,6 +30,9 @@ images, PDFs and text files, read in your browser.
 /name, or let the model load one when it fits. Import skills written for
 other agents as a folder or zip.
 
+**Saved files:** keep files in the browser and send one with @name, or pin it
+so the model can read it when it is relevant.
+
 **Browse:** give it a task and it reads pages, follows links, clicks, types,
 fills forms and works across tabs, in a tab group you can watch. It can take
 screenshots (with vision models), read the console and network requests to
@@ -71,8 +74,9 @@ the user's permission.
 - **sidePanel:** the chat interface.
 - **tabGroups:** keeps the tabs the agent opens in one labelled group.
 - **storage / unlimitedStorage:** settings, site permissions, conversation
-  history, shortcuts and skills, on the device only. History with screenshots
-  or attached files can exceed the default quota.
+  history, shortcuts, skills and saved files, on the device only. History with
+  screenshots or attached files, and saved files, can exceed the default
+  quota.
 - **alarms:** runs shortcuts the user scheduled.
 - **notifications:** asks for approval during scheduled runs and reports
   their results.
