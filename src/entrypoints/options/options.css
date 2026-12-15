@@ -103,9 +103,17 @@
 }
 
 .options .site-name {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
   font-family: var(--mono, ui-monospace, monospace);
   overflow-wrap: anywhere;
+}
+
+/* base.css makes every select full width; in a site row the name gets the
+   leftover space instead, so it stays on one line unless it truly can't fit. */
+.options .site-list select {
+  flex: none;
+  width: auto;
 }
 
 .options .site-add {
