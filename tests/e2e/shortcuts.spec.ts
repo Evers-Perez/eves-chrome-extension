@@ -23,7 +23,7 @@ test('saves a message as a shortcut and runs it from the / menu', async ({
   llm.enqueue({ content: 'Otters have the densest fur of any animal.' });
   const box = panel.getByRole('combobox', { name: 'Message' });
   await panel.getByRole('textbox', { name: 'Message' }).fill('/ott');
-  const menu = panel.getByRole('listbox', { name: 'Shortcuts' });
+  const menu = panel.getByRole('listbox', { name: 'Shortcuts and skills' });
   await expect(menu.getByRole('option', { selected: true })).toContainText('/otter-fact');
   await box.press('Enter');
   await expect(panel.getByText('Otters have the densest fur of any animal.')).toBeVisible();

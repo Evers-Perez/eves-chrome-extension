@@ -1,5 +1,19 @@
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { matchShortcuts, type Shortcut } from '../../storage/shortcuts.ts';
+import type { Skill } from '../../storage/skills.ts';
+
+type Suggestion =
+  | { kind: 'shortcut'; id: string; name: string; item: Shortcut }
+  | { kind: 'skill'; id: string; name: string; item: Skill };
+
+/** Shortcuts and skills whose names match what follows "/", best first. */
+function suggest(shortcuts: Shortcut[], skills: Skill[], query: string): Suggestion[] {
+  const all: Suggestion[] = [
+    ...shortcuts.map((s) => ({ kind: 'shortcut' as const, id: s.id, name: s.name, item: s })),
+    ...skills.map((s) => ({ kind: 'skill' as const, id: s.id, name: s.name, item: s })),
+  ].sort((a, b) => a.name.localeCompare(b.name));
+  return matchShortcuts(all, query);
+}
 
 export function Composer(props: {
   disabled: boolean;
@@ -11,32 +25,63 @@ export function Composer(props: {
   /** Saved shortcuts, offered when the message starts with "/". */
   shortcuts?: Shortcut[];
   onShortcut?: (shortcut: Shortcut) => boolean | Promise<boolean>;
+  /** Enabled skills, offered in the same "/" menu. */
+  skills?: Skill[];
+  /** Sends a message that starts with "/skill-name"; `request` is the rest. */
+  onSkill?: (skill: Skill, request: string) => boolean | Promise<boolean>;
   /** Extra controls shown above the text box. */
   accessory?: React.ReactNode;
+  /** Called with files from the paperclip button or pasted into the box. */
+  onAttach?: (files: File[]) => void;
+  /** Files are waiting, so the message can be sent without text. */
+  hasAttachments?: boolean;
+  /** Files are still being read: hold the message until they are ready. */
+  attaching?: boolean;
 }) {
   const [text, setText] = useState('');
   const [active, setActive] = useState(0);
   const listId = useId();
-  const canSend = !props.disabled && !props.streaming && text.trim() !== '';
+  const fileInput = useRef<HTMLInputElement>(null);
+  const ready = !props.disabled && !props.streaming && props.attaching !== true;
+  const canSend = ready && (text.trim() !== '' || props.hasAttachments === true);
 
-  // "/na" suggests shortcuts whose names match "na".
+  // "/na" suggests shortcuts and skills whose names match "na".
   const query = /^\/(\S*)$/.exec(text)?.[1];
   const suggestions =
-    query !== undefined && props.shortcuts && !props.streaming
-      ? matchShortcuts(props.shortcuts, query).slice(0, 8)
+    query !== undefined && !props.streaming
+      ? suggest(props.shortcuts ?? [], props.skills ?? [], query).slice(0, 8)
       : [];
   const highlighted = suggestions[Math.min(active, suggestions.length - 1)];
 
-  async function run(shortcut: Shortcut) {
-    if (props.onShortcut && (await props.onShortcut(shortcut))) {
+  async function choose(choice: Suggestion) {
+    if (choice.kind === 'skill') {
+      // Leave room to type the request after the skill's name.
+      setText(`/${choice.name} `);
+      setActive(0);
+      return;
+    }
+    if (props.onShortcut && (await props.onShortcut(choice.item))) {
       setText('');
       setActive(0);
     }
   }
 
+  /** "/skill-name rest of the message", when the name is an enabled skill. */
+  function typedSkill(): { skill: Skill; request: string } | null {
+    const match = /^\/([a-z0-9-]+)(?:\s+([\s\S]*))?$/.exec(text.trim());
+    const skill = match && props.skills?.find((s) => s.name === match[1]);
+    return skill ? { skill, request: (match[2] ?? '').trim() } : null;
+  }
+
   async function submit() {
     if (highlighted) {
-      await run(highlighted);
+      await choose(highlighted);
+      return;
+    }
+    if (!ready) return;
+    const skill = typedSkill();
+    if (skill && props.onSkill) {
+      if (await props.onSkill(skill.skill, skill.request)) setText('');
       return;
     }
     if (!canSend) return;
@@ -73,7 +118,7 @@ export function Composer(props: {
     >
       {props.accessory}
       {suggestions.length > 0 && (
-        <ul className="shortcut-menu" role="listbox" id={listId} aria-label="Shortcuts">
+        <ul className="shortcut-menu" role="listbox" id={listId} aria-label="Shortcuts and skills">
           {suggestions.map((s) => (
             <li
               key={s.id}
@@ -83,18 +128,57 @@ export function Composer(props: {
                 // Keep focus in the text box.
                 e.preventDefault();
               }}
-              onClick={() => void run(s)}
+              onClick={() => void choose(s)}
             >
-              <span className="shortcut-name">/{s.name}</span>
+              <span className="shortcut-name">
+                /{s.name}{' '}
+                <span className="menu-kind">{s.kind === 'skill' ? 'Skill' : 'Shortcut'}</span>
+              </span>
               <span className="muted small shortcut-prompt">
-                {s.mode === 'browse' ? 'Browse · ' : ''}
-                {s.prompt}
+                {s.kind === 'skill'
+                  ? s.item.description
+                  : `${s.item.mode === 'browse' ? 'Browse · ' : ''}${s.item.prompt}`}
               </span>
             </li>
           ))}
         </ul>
       )}
       <div className="composer-box">
+        {props.onAttach && (
+          <>
+            <button
+              type="button"
+              className="ghost attach"
+              aria-label="Attach files"
+              title="Attach files (or drop or paste them here)"
+              disabled={props.disabled}
+              onClick={() => fileInput.current?.click()}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path
+                  d="M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l8.6-8.6a3.7 3.7 0 015.2 5.2l-8.6 8.6a1.8 1.8 0 01-2.6-2.6l7.9-7.9"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+            <input
+              ref={fileInput}
+              type="file"
+              multiple
+              hidden
+              aria-label="Files to attach"
+              onChange={(e) => {
+                const files = [...(e.target.files ?? [])];
+                e.target.value = '';
+                props.onAttach?.(files);
+              }}
+            />
+          </>
+        )}
         <textarea
           aria-label="Message"
           placeholder={
@@ -111,6 +195,12 @@ export function Composer(props: {
             setActive(0);
           }}
           onKeyDown={onKeyDown}
+          onPaste={(e) => {
+            const files = [...e.clipboardData.files];
+            if (files.length === 0 || !props.onAttach) return;
+            e.preventDefault();
+            props.onAttach(files);
+          }}
         />
         {props.streaming ? (
           <button type="button" className="send" onClick={props.onStop} aria-label="Stop">

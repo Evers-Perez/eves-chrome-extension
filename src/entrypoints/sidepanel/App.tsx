@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { browser } from 'wxt/browser';
-import type { PageContext } from '../../agent/conversation.ts';
+import { estimateTokens } from '../../agent/budget.ts';
+import { toModelMessages, type PageContext } from '../../agent/conversation.ts';
+import { resolveModes } from '../../agent/modes.ts';
+import { attachmentTokens, fileBudgetChars, fitAttachments } from '../../files/attachments.ts';
+import { getOllamaCapabilities } from '../../providers/ollama.ts';
 import { getTargetTab, readPage } from '../../browser/page-text.ts';
 import { ensureServerOriginRule } from '../../browser/server-origin.ts';
 import { listModels } from '../../providers/openai.ts';
@@ -13,6 +17,8 @@ import {
 } from '../../storage/settings.ts';
 import { isAgentTurn } from '../../agent/conversation.ts';
 import { listShortcuts, watchShortcuts, type Shortcut } from '../../storage/shortcuts.ts';
+import { listSkills, watchSkills, type Skill } from '../../storage/skills.ts';
+import { invokedSkill } from '../../agent/skills.ts';
 import type { DemoStep } from '../../workflows/demo.ts';
 import {
   DEMO_START,
@@ -20,6 +26,7 @@ import {
   demoItem,
   type DemoRecording,
 } from '../../workflows/demo-recorder.ts';
+import { AttachmentChips, useAttachments } from './Attachments.tsx';
 import { Composer } from './Composer.tsx';
 import { DemoDraft } from './DemoDraft.tsx';
 import { History } from './History.tsx';
@@ -94,9 +101,41 @@ function ApprovalSwitch({ settings }: { settings: Settings }) {
   );
 }
 
+/** Whether the chosen model can see images, from the server and the settings. */
+function useVision(settings: Settings | null): boolean {
+  const [caps, setCaps] = useState<{
+    key: string;
+    value: Awaited<ReturnType<typeof getOllamaCapabilities>>;
+  } | null>(null);
+  const server = settings?.server;
+  const key = server ? `${server.baseUrl}|${server.model}` : '';
+  useEffect(() => {
+    if (!server?.model) return;
+    const controller = new AbortController();
+    getOllamaCapabilities(server, server.model, controller.signal)
+      .then((value) => {
+        setCaps({ key, value });
+      })
+      .catch(() => undefined);
+    return () => {
+      controller.abort();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- key covers the server fields used
+  }, [key]);
+  if (!settings) return false;
+  return resolveModes(settings.agent, caps?.key === key ? caps.value : null).vision;
+}
+
+function hasFiles(e: React.DragEvent): boolean {
+  return e.dataTransfer.types.includes('Files');
+}
+
 export function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
-  const chat = useChat();
+  const vision = useVision(settings);
+  const chat = useChat({ vision });
+  const attachments = useAttachments();
+  const [dragging, setDragging] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   // "Ask about this page": attach the current tab's text to the next message.
   const [attachPage, setAttachPage] = useState(false);
@@ -109,6 +148,7 @@ export function App() {
   const viewOpener = useRef<HTMLElement | null>(null);
   const focusAfterClose = useRef<'opener' | 'composer' | null>(null);
   const [shortcuts, setShortcuts] = useState<Shortcut[]>([]);
+  const [skills, setSkills] = useState<Skill[]>([]);
   const [recording, setRecording] = useState<DemoRecording | null>(null);
   const [demoSteps, setDemoSteps] = useState<DemoStep[] | null>(null);
 
@@ -137,6 +177,11 @@ export function App() {
   useEffect(() => {
     void listShortcuts().then(setShortcuts);
     return watchShortcuts(setShortcuts);
+  }, []);
+
+  useEffect(() => {
+    void listSkills().then(setSkills);
+    return watchSkills(setSkills);
   }, []);
 
   useEffect(() => {
@@ -174,6 +219,13 @@ export function App() {
   const configured = isConfigured(settings);
   const lastIndex = chat.turns.length - 1;
   const budget = settings.pageTextBudget;
+  const contextBudget = settings.agent.contextBudget;
+  const files = fitAttachments(attachments.files, fileBudgetChars(contextBudget));
+  const blindImages = files.filter((f) => f.kind === 'image' && !vision);
+  // Warn when the files and the conversation so far would not fit.
+  const filesTokens = files.reduce((n, f) => n + attachmentTokens(f, vision), 0);
+  const pendingTokens =
+    files.length > 0 ? filesTokens + estimateTokens(toModelMessages(chat.turns)) : 0;
 
   async function toggleAttach() {
     setPageError(null);
@@ -186,7 +238,7 @@ export function App() {
     setAttachPage(true);
   }
 
-  async function send(text: string, withPage = attachPage): Promise<boolean> {
+  async function send(text: string, withPage = attachPage, skill?: Skill): Promise<boolean> {
     setPageError(null);
     let page: PageContext | undefined;
     if (withPage) {
@@ -199,15 +251,40 @@ export function App() {
         return false;
       }
     }
-    chat.send(text, { ...(page ? { page } : {}), mode: settings?.mode ?? 'chat' });
+    chat.send(text, {
+      ...(page ? { page } : {}),
+      ...(files.length ? { attachments: files } : {}),
+      ...(skill ? { skill: invokedSkill(skill) } : {}),
+      mode: settings?.mode ?? 'chat',
+    });
     setAttachPage(false);
+    attachments.clear();
     return true;
   }
 
   const browse = settings.mode === 'browse';
 
   return (
-    <div className="panel">
+    <div
+      className={`panel${dragging ? ' dropping' : ''}`}
+      onDragOver={(e) => {
+        if (!configured || view !== null || !hasFiles(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'copy';
+        setDragging(true);
+      }}
+      onDragLeave={(e) => {
+        if (e.relatedTarget === null || !e.currentTarget.contains(e.relatedTarget as Node)) {
+          setDragging(false);
+        }
+      }}
+      onDrop={(e) => {
+        setDragging(false);
+        if (!configured || view !== null || !hasFiles(e)) return;
+        e.preventDefault();
+        void attachments.add([...e.dataTransfer.files]);
+      }}
+    >
       <header className="panel-header">
         {configured ? <ModelPicker settings={settings} /> : <span className="title">Eves</span>}
         <div className="header-actions">
@@ -350,6 +427,11 @@ export function App() {
             placeholder={browse ? 'What should Eves do?' : 'Ask anything'}
             streaming={chat.streaming}
             onSend={(text) => send(text)}
+            onAttach={(list) => void attachments.add(list)}
+            skills={skills.filter((s) => s.enabled)}
+            onSkill={(skill, request) => send(request, attachPage, skill)}
+            hasAttachments={files.length > 0}
+            attaching={attachments.reading > 0}
             shortcuts={shortcuts}
             onShortcut={(shortcut) => {
               chat.send(shortcut.prompt, {
@@ -365,6 +447,38 @@ export function App() {
                 {pageError && (
                   <p className="notice error small" role="alert">
                     {pageError}
+                  </p>
+                )}
+                {attachments.errors.map((message) => (
+                  <p key={message} className="notice error small" role="alert">
+                    {message}
+                  </p>
+                ))}
+                {attachments.reading > 0 && (
+                  <p className="muted small" role="status">
+                    Reading {attachments.reading === 1 ? 'the file' : 'the files'}…
+                  </p>
+                )}
+                <AttachmentChips
+                  files={files}
+                  vision={vision}
+                  contextBudget={contextBudget}
+                  onRemove={attachments.remove}
+                />
+                {blindImages.length > 0 && (
+                  <p className="notice small" role="status">
+                    {settings.server.model} can't see images, so{' '}
+                    {blindImages.map((f) => f.name).join(', ')}{' '}
+                    {blindImages.length === 1 ? 'is' : 'are'} not sent. Pick a model that accepts
+                    images, or set Screenshots to On in the settings if this one does.
+                  </p>
+                )}
+                {pendingTokens > contextBudget && (
+                  <p className="notice small" role="status">
+                    With these files the conversation comes to about{' '}
+                    {Math.round(pendingTokens / 1000).toLocaleString()}K tokens, more than the{' '}
+                    {Math.round(contextBudget / 1000).toLocaleString()}K context budget. The server
+                    may drop the start of the conversation; start a new chat to keep it all.
                   </p>
                 )}
                 {recording && (

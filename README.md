@@ -42,6 +42,12 @@ Part of the Eves tooling family. MIT licensed.
       <p align="center">Shortcuts can run on a schedule.</p>
     </td>
   </tr>
+  <tr>
+    <td colspan="2">
+      <img src="docs/screenshots/5-skills.png" alt="A PDF invoice attached to a message that uses the table skill, the answer as a table, and the / menu listing skills">
+      <p align="center">Attach files, and use skills from the same <code>/</code> menu as shortcuts.</p>
+    </td>
+  </tr>
 </table>
 
 The screenshots come from scripted runs against a mock model server
@@ -52,6 +58,12 @@ The screenshots come from scripted runs against a mock model server
 - Chat with your local model in the side panel, with streaming and visible
   thinking.
 - Ask about the page you are on: the page's text goes with your question.
+- **Attach files** with the paperclip, by dropping them on the panel or by
+  pasting: images, PDFs, and text files such as Markdown, CSV, JSON or code.
+  Text and PDFs are read in the browser; images go only to models that accept
+  them. Each file shows roughly how much of the context it takes, and long
+  files are cut to fit. In browse mode the model can upload an attached file
+  to a form on the page, with your approval.
 - **Browse mode:** give it a task and the model works through it in your tab:
   it reads the page as a labelled outline, finds elements, reads text, takes
   screenshots (for models that accept images), navigates and opens tabs, in a
@@ -77,6 +89,13 @@ The screenshots come from scripted runs against a mock model server
   your own clicks and typing, and save that. Shortcuts can run on a schedule
   (daily, on chosen days, or every few hours) in background tabs; you get a
   notification when one needs approval or is done.
+- **Skills:** save instructions for tasks you do often (how to fill in your
+  expense form, the tone you write in) with optional reference files. Type
+  `/` to pick one, in the same menu as shortcuts, or let the model load one
+  by itself when it fits: it sees only names and descriptions until then.
+  Import and export skills as a folder or zip with a `SKILL.md`, so skills
+  written for other agents work too. Skills are instructions only; Eves never
+  runs scripts that come with them.
 - **Bridge for other apps:** turn it on and AI apps on your computer that
   speak MCP can use Eves's browser tools, under the same permissions. See
   [the bridge](docs/bridge.md).

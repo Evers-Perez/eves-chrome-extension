@@ -151,9 +151,9 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   the user sees and approves each script.
 - **Window size** (`src/tools/resize-window.ts`): `windows.update` on the
   agent tab's window.
-- **Uploads** (`src/tools/upload.ts`): the file is text the model wrote, a
-  download (up to 10 MB, fetched without cookies, and refused from blocked
-  sites), or a screenshot. It is built in the page's isolated world and set on
+- **Uploads** (`src/tools/upload.ts`): the file is one the user attached to
+  the task, text the model wrote, a download (up to 10 MB, fetched without
+  cookies, and refused from blocked sites), or a screenshot. It is built in the page's isolated world and set on
   a file input with `DataTransfer`, or dropped on a drop zone. Uploads always
   count as risky, so each one is confirmed.
 - **Recordings** (`src/browser/recorder.ts`, `src/lib/gif.ts`): while the
@@ -165,6 +165,55 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   captured.
 - **Batch** (`src/tools/batch.ts`): runs up to 20 tool calls in order in one
   step, each through the same permission checks, and stops at the first error.
+
+## Attachments
+
+- **Reading** (`src/files/read.ts`): in the side panel. Text files are decoded
+  as UTF-8 (and refused if they look binary), images are downscaled on a
+  canvas to at most 1568 px on the longer side, and PDF text is pulled out
+  with pdf.js, which is loaded only when a PDF is attached. Its WebAssembly
+  decoders stay off, since the extension's CSP does not allow them and only
+  text is needed.
+- **Budget** (`src/files/attachments.ts`): the files in one message may take
+  half of the context budget. Earlier files keep their text and later ones are
+  cut, with a note to the model saying how much it sees. Each attachment keeps
+  its full text until it is sent, so removing a file lets the others grow back.
+- **To the model** (`toModelMessages`): text and PDFs go in `<file>` tags
+  before the message; images go as image parts only when the model accepts
+  images (from Ollama's `/api/show`, or the Screenshots setting), and as a
+  one-line note otherwise. A message without images stays a plain string.
+- **Saving**: attachments are saved with the conversation without their raw
+  bytes, with only the text that was sent, and only by name above 512 KB.
+  The raw bytes (up to 10 MB) stay in memory and go with a browse task, so
+  `upload_file` can put the file on a page. The agent's screenshot budget
+  never drops images in the conversation it was given, only its own.
+
+## Skills
+
+- **Format** (`src/skills/format.ts`): a `SKILL.md` with a front matter
+  header (`name`, `description`, and `disable-model-invocation` for "only
+  when I type it"), then Markdown instructions, plus text reference files
+  beside it. Other header keys are ignored, so skills written for other
+  agents import as they are. Imports keep only text files; scripts and
+  binaries are listed as left out. `src/skills/zip.ts` reads stored and
+  deflated zips (deflate through `DecompressionStream`) and writes stored
+  ones.
+- **Storage** (`src/storage/skills.ts`): one `chrome.storage.local` item,
+  sorted by name. Skills and shortcuts share names, so `/name` is never
+  ambiguous. Three example skills are added once, as "only when I type it",
+  so they show the format without changing any conversation.
+- **Chosen with `/`**: the composer offers shortcuts and skills in one menu.
+  Choosing a skill puts `/name ` in the box; on send, the skill's
+  instructions are copied into the user turn (`turn.skill`), so a saved
+  conversation keeps what was sent even if the skill changes later.
+- **Picked by the model** (`src/agent/skills.ts`): enabled skills that aren't
+  typed-only are listed by name and description in the system prompt, and
+  `load_skill` returns a skill's instructions or one of its reference files.
+  In browse mode it is one more tool. Plain chat gets it too, but only when
+  there is something to load: `runChat` then allows up to three rounds of
+  `load_skill` before a final round without tools, and reports each skill
+  it loaded with a `chat.used` event, shown above the reply. Models without
+  tool calling get the tool described in the prompt, as in browse mode.
 
 ## Workflows (Phase 5)
 
