@@ -102,7 +102,7 @@ test('run now: a chat shortcut runs unattended and lands in the history', async 
   await expect(panel.getByText('Grey stone in the stream')).toBeVisible();
   await expect(panel.locator('.message.user .page-chip')).toHaveText('/haiku');
   await panel.getByRole('button', { name: 'History' }).click();
-  await expect(panel.getByRole('list', { name: 'Conversations' })).toContainText('scheduled');
+  await expect(panel.getByRole('region', { name: 'History' })).toContainText('scheduled');
 });
 
 test('run now: an unattended browse run asks for approval and can be answered', async ({

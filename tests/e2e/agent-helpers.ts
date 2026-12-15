@@ -40,7 +40,7 @@ export async function setUpAgent(
 /** Text of the conversation entries in the History view. */
 export async function openHistory(panel: Page) {
   await panel.getByRole('button', { name: 'History' }).click();
-  return panel.getByRole('list', { name: 'Conversations' });
+  return panel.getByRole('region', { name: 'History' });
 }
 
 export async function send(panel: Page, text: string): Promise<void> {
