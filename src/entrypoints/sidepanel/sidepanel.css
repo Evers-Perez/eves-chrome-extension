@@ -730,3 +730,83 @@ button.icon[aria-pressed='true']:hover:not(:disabled) {
   gap: 6px;
   margin-top: 6px;
 }
+
+/* Files attached to the next message, and on sent messages. */
+.panel.dropping .composer-box {
+  border-color: var(--accent);
+  border-style: dashed;
+  background: var(--accent-soft);
+}
+
+.composer .attach {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  flex-shrink: 0;
+  margin-left: -6px;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+
+.attachments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.attachment {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  padding: 2px 2px 2px 8px;
+  min-width: 0;
+}
+
+.attachment.warn {
+  border-color: var(--danger);
+}
+
+.attachment-name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.attachment-meta {
+  color: var(--text-muted);
+  white-space: nowrap;
+  margin-left: auto;
+}
+
+.attachment-remove {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  flex-shrink: 0;
+  font-size: 12px;
+}
+
+.sent-attachments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.composer .notice {
+  margin: 0;
+}

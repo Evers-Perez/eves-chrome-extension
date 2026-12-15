@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from 'react';
+import { useId, useRef, useState, type KeyboardEvent } from 'react';
 import { matchShortcuts, type Shortcut } from '../../storage/shortcuts.ts';
 
 export function Composer(props: {
@@ -13,11 +13,17 @@ export function Composer(props: {
   onShortcut?: (shortcut: Shortcut) => boolean | Promise<boolean>;
   /** Extra controls shown above the text box. */
   accessory?: React.ReactNode;
+  /** Called with files from the paperclip button or pasted into the box. */
+  onAttach?: (files: File[]) => void;
+  /** Files are waiting, so the message can be sent without text. */
+  hasAttachments?: boolean;
 }) {
   const [text, setText] = useState('');
   const [active, setActive] = useState(0);
   const listId = useId();
-  const canSend = !props.disabled && !props.streaming && text.trim() !== '';
+  const fileInput = useRef<HTMLInputElement>(null);
+  const canSend =
+    !props.disabled && !props.streaming && (text.trim() !== '' || props.hasAttachments === true);
 
   // "/na" suggests shortcuts whose names match "na".
   const query = /^\/(\S*)$/.exec(text)?.[1];
@@ -95,6 +101,41 @@ export function Composer(props: {
         </ul>
       )}
       <div className="composer-box">
+        {props.onAttach && (
+          <>
+            <button
+              type="button"
+              className="ghost attach"
+              aria-label="Attach files"
+              title="Attach files (or drop or paste them here)"
+              disabled={props.disabled}
+              onClick={() => fileInput.current?.click()}
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path
+                  d="M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l8.6-8.6a3.7 3.7 0 015.2 5.2l-8.6 8.6a1.8 1.8 0 01-2.6-2.6l7.9-7.9"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+            <input
+              ref={fileInput}
+              type="file"
+              multiple
+              hidden
+              aria-label="Files to attach"
+              onChange={(e) => {
+                const files = [...(e.target.files ?? [])];
+                e.target.value = '';
+                props.onAttach?.(files);
+              }}
+            />
+          </>
+        )}
         <textarea
           aria-label="Message"
           placeholder={
@@ -111,6 +152,12 @@ export function Composer(props: {
             setActive(0);
           }}
           onKeyDown={onKeyDown}
+          onPaste={(e) => {
+            const files = [...e.clipboardData.files];
+            if (files.length === 0 || !props.onAttach) return;
+            e.preventDefault();
+            props.onAttach(files);
+          }}
         />
         {props.streaming ? (
           <button type="button" className="send" onClick={props.onStop} aria-label="Stop">
