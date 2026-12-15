@@ -2,7 +2,13 @@ import { mkdtempSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { hostManifest, install, launcherScript, uninstall } from '../../../bridge/install.ts';
+import {
+  hostManifest,
+  install,
+  launcherScript,
+  STORE_EXTENSION_ID,
+  uninstall,
+} from '../../../bridge/install.ts';
 import { manifestDir, registryKey, socketPath } from '../../../bridge/paths.ts';
 
 const ID = 'abcdefghijklmnopabcdefghijklmnop';
@@ -73,6 +79,23 @@ describe('install', () => {
     expect(readFileSync(join(root, 'bridge', 'eves-bridge-host'), 'utf8')).toContain(
       `EVES_BRIDGE_DIR='${join(root, 'bridge')}'`,
     );
+  });
+
+  it('allows the Chrome Web Store build when no id is given', () => {
+    const root = mkdtempSync(join(tmpdir(), 'eves-store-'));
+    const [written] = install({
+      extensionIds: [],
+      dir: join(root, 'bridge'),
+      browsers: ['chrome'],
+      userDataDir: join(root, 'profile'),
+      nodePath: 'node',
+      scriptPath: 'cli.mjs',
+      platform: 'darwin',
+    });
+    const manifest = JSON.parse(readFileSync(written ?? '', 'utf8')) as {
+      allowed_origins: string[];
+    };
+    expect(manifest.allowed_origins).toEqual([`chrome-extension://${STORE_EXTENSION_ID}/`]);
   });
 
   it('refuses something that is not an extension id', () => {

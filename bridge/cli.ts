@@ -21,8 +21,9 @@ const VERSION = pkg.version;
 
 const USAGE = `eves-bridge ${pkg.version}: lets MCP clients drive the browser through Eves.
 
-  install --extension-id <id> [--browser chrome|chromium|brave|edge] [--user-data-dir <dir>]
-            register the bridge with your browsers
+  install [--extension-id <id>] [--browser chrome|chromium|brave|edge] [--user-data-dir <dir>]
+            register the bridge with your browsers (the id defaults to
+            Eves from the Chrome Web Store; give it for an unpacked build)
   config    print the entry for your MCP client
   status    check that Eves is connected
   uninstall remove the registration
