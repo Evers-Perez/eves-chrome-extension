@@ -5,8 +5,6 @@
 
 ### Features
 
-* **panel:** save skills the chat creates so they run with /name ([#31](https://github.com/Evers-Perez/eves-chrome-extension/issues/31)) ([6656c73](https://github.com/Evers-Perez/eves-chrome-extension/commit/6656c7325faed62aba734de8d49b03f30e4a1555))
-* **panel:** save skills the chat creates so they run with /name ([#31](https://github.com/Evers-Perez/eves-chrome-extension/issues/31)) ([13a9e04](https://github.com/Evers-Perez/eves-chrome-extension/commit/13a9e0441e397b2f16229bf6dd57afb599a747ed))
 * **panel:** save skills the chat creates so they run with /name ([#31](https://github.com/Evers-Perez/eves-chrome-extension/issues/31)) ([132cd46](https://github.com/Evers-Perez/eves-chrome-extension/commit/132cd463c762003519974993cd10bd920247771c))
 
 ## [1.3.0](https://github.com/Evers-Perez/eves-chrome-extension/compare/v1.2.0...v1.3.0) (2026-12-15)
