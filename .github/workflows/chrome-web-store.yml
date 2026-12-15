@@ -43,5 +43,6 @@ jobs:
           # the dashboard. Set the variable to DEFAULT_PUBLISH to go live on
           # approval.
           CHROME_PUBLISH_TYPE: ${{ vars.CHROME_PUBLISH_TYPE || 'STAGED_PUBLISH' }}
-          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
-        run: npx wxt submit $DRY_RUN --chrome-zip .output/*-chrome.zip
+          # Read by wxt submit itself: it must be "true" or "false".
+          DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+        run: npx wxt submit --chrome-zip .output/*-chrome.zip
