@@ -24,6 +24,7 @@ import { Composer } from './Composer.tsx';
 import { DemoDraft } from './DemoDraft.tsx';
 import { History } from './History.tsx';
 import { Message } from './Message.tsx';
+import { PanelView } from './PanelView.tsx';
 import { useChat } from './useChat.ts';
 import './sidepanel.css';
 
@@ -71,7 +72,12 @@ export function App() {
   const [attachPage, setAttachPage] = useState(false);
   const [pageTitle, setPageTitle] = useState('');
   const [pageError, setPageError] = useState<string | null>(null);
-  const [showHistory, setShowHistory] = useState(false);
+  // A view shown over the chat, such as History.
+  const [view, setView] = useState<'history' | null>(null);
+  // Where focus goes when the view closes: the button that opened it, or the
+  // message box after picking a conversation.
+  const viewOpener = useRef<HTMLElement | null>(null);
+  const focusAfterClose = useRef<'opener' | 'composer' | null>(null);
   const [shortcuts, setShortcuts] = useState<Shortcut[]>([]);
   const [recording, setRecording] = useState<DemoRecording | null>(null);
   const [demoSteps, setDemoSteps] = useState<DemoStep[] | null>(null);
@@ -94,7 +100,7 @@ export function App() {
     const answer = await browser.runtime.sendMessage<{ type: string }, { steps: DemoStep[] }>({
       type: DEMO_STOP,
     });
-    setShowHistory(false);
+    setView(null);
     setDemoSteps(answer.steps);
   }
 
@@ -118,6 +124,21 @@ export function App() {
     const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
     if (nearBottom) el.scrollTop = el.scrollHeight;
   }, [chat.turns.length, lastLength]);
+
+  useEffect(() => {
+    if (view !== null) return;
+    const target = focusAfterClose.current;
+    focusAfterClose.current = null;
+    if (target === 'opener') viewOpener.current?.focus();
+    if (target === 'composer') {
+      document.querySelector<HTMLTextAreaElement>('.composer textarea')?.focus();
+    }
+  }, [view]);
+
+  function closeView(focus: 'opener' | 'composer' = 'opener') {
+    focusAfterClose.current = focus;
+    setView(null);
+  }
 
   if (!settings || !chat.loaded) return null;
   const configured = isConfigured(settings);
@@ -185,9 +206,9 @@ export function App() {
             className="ghost icon"
             title="New chat"
             aria-label="New chat"
-            disabled={chat.turns.length === 0 && !showHistory}
+            disabled={chat.turns.length === 0 && view === null}
             onClick={() => {
-              setShowHistory(false);
+              setView(null);
               chat.clear();
             }}
           >
@@ -198,9 +219,14 @@ export function App() {
             className="ghost icon"
             title="History"
             aria-label="History"
-            aria-pressed={showHistory}
-            onClick={() => {
-              setShowHistory(!showHistory);
+            aria-pressed={view === 'history'}
+            onClick={(e) => {
+              if (view === 'history') {
+                closeView();
+              } else {
+                viewOpener.current = e.currentTarget;
+                setView('history');
+              }
             }}
           >
             ☰
@@ -217,151 +243,163 @@ export function App() {
         </div>
       </header>
 
-      {showHistory && (
-        <History
-          currentId={chat.conversationId.current}
-          onOpen={(id) => {
-            setShowHistory(false);
-            void chat.open(id);
-          }}
-        />
-      )}
-      <div className="messages" ref={listRef} aria-live="polite" hidden={showHistory}>
-        {demoSteps && (
-          <DemoDraft
-            steps={demoSteps}
-            onRun={(prompt, startUrl) => {
-              setDemoSteps(null);
-              chat.send(prompt, { mode: 'browse', ...(startUrl ? { startUrl } : {}) });
-            }}
-            onClose={() => {
-              setDemoSteps(null);
-            }}
-          />
-        )}
-        {!configured && (
-          <div className="empty">
-            <h1>
-              <img className="logo" src="/logo.png" alt="Eves" width={72} height={72} />
-            </h1>
-            <p className="muted">Connect a server to start chatting with your own model.</p>
-            <button type="button" className="primary" onClick={openSettings}>
-              Open settings
-            </button>
-          </div>
-        )}
-        {configured && chat.turns.length === 0 && (
-          <div className="empty">
-            <h1>
-              <img className="logo" src="/logo.png" alt="Eves" width={72} height={72} />
-            </h1>
-            {browse ? (
-              <p className="muted">
-                Give <strong>{settings.server.model}</strong> a task. It works in this tab and any
-                tabs it opens, in a group named Eves, and asks before acting on sites you have not
-                allowed.
-              </p>
-            ) : (
-              <>
-                <p className="muted">
-                  Chatting with <strong>{settings.server.model}</strong> on your server.
-                </p>
-                <button type="button" onClick={() => void send('Summarize this page.', true)}>
-                  Summarize this page
-                </button>
-              </>
+      <div className="panel-body">
+        <div className="chat" inert={view !== null}>
+          <div className="messages" ref={listRef} aria-live="polite">
+            {demoSteps && (
+              <DemoDraft
+                steps={demoSteps}
+                onRun={(prompt, startUrl) => {
+                  setDemoSteps(null);
+                  chat.send(prompt, { mode: 'browse', ...(startUrl ? { startUrl } : {}) });
+                }}
+                onClose={() => {
+                  setDemoSteps(null);
+                }}
+              />
             )}
+            {!configured && (
+              <div className="empty">
+                <h1>
+                  <img className="logo" src="/logo.png" alt="Eves" width={72} height={72} />
+                </h1>
+                <p className="muted">Connect a server to start chatting with your own model.</p>
+                <button type="button" className="primary" onClick={openSettings}>
+                  Open settings
+                </button>
+              </div>
+            )}
+            {configured && chat.turns.length === 0 && (
+              <div className="empty">
+                <h1>
+                  <img className="logo" src="/logo.png" alt="Eves" width={72} height={72} />
+                </h1>
+                {browse ? (
+                  <p className="muted">
+                    Give <strong>{settings.server.model}</strong> a task. It works in this tab and
+                    any tabs it opens, in a group named Eves, and asks before acting on sites you
+                    have not allowed.
+                  </p>
+                ) : (
+                  <>
+                    <p className="muted">
+                      Chatting with <strong>{settings.server.model}</strong> on your server.
+                    </p>
+                    <button type="button" onClick={() => void send('Summarize this page.', true)}>
+                      Summarize this page
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+            {chat.turns.map((turn, i) => (
+              <Message
+                key={turn.id}
+                turn={turn}
+                {...(turn.role === 'user'
+                  ? {
+                      mode: (() => {
+                        const next = chat.turns[i + 1];
+                        return next && isAgentTurn(next) ? 'browse' : 'chat';
+                      })(),
+                    }
+                  : {})}
+                showThinking={settings.showThinking}
+                onApprove={(approvalId, decision) => {
+                  chat.approve(turn.id, approvalId, decision);
+                }}
+                {...(i === lastIndex ? { onRetry: chat.retry } : {})}
+              />
+            ))}
           </div>
-        )}
-        {chat.turns.map((turn, i) => (
-          <Message
-            key={turn.id}
-            turn={turn}
-            {...(turn.role === 'user'
-              ? {
-                  mode: (() => {
-                    const next = chat.turns[i + 1];
-                    return next && isAgentTurn(next) ? 'browse' : 'chat';
-                  })(),
-                }
-              : {})}
-            showThinking={settings.showThinking}
-            onApprove={(approvalId, decision) => {
-              chat.approve(turn.id, approvalId, decision);
-            }}
-            {...(i === lastIndex ? { onRetry: chat.retry } : {})}
-          />
-        ))}
-      </div>
 
-      <Composer
-        disabled={!configured}
-        placeholder={browse ? 'What should Eves do?' : 'Ask anything'}
-        streaming={chat.streaming}
-        onSend={(text) => send(text)}
-        shortcuts={shortcuts}
-        onShortcut={(shortcut) => {
-          setShowHistory(false);
-          chat.send(shortcut.prompt, {
-            mode: shortcut.mode,
-            shortcut: shortcut.name,
-            ...(shortcut.startUrl ? { startUrl: shortcut.startUrl } : {}),
-          });
-          return true;
-        }}
-        onStop={chat.stop}
-        accessory={
-          <>
-            {pageError && (
-              <p className="notice error small" role="alert">
-                {pageError}
-              </p>
-            )}
-            {recording && (
-              <div className="recording" role="status">
-                <span className="rec-dot" aria-hidden="true" />
-                <span>
-                  {recording.tabId === -1
-                    ? 'The recorded tab was closed.'
-                    : `Recording your steps in “${recording.title}”.`}{' '}
-                  {String(Math.max(recording.steps.length - 1, 0))} so far.
-                </span>
-                <button type="button" onClick={() => void stopRecording()}>
-                  Stop recording
-                </button>
-              </div>
-            )}
-            {configured && browse && !recording && (
-              <div className="accessories">
-                <button
-                  type="button"
-                  className="chip"
-                  title="Do a task yourself while Eves watches, then save it as a shortcut"
-                  onClick={() => void startRecording()}
-                >
-                  <span aria-hidden="true">●</span> Record a workflow
-                </button>
-              </div>
-            )}
-            {configured && !browse && (
-              <div className="accessories">
-                <button
-                  type="button"
-                  className={`chip${attachPage ? ' on' : ''}`}
-                  aria-pressed={attachPage}
-                  title={
-                    attachPage ? pageTitle : 'Send the text of the current page with your message'
-                  }
-                  onClick={() => void toggleAttach()}
-                >
-                  <span aria-hidden="true">▤</span>{' '}
-                  {attachPage ? pageTitle || 'This page' : 'Ask about this page'}
-                </button>
-              </div>
-            )}
-          </>
-        }
-      />
+          <Composer
+            disabled={!configured}
+            placeholder={browse ? 'What should Eves do?' : 'Ask anything'}
+            streaming={chat.streaming}
+            onSend={(text) => send(text)}
+            shortcuts={shortcuts}
+            onShortcut={(shortcut) => {
+              chat.send(shortcut.prompt, {
+                mode: shortcut.mode,
+                shortcut: shortcut.name,
+                ...(shortcut.startUrl ? { startUrl: shortcut.startUrl } : {}),
+              });
+              return true;
+            }}
+            onStop={chat.stop}
+            accessory={
+              <>
+                {pageError && (
+                  <p className="notice error small" role="alert">
+                    {pageError}
+                  </p>
+                )}
+                {recording && (
+                  <div className="recording" role="status">
+                    <span className="rec-dot" aria-hidden="true" />
+                    <span>
+                      {recording.tabId === -1
+                        ? 'The recorded tab was closed.'
+                        : `Recording your steps in “${recording.title}”.`}{' '}
+                      {String(Math.max(recording.steps.length - 1, 0))} so far.
+                    </span>
+                    <button type="button" onClick={() => void stopRecording()}>
+                      Stop recording
+                    </button>
+                  </div>
+                )}
+                {configured && browse && !recording && (
+                  <div className="accessories">
+                    <button
+                      type="button"
+                      className="chip"
+                      title="Do a task yourself while Eves watches, then save it as a shortcut"
+                      onClick={() => void startRecording()}
+                    >
+                      <span aria-hidden="true">●</span> Record a workflow
+                    </button>
+                  </div>
+                )}
+                {configured && !browse && (
+                  <div className="accessories">
+                    <button
+                      type="button"
+                      className={`chip${attachPage ? ' on' : ''}`}
+                      aria-pressed={attachPage}
+                      title={
+                        attachPage
+                          ? pageTitle
+                          : 'Send the text of the current page with your message'
+                      }
+                      onClick={() => void toggleAttach()}
+                    >
+                      <span aria-hidden="true">▤</span>{' '}
+                      {attachPage ? pageTitle || 'This page' : 'Ask about this page'}
+                    </button>
+                  </div>
+                )}
+              </>
+            }
+          />
+        </div>
+        {view === 'history' && (
+          <PanelView
+            title="History"
+            onClose={() => {
+              closeView();
+            }}
+          >
+            <History
+              currentId={chat.conversationId.current}
+              onOpen={(id) => {
+                closeView('composer');
+                void chat.open(id);
+              }}
+            />
+          </PanelView>
+        )}
+      </div>
     </div>
   );
 }
