@@ -42,6 +42,12 @@ Part of the Eves tooling family. MIT licensed.
       <p align="center">Shortcuts can run on a schedule.</p>
     </td>
   </tr>
+  <tr>
+    <td colspan="2">
+      <img src="docs/screenshots/5-skills.png" alt="A PDF invoice attached to a message that uses the table skill, the answer as a table, and the / menu listing skills">
+      <p align="center">Attach files, and use skills from the same <code>/</code> menu as shortcuts.</p>
+    </td>
+  </tr>
 </table>
 
 The screenshots come from scripted runs against a mock model server
@@ -83,6 +89,13 @@ The screenshots come from scripted runs against a mock model server
   your own clicks and typing, and save that. Shortcuts can run on a schedule
   (daily, on chosen days, or every few hours) in background tabs; you get a
   notification when one needs approval or is done.
+- **Skills:** save instructions for tasks you do often (how to fill in your
+  expense form, the tone you write in) with optional reference files. Type
+  `/` to pick one, in the same menu as shortcuts, or let the model load one
+  by itself when it fits: it sees only names and descriptions until then.
+  Import and export skills as a folder or zip with a `SKILL.md`, so skills
+  written for other agents work too. Skills are instructions only; Eves never
+  runs scripts that come with them.
 - **Bridge for other apps:** turn it on and AI apps on your computer that
   speak MCP can use Eves's browser tools, under the same permissions. See
   [the bridge](docs/bridge.md).

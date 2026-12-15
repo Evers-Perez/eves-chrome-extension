@@ -17,6 +17,8 @@ import {
 } from '../../storage/settings.ts';
 import { isAgentTurn } from '../../agent/conversation.ts';
 import { listShortcuts, watchShortcuts, type Shortcut } from '../../storage/shortcuts.ts';
+import { listSkills, watchSkills, type Skill } from '../../storage/skills.ts';
+import { invokedSkill } from '../../agent/skills.ts';
 import type { DemoStep } from '../../workflows/demo.ts';
 import {
   DEMO_START,
@@ -146,6 +148,7 @@ export function App() {
   const viewOpener = useRef<HTMLElement | null>(null);
   const focusAfterClose = useRef<'opener' | 'composer' | null>(null);
   const [shortcuts, setShortcuts] = useState<Shortcut[]>([]);
+  const [skills, setSkills] = useState<Skill[]>([]);
   const [recording, setRecording] = useState<DemoRecording | null>(null);
   const [demoSteps, setDemoSteps] = useState<DemoStep[] | null>(null);
 
@@ -174,6 +177,11 @@ export function App() {
   useEffect(() => {
     void listShortcuts().then(setShortcuts);
     return watchShortcuts(setShortcuts);
+  }, []);
+
+  useEffect(() => {
+    void listSkills().then(setSkills);
+    return watchSkills(setSkills);
   }, []);
 
   useEffect(() => {
@@ -230,7 +238,7 @@ export function App() {
     setAttachPage(true);
   }
 
-  async function send(text: string, withPage = attachPage): Promise<boolean> {
+  async function send(text: string, withPage = attachPage, skill?: Skill): Promise<boolean> {
     setPageError(null);
     let page: PageContext | undefined;
     if (withPage) {
@@ -246,6 +254,7 @@ export function App() {
     chat.send(text, {
       ...(page ? { page } : {}),
       ...(files.length ? { attachments: files } : {}),
+      ...(skill ? { skill: invokedSkill(skill) } : {}),
       mode: settings?.mode ?? 'chat',
     });
     setAttachPage(false);
@@ -419,7 +428,10 @@ export function App() {
             streaming={chat.streaming}
             onSend={(text) => send(text)}
             onAttach={(list) => void attachments.add(list)}
+            skills={skills.filter((s) => s.enabled)}
+            onSkill={(skill, request) => send(request, attachPage, skill)}
             hasAttachments={files.length > 0}
+            attaching={attachments.reading > 0}
             shortcuts={shortcuts}
             onShortcut={(shortcut) => {
               chat.send(shortcut.prompt, {

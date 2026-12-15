@@ -59,6 +59,7 @@ const TOOL_LABELS: Record<string, string> = {
   javascript: 'Run script',
   resize_window: 'Resize the window',
   upload_file: 'Upload',
+  load_skill: 'Use skill',
   gif_recording: 'Recording',
   batch: 'Several actions',
   read_console_messages: 'Read the console',
@@ -304,11 +305,19 @@ export function Message(props: {
           </div>
         )}
         {turn.shortcut && <div className="page-chip">/{turn.shortcut}</div>}
+        {turn.skill && (
+          <div
+            className="page-chip skill-chip"
+            title="The skill's instructions went with this message"
+          >
+            Using skill: {turn.skill.name}
+          </div>
+        )}
         {turn.attachments && turn.attachments.length > 0 && (
           <SentAttachments files={turn.attachments} />
         )}
         {turn.text && <div className="bubble">{turn.text}</div>}
-        {!turn.shortcut && !turn.attachments?.length && props.mode && (
+        {!turn.shortcut && !turn.skill && !turn.attachments?.length && props.mode && (
           <SaveAsShortcut prompt={turn.text} mode={props.mode} />
         )}
       </div>
@@ -318,6 +327,15 @@ export function Message(props: {
   const waiting = turn.status === 'streaming' && !turn.content && !turn.reasoning;
   return (
     <div className="message assistant" aria-busy={turn.status === 'streaming'}>
+      {turn.used && turn.used.length > 0 && (
+        <ul className="used" aria-label="Used for this reply">
+          {turn.used.map((u) => (
+            <li key={`${u.kind}:${u.name}`} className="page-chip">
+              Used skill: {u.name}
+            </li>
+          ))}
+        </ul>
+      )}
       {props.showThinking && turn.reasoning && <Thinking turn={turn} />}
       {turn.steps && turn.steps.length > 0 && (
         <ol className="steps" aria-label="Steps">

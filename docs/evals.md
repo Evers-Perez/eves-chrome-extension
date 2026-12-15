@@ -18,6 +18,8 @@ turns it into the model compatibility table.
 | find a contact       | Finds the right page on its own and reads a phone number                                              |
 | fill and send a form | Fills a contact form (text, select, checkbox) and sends it; the page must show exactly what was asked |
 | debug a broken page  | Finds the failing request behind a broken button and its status (console and network tools)           |
+| pick the right skill | Of three saved skills, loads only the one that fits ("house style") and follows it                    |
+| leave skills alone   | With the same skills saved, answers a question none of them fits without loading any                  |
 
 From Phase 3, the fixture site is set to "allow", so only risky actions ask.
 The harness approves every prompt and counts them.

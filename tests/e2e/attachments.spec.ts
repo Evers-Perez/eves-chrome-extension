@@ -122,6 +122,8 @@ test('cuts a file that does not fit the context budget and warns', async ({
   await attach(panel, [
     { name: 'long.txt', mimeType: 'text/plain', buffer: Buffer.from('word '.repeat(1000)) },
   ]);
+  // Sending waits until the file has been read.
+  await expect(chip).toHaveCount(1);
   llm.enqueue({ content: 'Many words.' });
   await send(panel, 'What is this?');
   await expect(panel.getByText('Many words.')).toBeVisible();
@@ -143,6 +145,7 @@ test('a browse task uploads an attached file to the page', async ({
   await attach(panel, [
     { name: 'resume.txt', mimeType: 'text/plain', buffer: Buffer.from('Ada Lovelace, analyst') },
   ]);
+  await expect(panel.getByRole('button', { name: 'Remove resume.txt' })).toBeVisible();
   llm.enqueue(
     { toolCalls: [{ name: 'read_page', arguments: {} }] },
     { toolCalls: [{ name: 'upload_file', arguments: { ref: 'e1', attachment: 'resume.txt' } }] },

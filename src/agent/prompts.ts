@@ -28,6 +28,8 @@ export interface AgentPromptOptions {
   requirePlan?: boolean;
   /** Files the user attached, which upload_file can put on a page. */
   attachedFiles?: string[];
+  /** Skills the model may load, as a prompt section. */
+  skills?: string;
 }
 
 export function agentSystemPrompt(options: AgentPromptOptions, now: Date = new Date()): string {
@@ -58,6 +60,7 @@ export function agentSystemPrompt(options: AgentPromptOptions, now: Date = new D
       '- Before your first action that changes a page (clicking, typing), call propose_plan with your steps and the sites you will act on, and wait for approval. Reading and navigating need no plan.',
     );
   }
+  if (options.skills) lines.push('', options.skills);
   if (options.attachedFiles?.length) {
     lines.push(
       '',

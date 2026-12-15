@@ -144,3 +144,19 @@ describe('saving attachments', () => {
     ]);
   });
 });
+
+describe('skills in messages', () => {
+  it('puts a chosen skill before the request, with its reference files', () => {
+    const [message] = toModelMessages([
+      {
+        id: 'u',
+        role: 'user',
+        text: 'Draft it',
+        skill: { name: 'tone', instructions: 'Be brief.', files: ['reference/example.md'] },
+      },
+    ]);
+    expect(message?.content).toBe(
+      'The user chose the skill "tone" for this message. Follow its instructions.\n<skill name="tone">\nBe brief.\n</skill>\nReference files for this skill: reference/example.md. To read one, call load_skill with name "tone" and file set to its path.\n\nDraft it',
+    );
+  });
+});
