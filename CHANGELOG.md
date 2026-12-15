@@ -1,5 +1,26 @@
 # Changelog
 
+## [1.3.0](https://github.com/Evers-Perez/eves-chrome-extension/compare/v1.2.0...v1.3.0) (2026-12-15)
+
+
+### Features
+
+* **options:** choose light or dark mode in the settings ([#24](https://github.com/Evers-Perez/eves-chrome-extension/issues/24)) ([53f397e](https://github.com/Evers-Perez/eves-chrome-extension/commit/53f397e61206c04f9f95b00d6b073f3ad834edef))
+* **panel:** attach files to messages and add skills ([#26](https://github.com/Evers-Perez/eves-chrome-extension/issues/26)) ([53f397e](https://github.com/Evers-Perez/eves-chrome-extension/commit/53f397e61206c04f9f95b00d6b073f3ad834edef))
+* **panel:** save files in the browser and use them from chat ([#19](https://github.com/Evers-Perez/eves-chrome-extension/issues/19)) ([53f397e](https://github.com/Evers-Perez/eves-chrome-extension/commit/53f397e61206c04f9f95b00d6b073f3ad834edef))
+* **panel:** show history as its own view over the chat ([#17](https://github.com/Evers-Perez/eves-chrome-extension/issues/17)) ([53f397e](https://github.com/Evers-Perez/eves-chrome-extension/commit/53f397e61206c04f9f95b00d6b073f3ad834edef))
+* **panel:** switch between Ask and Auto approvals in browse mode ([#25](https://github.com/Evers-Perez/eves-chrome-extension/issues/25)) ([53f397e](https://github.com/Evers-Perez/eves-chrome-extension/commit/53f397e61206c04f9f95b00d6b073f3ad834edef))
+
+
+### Bug fixes
+
+* **options:** keep site names on one line in the permissions list ([#16](https://github.com/Evers-Perez/eves-chrome-extension/issues/16)) ([53f397e](https://github.com/Evers-Perez/eves-chrome-extension/commit/53f397e61206c04f9f95b00d6b073f3ad834edef))
+
+
+### Documentation
+
+* lead the readme with the store install and common questions ([#14](https://github.com/Evers-Perez/eves-chrome-extension/issues/14)) ([53f397e](https://github.com/Evers-Perez/eves-chrome-extension/commit/53f397e61206c04f9f95b00d6b073f3ad834edef))
+
 ## [1.2.0](https://github.com/Evers-Perez/eves-chrome-extension/compare/v1.1.0...v1.2.0) (2026-12-15)
 
 
