@@ -2,10 +2,12 @@
 // the system prompt, and a load_skill tool that returns the full instructions
 // (or a reference file) when one fits. Only names and descriptions are sent
 // up front, so the context stays small however many skills there are.
-import type { Skill } from '../storage/skills.ts';
+// save_skill lets the model save a new skill the user asked for in chat.
+import { saveSkill, SkillError, type Skill } from '../storage/skills.ts';
 import { defineTool, stringArg, ToolError, type Tool } from '../tools/types.ts';
 
 export const LOAD_SKILL = 'load_skill';
+export const SAVE_SKILL = 'save_skill';
 
 /** A skill the user chose with /name, as sent with their message. */
 export interface InvokedSkill {
@@ -101,6 +103,70 @@ export function loadSkillTool(skills: Skill[]): Tool<never> {
     run: (args) => {
       const result = loadSkill(skills, args);
       return Promise.resolve({ text: result.text, summary: result.summary });
+    },
+  });
+}
+
+/**
+ * Whether the user wrote about skills, so save_skill is worth offering. Give
+ * it only what the user typed, not pages, files or a skill they chose.
+ */
+export function mentionsSkills(texts: string[]): boolean {
+  return texts.some((t) => /\bskills?\b/i.test(t));
+}
+
+/**
+ * Runs save_skill: adds a new skill, never replacing one. It is saved as
+ * "only when I type it", so a page the model read can't make it run by itself.
+ */
+export async function saveSkillFromChat(
+  args: Record<string, unknown>,
+): Promise<{ text: string; skill: string }> {
+  try {
+    const skill = await saveSkill({
+      name: stringArg(args, 'name'),
+      description: stringArg(args, 'description'),
+      instructions: stringArg(args, 'instructions'),
+      manualOnly: true,
+    });
+    return {
+      text: `Saved the skill /${skill.name}. The user runs it by typing /${skill.name} followed by their request. It runs only when they type it; they can edit it or let you use it by yourself in Settings, under Skills.`,
+      skill: skill.name,
+    };
+  } catch (err) {
+    if (err instanceof SkillError) throw new ToolError(err.message);
+    throw err;
+  }
+}
+
+/** save_skill as a tool. */
+export function saveSkillTool(): Tool<never> {
+  return defineTool<Record<string, unknown>>({
+    name: SAVE_SKILL,
+    description:
+      'Save a new skill the user asked you to create, so they can run it by typing /name. Only call it when the user asks for a skill to be created or saved.',
+    parameters: {
+      type: 'object',
+      properties: {
+        name: {
+          type: 'string',
+          description: 'Short name in lower case with dashes, like "expense-form".',
+        },
+        description: {
+          type: 'string',
+          description: 'One line saying what the skill does and when to use it.',
+        },
+        instructions: {
+          type: 'string',
+          description: 'The full instructions to follow when the skill runs, in Markdown.',
+        },
+      },
+      required: ['name', 'description', 'instructions'],
+    },
+    readOnly: false,
+    run: async (args) => {
+      const result = await saveSkillFromChat(args);
+      return { text: result.text, summary: `/${result.skill}` };
     },
   });
 }
