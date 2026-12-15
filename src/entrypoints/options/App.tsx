@@ -13,6 +13,7 @@ import {
   type ToolMode,
   type VisionMode,
 } from '../../storage/settings.ts';
+import { Appearance } from './Appearance.tsx';
 import { Bridge } from './Bridge.tsx';
 import { Shortcuts } from './Shortcuts.tsx';
 import { SitePermissions } from './SitePermissions.tsx';
@@ -450,6 +451,15 @@ export function App() {
           )}
         </footer>
       </form>
+
+      <section className="standalone" aria-labelledby="appearance-heading">
+        <h2 id="appearance-heading">Appearance</h2>
+        <p className="muted">
+          For the side panel and this page. System follows your computer&apos;s light or dark mode.
+          Saved as soon as you pick one.
+        </p>
+        <Appearance />
+      </section>
 
       <section className="standalone" aria-labelledby="shortcuts-heading">
         <h2 id="shortcuts-heading">Shortcuts</h2>

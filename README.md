@@ -79,6 +79,8 @@ The screenshots come from scripted runs against a mock model server
   [the bridge](docs/bridge.md).
 - Works with models that lack tool calling, by describing the tools in the
   prompt.
+- Light and dark themes: follows your system by default, or pick one in the
+  settings.
 
 See the [roadmap](docs/ROADMAP.md) for how it was built, phase by phase.
 
