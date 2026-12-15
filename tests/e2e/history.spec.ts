@@ -106,7 +106,7 @@ test('history opens as its own view over the chat and closes back to it', async 
   });
   await panel.reload();
 
-  const toggle = panel.getByRole('button', { name: 'History' });
+  const toggle = panel.getByRole('button', { name: 'History', exact: true });
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
   const view = await openHistory(panel);
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');

@@ -39,7 +39,7 @@ export async function setUpAgent(
 
 /** Text of the conversation entries in the History view. */
 export async function openHistory(panel: Page) {
-  await panel.getByRole('button', { name: 'History' }).click();
+  await panel.getByRole('button', { name: 'History', exact: true }).click();
   return panel.getByRole('region', { name: 'History' });
 }
 
