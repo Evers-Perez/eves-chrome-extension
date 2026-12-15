@@ -104,6 +104,52 @@ test('asks before acting on an ask site, and confirms risky clicks', async ({
   expect(toolResults(llm).at(-1)).toContain('declined');
 });
 
+test('in Auto, acts on an ask site without asking, but still confirms risky clicks', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  const { site, panel } = await setUp(context, extensionId, llm, {});
+  const approvals = panel.getByRole('radiogroup', { name: 'Approvals' });
+  await expect(approvals.getByRole('radio', { name: 'Ask' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await approvals.getByRole('radio', { name: 'Auto' }).click();
+  await expect(approvals.getByRole('radio', { name: 'Auto' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  // The switch is the "Other sites" permission in the settings.
+  const stored = await panel.evaluate(async () => chrome.storage.local.get('settings'));
+  expect(stored).toMatchObject({ settings: { permissions: { defaultPolicy: 'allow' } } });
+
+  llm.enqueue(
+    { toolCalls: [{ name: 'read_page', arguments: {} }] },
+    { toolCalls: [{ name: 'click', arguments: { ref: 'e5' } }] },
+    { toolCalls: [{ name: 'click', arguments: { ref: 'e6' } }] },
+    { content: 'Saved it and left it in place.' },
+  );
+  await send(panel, 'Save, then delete the order.');
+
+  // The Save click needs no approval; the delete still does.
+  const dialog = panel.getByRole('alertdialog', { name: 'Approve this action?' });
+  await expect(dialog.getByText('This deletes or cancels something.')).toBeVisible();
+  await expect(site.locator('#out')).toHaveText(/^saved/);
+  await expect(
+    site.locator('#__eves-indicator').getByText('Eves is working in this tab without asking'),
+  ).toBeVisible();
+  await dialog.getByRole('button', { name: 'Deny' }).click();
+
+  await expect(panel.getByText('Saved it and left it in place.')).toBeVisible();
+  expect(toolResults(llm).at(-2)).toContain('Clicked [e5] button "Save"');
+  expect(toolResults(llm).at(-1)).toContain('declined');
+
+  await approvals.getByRole('radio', { name: 'Ask' }).click();
+  const after = await panel.evaluate(async () => chrome.storage.local.get('settings'));
+  expect(after).toMatchObject({ settings: { permissions: { defaultPolicy: 'ask' } } });
+});
+
 test('shows an indicator on the page whose Stop button ends the run', async ({
   context,
   extensionId,

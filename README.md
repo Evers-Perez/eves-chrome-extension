@@ -63,6 +63,9 @@ The screenshots come from scripted runs against a mock model server
   deletions, sending and entering passwords are confirmed even on allowed
   sites. Banking, payment and account security sites are blocked unless you
   allow them. Optionally, the model proposes a plan for you to approve first.
+  An **Ask / Auto** switch in the panel lets a task run without asking on
+  sites you haven't set; blocked sites and risky-action confirmations still
+  apply.
 - A frame and a Stop button on the page show when the agent is working there.
 - Debugging and more: reads console messages and network requests, resizes
   the window, uploads files (written by the model, downloaded, or a
