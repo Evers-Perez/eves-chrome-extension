@@ -17,6 +17,7 @@ import { Appearance } from './Appearance.tsx';
 import { Bridge } from './Bridge.tsx';
 import { Shortcuts } from './Shortcuts.tsx';
 import { Skills } from './Skills.tsx';
+import { SavedFiles } from '../../ui/SavedFiles.tsx';
 import { SitePermissions } from './SitePermissions.tsx';
 import './options.css';
 
@@ -480,6 +481,16 @@ export function App() {
           fits. Skills are instructions only: Eves never runs scripts from them.
         </p>
         <Skills />
+      </section>
+
+      <section className="standalone" aria-labelledby="files-heading">
+        <h2 id="files-heading">Saved files</h2>
+        <p className="muted">
+          Files kept in this browser to use again. Type <code>@</code> in a message to send one. Pin
+          a file, and the model sees its name and description in every conversation and reads it
+          when it is relevant. Files go only to your model server, and only when used.
+        </p>
+        <SavedFiles />
       </section>
 
       <section className="standalone" aria-labelledby="bridge-heading">

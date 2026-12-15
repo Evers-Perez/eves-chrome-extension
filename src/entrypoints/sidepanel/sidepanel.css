@@ -1,4 +1,5 @@
 @import '../../ui/base.css';
+@import '../../ui/files.css';
 
 html,
 body,
@@ -843,4 +844,20 @@ button.icon[aria-pressed='true']:hover:not(:disabled) {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+}
+
+.attachment-keep {
+  font-size: 12px;
+  padding: 0 6px;
+  height: 24px;
+}
+
+.attachment-saved {
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 0 4px;
+}
+
+.files-view {
+  padding: 12px;
 }

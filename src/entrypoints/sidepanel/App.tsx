@@ -18,6 +18,8 @@ import {
 import { isAgentTurn } from '../../agent/conversation.ts';
 import { listShortcuts, watchShortcuts, type Shortcut } from '../../storage/shortcuts.ts';
 import { listSkills, watchSkills, type Skill } from '../../storage/skills.ts';
+import { listFiles, watchFiles, type SavedFile } from '../../storage/files.ts';
+import { SavedFiles } from '../../ui/SavedFiles.tsx';
 import { invokedSkill } from '../../agent/skills.ts';
 import type { DemoStep } from '../../workflows/demo.ts';
 import {
@@ -142,13 +144,14 @@ export function App() {
   const [pageTitle, setPageTitle] = useState('');
   const [pageError, setPageError] = useState<string | null>(null);
   // A view shown over the chat, such as History.
-  const [view, setView] = useState<'history' | null>(null);
+  const [view, setView] = useState<'history' | 'files' | null>(null);
   // Where focus goes when the view closes: the button that opened it, or the
   // message box after picking a conversation.
   const viewOpener = useRef<HTMLElement | null>(null);
   const focusAfterClose = useRef<'opener' | 'composer' | null>(null);
   const [shortcuts, setShortcuts] = useState<Shortcut[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
+  const [savedFiles, setSavedFiles] = useState<SavedFile[]>([]);
   const [recording, setRecording] = useState<DemoRecording | null>(null);
   const [demoSteps, setDemoSteps] = useState<DemoStep[] | null>(null);
 
@@ -185,6 +188,11 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    void listFiles().then(setSavedFiles);
+    return watchFiles(setSavedFiles);
+  }, []);
+
+  useEffect(() => {
     void loadSettings().then(setSettings);
     return watchSettings(setSettings);
   }, []);
@@ -213,6 +221,16 @@ export function App() {
   function closeView(focus: 'opener' | 'composer' = 'opener') {
     focusAfterClose.current = focus;
     setView(null);
+  }
+
+  /** Opens a view from its header button, or closes it when it is open. */
+  function toggleView(name: 'history' | 'files', button: HTMLElement) {
+    if (view === name) {
+      closeView();
+      return;
+    }
+    viewOpener.current = button;
+    setView(name);
   }
 
   if (!settings || !chat.loaded) return null;
@@ -324,16 +342,31 @@ export function App() {
           <button
             type="button"
             className="ghost icon"
+            title="Saved files"
+            aria-label="Files"
+            aria-pressed={view === 'files'}
+            onClick={(e) => {
+              toggleView('files', e.currentTarget);
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
+              <path
+                d="M3.5 6.5a2 2 0 012-2h4l2 2.5h7a2 2 0 012 2v8.5a2 2 0 01-2 2h-13a2 2 0 01-2-2z"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="ghost icon"
             title="History"
             aria-label="History"
             aria-pressed={view === 'history'}
             onClick={(e) => {
-              if (view === 'history') {
-                closeView();
-              } else {
-                viewOpener.current = e.currentTarget;
-                setView('history');
-              }
+              toggleView('history', e.currentTarget);
             }}
           >
             ☰
@@ -430,6 +463,8 @@ export function App() {
             onAttach={(list) => void attachments.add(list)}
             skills={skills.filter((s) => s.enabled)}
             onSkill={(skill, request) => send(request, attachPage, skill)}
+            savedFiles={savedFiles}
+            onReference={(file) => void attachments.reference(file)}
             hasAttachments={files.length > 0}
             attaching={attachments.reading > 0}
             shortcuts={shortcuts}
@@ -464,6 +499,7 @@ export function App() {
                   vision={vision}
                   contextBudget={contextBudget}
                   onRemove={attachments.remove}
+                  onKeep={(file) => void attachments.keep(file)}
                 />
                 {blindImages.length > 0 && (
                   <p className="notice small" role="status">
@@ -546,6 +582,18 @@ export function App() {
                 void chat.open(id);
               }}
             />
+          </PanelView>
+        )}
+        {view === 'files' && (
+          <PanelView
+            title="Files"
+            onClose={() => {
+              closeView();
+            }}
+          >
+            <div className="files-view">
+              <SavedFiles />
+            </div>
           </PanelView>
         )}
       </div>

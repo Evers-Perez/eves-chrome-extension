@@ -1,6 +1,6 @@
 // Plain chat: a streamed completion per user turn. When the user has skills
-// the model may pick, it also gets one tool, load_skill, and a few rounds to
-// use it before answering.
+// the model may pick or pinned files, it also gets load_skill or
+// read_saved_file, and a few rounds to use them before answering.
 import { getOllamaCapabilities } from '../providers/ollama.ts';
 import { complete as defaultComplete } from '../providers/openai.ts';
 import {
@@ -15,11 +15,19 @@ import {
 } from '../providers/types.ts';
 import { isConfigured, type Settings } from '../storage/settings.ts';
 import { pickableSkills, type Skill } from '../storage/skills.ts';
-import { toDefinition, ToolError } from '../tools/types.ts';
+import { fileBudgetChars } from '../files/attachments.ts';
+import type { SavedFile } from '../storage/files.ts';
+import { toDefinition, ToolError, type Tool } from '../tools/types.ts';
 import { isToolsUnsupported } from './loop.ts';
 import { resolveModes } from './modes.ts';
 import type { BackgroundEvent } from './protocol.ts';
 import { chatSystemPrompt } from './prompts.ts';
+import {
+  pinnedFilesPrompt,
+  READ_SAVED_FILE,
+  readSavedFile,
+  readSavedFileTool,
+} from './saved-files.ts';
 import { LOAD_SKILL, loadSkill, loadSkillTool, skillsPrompt } from './skills.ts';
 import { formatTextToolResult, parseTextToolCalls, textToolsPrompt } from './text-tools.ts';
 
@@ -36,6 +44,8 @@ export interface ChatRun {
   skills?: Skill[];
   /** Skills the user chose in this conversation; load_skill can read their files. */
   invoked?: string[];
+  /** Saved files the user pinned; read_saved_file can read them. */
+  pinnedFiles?: SavedFile[];
   getCapabilities?: (server: ServerConfig, model: string) => Promise<ModelCapabilities | null>;
   complete?: (
     config: ServerConfig,
@@ -54,6 +64,16 @@ function parseArgs(call: ToolCall): Record<string, unknown> {
   }
 }
 
+/** A tool offered in chat: what the model sees, and what running it gives. */
+interface ChatTool {
+  tool: Tool<never>;
+  run: (args: Record<string, unknown>) => Promise<{
+    text: string;
+    image?: string;
+    used?: { kind: 'skill' | 'file'; name: string };
+  }>;
+}
+
 export async function runChat(run: ChatRun): Promise<void> {
   const { id, messages, settings, signal, emit } = run;
   if (!isConfigured(settings)) {
@@ -68,29 +88,56 @@ export async function runChat(run: ChatRun): Promise<void> {
   const complete = run.complete ?? defaultComplete;
   const skills = run.skills ?? [];
   const pickable = pickableSkills(skills);
+  const pinned = run.pinnedFiles ?? [];
   const invokedWithFiles = skills.some((s) => run.invoked?.includes(s.name) && s.files.length > 0);
   // Tools only when there is something to load: plain chat stays plain.
-  const offerTools = pickable.length > 0 || invokedWithFiles;
+  const offerSkills = pickable.length > 0 || invokedWithFiles;
   let toolMode: 'native' | 'text' = 'native';
-  if (offerTools) {
+  let vision = false;
+  if (offerSkills || pinned.length > 0) {
     const caps = await (run.getCapabilities ?? getOllamaCapabilities)(
       settings.server,
       settings.server.model,
     ).catch(() => null);
-    toolMode = resolveModes(settings.agent, caps).toolMode;
+    ({ toolMode, vision } = resolveModes(settings.agent, caps));
   }
-  const tool = loadSkillTool(skills);
+  const fileOptions = { vision, budgetChars: fileBudgetChars(settings.agent.contextBudget) };
+  const chatTools = new Map<string, ChatTool>();
+  if (offerSkills) {
+    chatTools.set(LOAD_SKILL, {
+      tool: loadSkillTool(skills),
+      run: (args) => {
+        const result = loadSkill(skills, args);
+        return Promise.resolve({ text: result.text, used: { kind: 'skill', name: result.skill } });
+      },
+    });
+  }
+  if (pinned.length > 0) {
+    chatTools.set(READ_SAVED_FILE, {
+      tool: readSavedFileTool(pinned, fileOptions),
+      run: async (args) => {
+        const result = await readSavedFile(pinned, args, fileOptions);
+        return {
+          text: result.text,
+          ...(result.image ? { image: result.image } : {}),
+          used: { kind: 'file', name: result.name },
+        };
+      },
+    });
+  }
+  const tools = [...chatTools.values()].map((t) => t.tool);
   const effort = settings.chatReasoningEffort;
   const transcript = [...messages];
 
   try {
     for (let round = 1; round <= MAX_ROUNDS; round++) {
       // The last round gets no tools, so the model has to answer.
-      const tools = offerTools && round < MAX_ROUNDS;
+      const offer = tools.length > 0 && round < MAX_ROUNDS;
       const system = [
         chatSystemPrompt(),
         ...(pickable.length ? ['', skillsPrompt(pickable)] : []),
-        ...(tools && toolMode === 'text' ? ['', textToolsPrompt([tool])] : []),
+        ...(pinned.length ? ['', pinnedFilesPrompt(pinned)] : []),
+        ...(offer && toolMode === 'text' ? ['', textToolsPrompt(tools)] : []),
       ].join('\n');
       const streamed = { content: false };
       let completion: Completion;
@@ -101,7 +148,7 @@ export async function runChat(run: ChatRun): Promise<void> {
             model: settings.server.model,
             messages: [{ role: 'system', content: system }, ...transcript],
             maxTokens: settings.maxTokens,
-            ...(tools && toolMode === 'native' ? { tools: [toDefinition(tool)] } : {}),
+            ...(offer && toolMode === 'native' ? { tools: tools.map(toDefinition) } : {}),
             ...(effort !== 'default' ? { reasoningEffort: effort } : {}),
           },
           signal,
@@ -114,7 +161,7 @@ export async function runChat(run: ChatRun): Promise<void> {
           },
         );
       } catch (err) {
-        if (tools && toolMode === 'native' && isToolsUnsupported(err)) {
+        if (offer && toolMode === 'native' && isToolsUnsupported(err)) {
           toolMode = 'text';
           round--;
           continue;
@@ -122,8 +169,8 @@ export async function runChat(run: ChatRun): Promise<void> {
         throw err;
       }
 
-      let calls = tools ? completion.toolCalls : [];
-      if (tools && calls.length === 0) calls = parseTextToolCalls(completion.content).calls;
+      let calls = offer ? completion.toolCalls : [];
+      if (offer && calls.length === 0) calls = parseTextToolCalls(completion.content).calls;
       if (calls.length === 0) {
         emit({
           type: 'chat.done',
@@ -134,7 +181,7 @@ export async function runChat(run: ChatRun): Promise<void> {
         return;
       }
 
-      // What the model wrote before loading a skill was not the answer.
+      // What the model wrote before using a tool was not the answer.
       if (streamed.content) emit({ type: 'agent.reset_content', id });
       transcript.push(
         toolMode === 'native'
@@ -142,26 +189,41 @@ export async function runChat(run: ChatRun): Promise<void> {
           : { role: 'assistant', content: completion.content },
       );
       for (const call of toolMode === 'native' ? calls : calls.slice(0, 1)) {
+        const name = call.function.name;
         let text: string;
+        let image: string | undefined;
         try {
-          if (call.function.name !== LOAD_SKILL) {
-            throw new ToolError(`The only tool here is ${LOAD_SKILL}.`);
+          const handler = chatTools.get(name);
+          if (!handler) {
+            throw new ToolError(
+              `There is no tool named "${name}". Available: ${[...chatTools.keys()].join(', ')}.`,
+            );
           }
-          const result = loadSkill(skills, parseArgs(call));
-          emit({ type: 'chat.used', id, kind: 'skill', name: result.skill });
-          text = toolMode === 'native' ? result.text : formatTextToolResult(LOAD_SKILL, result);
+          const result = await handler.run(parseArgs(call));
+          if (result.used) emit({ type: 'chat.used', id, ...result.used });
+          image = result.image;
+          text = toolMode === 'native' ? result.text : formatTextToolResult(name, result);
         } catch (err) {
           const message = err instanceof Error ? err.message : String(err);
           text =
             toolMode === 'native'
               ? `Error: ${message}`
-              : formatTextToolResult(call.function.name, { error: message });
+              : formatTextToolResult(name, { error: message });
         }
         transcript.push(
           toolMode === 'native'
             ? { role: 'tool', content: text, tool_call_id: call.id }
             : { role: 'user', content: text },
         );
+        if (image) {
+          transcript.push({
+            role: 'user',
+            content: [
+              { type: 'text', text: `Image from ${name}:` },
+              { type: 'image_url', image_url: { url: image } },
+            ],
+          });
+        }
       }
     }
   } catch (err) {

@@ -8,6 +8,7 @@ import { runChat } from '../agent/chat.ts';
 import { CHAT_PORT, type BackgroundEvent, type PanelRequest } from '../agent/protocol.ts';
 import { loadSettings } from '../storage/settings.ts';
 import { listSkills } from '../storage/skills.ts';
+import { listFiles, pinnedFiles } from '../storage/files.ts';
 import { agentRunSnapshot, resolveApproval, startAgentRun, stopAgentRun } from './agent-runner.ts';
 import { ensureServerOriginRule } from './server-origin.ts';
 
@@ -58,6 +59,7 @@ function handlePort(port: Browser.runtime.Port): void {
               signal: controller.signal,
               emit,
               skills: (await listSkills()).filter((s) => s.enabled),
+              pinnedFiles: pinnedFiles(await listFiles()),
               ...(message.skills ? { invoked: message.skills } : {}),
             }),
           )

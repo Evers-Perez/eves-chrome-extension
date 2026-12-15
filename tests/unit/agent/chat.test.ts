@@ -2,6 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { runChat } from '../../../src/agent/chat.ts';
 import type { BackgroundEvent } from '../../../src/agent/protocol.ts';
 import type { Skill } from '../../../src/storage/skills.ts';
+import { saveFile } from '../../../src/storage/files.ts';
+import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { DEFAULT_SETTINGS, mergeSettings, type Settings } from '../../../src/storage/settings.ts';
 import { startMockLlmServer, type MockLlmServer } from '../../mock-llm/server.ts';
 
@@ -10,6 +12,7 @@ describe('runChat', () => {
   let settings: Settings;
 
   beforeEach(async () => {
+    fakeBrowser.reset();
     server = await startMockLlmServer();
     settings = mergeSettings({
       server: { baseUrl: server.url, model: 'mock-text' },
@@ -160,6 +163,43 @@ describe('runChat', () => {
       await runWith([manual], { invoked: ['rates'] });
       expect(body(0).tools?.map((t) => t.function.name)).toEqual(['load_skill']);
       expect(body(0).messages[0]?.content).not.toContain('rates');
+    });
+
+    it('lets the model read a pinned file and marks it as used', async () => {
+      const saved = await saveFile({
+        id: 'f',
+        name: 'lease.txt',
+        mimeType: 'text/plain',
+        size: 18,
+        kind: 'text',
+        text: 'Rent is due on 1st',
+        data: btoa('Rent is due on 1st'),
+      });
+      server.enqueue(
+        { toolCalls: [{ name: 'read_saved_file', arguments: { name: 'lease.txt' } }] },
+        { content: 'On the 1st.' },
+      );
+      const events: BackgroundEvent[] = [];
+      await runChat({
+        id: 'r1',
+        messages: [{ role: 'user', content: 'When is rent due?' }],
+        settings,
+        signal: new AbortController().signal,
+        emit: (e) => events.push(e),
+        pinnedFiles: [{ ...saved, pinned: true, description: 'My lease' }],
+        getCapabilities: () => Promise.resolve({ vision: false, tools: true, thinking: false }),
+      });
+      expect(body(0).messages[0]?.content).toContain('- lease.txt (18 B): My lease');
+      expect(body(0).tools?.map((t) => t.function.name)).toEqual(['read_saved_file']);
+      expect(events).toContainEqual({
+        type: 'chat.used',
+        id: 'r1',
+        kind: 'file',
+        name: 'lease.txt',
+      });
+      expect(body(1).messages.find((m) => m.role === 'tool')?.content).toContain(
+        'Rent is due on 1st',
+      );
     });
 
     it('stays plain chat when no skill can be picked', async () => {

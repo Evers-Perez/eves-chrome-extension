@@ -1,10 +1,13 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react';
+import { formatSize } from '../../files/attachments.ts';
+import { matchFiles, type SavedFile } from '../../storage/files.ts';
 import { matchShortcuts, type Shortcut } from '../../storage/shortcuts.ts';
 import type { Skill } from '../../storage/skills.ts';
 
 type Suggestion =
   | { kind: 'shortcut'; id: string; name: string; item: Shortcut }
-  | { kind: 'skill'; id: string; name: string; item: Skill };
+  | { kind: 'skill'; id: string; name: string; item: Skill }
+  | { kind: 'file'; id: string; name: string; item: SavedFile };
 
 /** Shortcuts and skills whose names match what follows "/", best first. */
 function suggest(shortcuts: Shortcut[], skills: Skill[], query: string): Suggestion[] {
@@ -37,6 +40,10 @@ export function Composer(props: {
   hasAttachments?: boolean;
   /** Files are still being read: hold the message until they are ready. */
   attaching?: boolean;
+  /** Saved files, offered after "@". */
+  savedFiles?: SavedFile[];
+  /** Adds a saved file to the message. */
+  onReference?: (file: SavedFile) => void;
 }) {
   const [text, setText] = useState('');
   const [active, setActive] = useState(0);
@@ -45,15 +52,30 @@ export function Composer(props: {
   const ready = !props.disabled && !props.streaming && props.attaching !== true;
   const canSend = ready && (text.trim() !== '' || props.hasAttachments === true);
 
-  // "/na" suggests shortcuts and skills whose names match "na".
+  // "/na" suggests shortcuts and skills whose names match "na"; "@na" at the
+  // end of the message suggests saved files.
   const query = /^\/(\S*)$/.exec(text)?.[1];
-  const suggestions =
-    query !== undefined && !props.streaming
+  const at = query === undefined ? /(^|\s)@([^\s@]*)$/.exec(text) : null;
+  const suggestions: Suggestion[] = props.streaming
+    ? []
+    : query !== undefined
       ? suggest(props.shortcuts ?? [], props.skills ?? [], query).slice(0, 8)
-      : [];
+      : at && props.onReference
+        ? matchFiles(props.savedFiles ?? [], at[2] ?? '')
+            .slice(0, 8)
+            .map((f) => ({ kind: 'file' as const, id: f.id, name: f.name, item: f }))
+        : [];
   const highlighted = suggestions[Math.min(active, suggestions.length - 1)];
+  /** The message without the "@query" being typed. */
+  const withoutAt = at ? text.slice(0, at.index + (at[1] ?? '').length) : text;
 
   async function choose(choice: Suggestion) {
+    if (choice.kind === 'file') {
+      props.onReference?.(choice.item);
+      setText(withoutAt);
+      setActive(0);
+      return;
+    }
     if (choice.kind === 'skill') {
       // Leave room to type the request after the skill's name.
       setText(`/${choice.name} `);
@@ -99,7 +121,8 @@ export function Composer(props: {
     }
     if (suggestions.length > 0 && e.key === 'Escape') {
       e.preventDefault();
-      setText('');
+      // Drop what opened the menu: the whole "/name", or just the "@name".
+      setText(at ? withoutAt : '');
       return;
     }
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -118,7 +141,12 @@ export function Composer(props: {
     >
       {props.accessory}
       {suggestions.length > 0 && (
-        <ul className="shortcut-menu" role="listbox" id={listId} aria-label="Shortcuts and skills">
+        <ul
+          className="shortcut-menu"
+          role="listbox"
+          id={listId}
+          aria-label={at ? 'Saved files' : 'Shortcuts and skills'}
+        >
           {suggestions.map((s) => (
             <li
               key={s.id}
@@ -131,13 +159,24 @@ export function Composer(props: {
               onClick={() => void choose(s)}
             >
               <span className="shortcut-name">
-                /{s.name}{' '}
-                <span className="menu-kind">{s.kind === 'skill' ? 'Skill' : 'Shortcut'}</span>
+                {s.kind === 'file' ? '@' : '/'}
+                {s.name}{' '}
+                <span className="menu-kind">
+                  {s.kind === 'skill'
+                    ? 'Skill'
+                    : s.kind === 'shortcut'
+                      ? 'Shortcut'
+                      : s.item.pinned
+                        ? 'Pinned file'
+                        : 'File'}
+                </span>
               </span>
               <span className="muted small shortcut-prompt">
                 {s.kind === 'skill'
                   ? s.item.description
-                  : `${s.item.mode === 'browse' ? 'Browse · ' : ''}${s.item.prompt}`}
+                  : s.kind === 'file'
+                    ? `${formatSize(s.item.size)} · ${s.item.description}`
+                    : `${s.item.mode === 'browse' ? 'Browse · ' : ''}${s.item.prompt}`}
               </span>
             </li>
           ))}

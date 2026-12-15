@@ -1,4 +1,5 @@
 @import '../../ui/base.css';
+@import '../../ui/files.css';
 
 .options {
   max-width: 640px;

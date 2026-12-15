@@ -11,6 +11,9 @@ import { runAgent } from '../agent/loop.ts';
 import { resolveModes } from '../agent/modes.ts';
 import { loadSkillTool, skillsPrompt } from '../agent/skills.ts';
 import { listSkills, pickableSkills } from '../storage/skills.ts';
+import { pinnedFilesPrompt, readSavedFileTool } from '../agent/saved-files.ts';
+import { fileBudgetChars } from '../files/attachments.ts';
+import { listFiles, pinnedFiles } from '../storage/files.ts';
 import type { BackgroundEvent } from '../agent/protocol.ts';
 import { formatSize, type UploadableFile } from '../files/attachments.ts';
 import { getOllamaCapabilities } from '../providers/ollama.ts';
@@ -195,6 +198,7 @@ export async function startAgentRun(
     // Skills: the model sees names and descriptions, and loads one with a tool.
     const skills = (await listSkills()).filter((s) => s.enabled);
     const pickable = pickableSkills(skills);
+    const pinned = pinnedFiles(await listFiles());
     const offerSkills =
       pickable.length > 0 ||
       skills.some((s) => options.invokedSkills?.includes(s.name) && s.files.length > 0);
@@ -208,6 +212,14 @@ export async function startAgentRun(
         javascript: settings.agent.allowJavaScript,
       }),
       ...(offerSkills ? [loadSkillTool(skills)] : []),
+      ...(pinned.length
+        ? [
+            readSavedFileTool(pinned, {
+              vision,
+              budgetChars: fileBudgetChars(settings.agent.contextBudget),
+            }),
+          ]
+        : []),
     ].map((tool): Tool<never> => ({
       ...tool,
       run: async (args, ctx) => {
@@ -234,6 +246,7 @@ export async function startAgentRun(
         messages,
         startingPoint: `Starting tab ${String(target.id)}: ${target.title ?? ''} — ${target.url ?? 'new tab'}`,
         ...(pickable.length ? { skills: skillsPrompt(pickable) } : {}),
+        ...(pinned.length ? { pinnedFiles: pinnedFilesPrompt(pinned) } : {}),
         ...(options.files?.length
           ? {
               attachedFiles: options.files.map(

@@ -89,6 +89,11 @@ The screenshots come from scripted runs against a mock model server
   your own clicks and typing, and save that. Shortcuts can run on a schedule
   (daily, on chosen days, or every few hours) in background tabs; you get a
   notification when one needs approval or is done.
+- **Saved files:** keep files in the browser to use again: a resume, a style
+  guide, a price list. Type `@` to send one with a message, or pin it so the
+  model sees its name and description in every conversation and reads it when
+  it is relevant. In browse mode the model can upload a saved file to a page,
+  with your approval.
 - **Skills:** save instructions for tasks you do often (how to fill in your
   expense form, the tone you write in) with optional reference files. Type
   `/` to pick one, in the same menu as shortcuts, or let the model load one

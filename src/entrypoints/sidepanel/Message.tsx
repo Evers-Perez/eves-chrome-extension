@@ -60,6 +60,7 @@ const TOOL_LABELS: Record<string, string> = {
   resize_window: 'Resize the window',
   upload_file: 'Upload',
   load_skill: 'Use skill',
+  read_saved_file: 'Read saved file',
   gif_recording: 'Recording',
   batch: 'Several actions',
   read_console_messages: 'Read the console',
@@ -331,7 +332,7 @@ export function Message(props: {
         <ul className="used" aria-label="Used for this reply">
           {turn.used.map((u) => (
             <li key={`${u.kind}:${u.name}`} className="page-chip">
-              Used skill: {u.name}
+              {u.kind === 'skill' ? 'Used skill' : 'Used file'}: {u.name}
             </li>
           ))}
         </ul>

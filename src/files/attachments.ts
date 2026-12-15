@@ -20,6 +20,8 @@ export interface Attachment {
   truncated?: { shownChars: number; totalChars: number };
   /** The content was too large to keep in the history; only the name is left. */
   dropped?: boolean;
+  /** Set when the attachment came from the user's saved files. */
+  savedId?: string;
   /**
    * The original bytes as base64, so a browse task can upload the file to a
    * page. Kept in memory only, never saved.
