@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/Evers-Perez/eves-chrome-extension/compare/v1.1.0...v1.2.0) (2026-12-15)
+
+
+### Features
+
+* **mcp:** default the bridge to Eves from the Chrome Web Store ([#8](https://github.com/Evers-Perez/eves-chrome-extension/issues/8)) ([4248170](https://github.com/Evers-Perez/eves-chrome-extension/commit/4248170108871c546249be6436db13cdf6e62a62))
+
 ## [1.1.0](https://github.com/Evers-Perez/eves-chrome-extension/compare/v1.0.0...v1.1.0) (2026-12-13)
 
 
