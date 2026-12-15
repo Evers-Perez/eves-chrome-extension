@@ -235,6 +235,15 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   `load_skill` before a final round without tools, and reports each skill
   it loaded with a `chat.used` event, shown above the reply. Models without
   tool calling get the tool described in the prompt, as in browse mode.
+- **Saved from chat** (`save_skill` in `src/agent/skills.ts`): when the
+  user's own typed text in the conversation mentions "skill" (not pages,
+  files or a skill they chose), the panel sends `saveSkill` with
+  `chat.start` and chat offers `save_skill`. It adds a new skill through
+  `saveSkill`, with the same checks as the settings page, and never
+  replaces one. It is saved as "only when I type it", so text the model
+  read can't make it run by itself. The panel watches the skills item, so
+  the new skill is in the `/` menu at once; the reply shows "Saved skill:
+  /name". Browse mode doesn't offer it.
 
 ## Workflows (Phase 5)
 

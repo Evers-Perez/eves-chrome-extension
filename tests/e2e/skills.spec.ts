@@ -173,3 +173,52 @@ test('the model loads a skill on its own and the reply says so', async ({
   expect(first?.messages[0]?.content).toContain('- landlord-letters: How I write to my landlord');
   expect(JSON.stringify(second?.messages)).toContain('Always mention the flat number, 4B.');
 });
+
+test('a skill the chat creates is saved and offered in the / menu', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  llm.setPage('/shop', shop);
+  const { panel } = await setUpAgent(context, extensionId, llm, { path: '/shop', mode: 'chat' });
+  llm.enqueue(
+    {
+      toolCalls: [
+        {
+          name: 'save_skill',
+          arguments: {
+            name: 'bug-report',
+            description: 'Write a bug report from what I describe',
+            instructions: 'Use the headings Steps, Expected and Actual.',
+          },
+        },
+      ],
+    },
+    { content: 'Saved. Type /bug-report to use it.' },
+  );
+  await send(panel, 'Create a skill that writes bug reports.');
+  await expect(panel.getByText('Saved. Type /bug-report to use it.')).toBeVisible();
+  await expect(panel.getByRole('list', { name: 'Used for this reply' })).toHaveText(
+    'Saved skill: /bug-report',
+  );
+  expect(
+    chatBodies(llm)
+      .at(0)
+      ?.tools?.map((t) => t.function.name),
+  ).toEqual(['save_skill']);
+
+  // The new skill is in the / menu right away, and runs when chosen.
+  const box = panel.getByLabel('Message', { exact: true });
+  await box.fill('/bug');
+  const menu = panel.getByRole('listbox', { name: 'Shortcuts and skills' });
+  await expect(menu.getByRole('option')).toHaveText([/\/bug-report\s*Skill/]);
+  await box.press('Enter');
+  await expect(box).toHaveValue('/bug-report ');
+  await box.pressSequentially('the cart empties on reload');
+  llm.enqueue({ content: 'Steps: ...' });
+  await box.press('Enter');
+  await expect(panel.getByText('Steps: ...')).toBeVisible();
+  const content = String(chatBodies(llm).at(-1)?.messages.at(-1)?.content);
+  expect(content).toMatch(/^The user chose the skill "bug-report"/);
+  expect(content).toContain('Use the headings Steps, Expected and Actual.');
+});

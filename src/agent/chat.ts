@@ -1,6 +1,8 @@
 // Plain chat: a streamed completion per user turn. When the user has skills
 // the model may pick or pinned files, it also gets load_skill or
-// read_saved_file, and a few rounds to use them before answering.
+// read_saved_file, and a few rounds to use them before answering. When the
+// user talks about skills, it gets save_skill, so a skill it writes for them
+// is saved and shows up in the "/" menu.
 import { getOllamaCapabilities } from '../providers/ollama.ts';
 import { complete as defaultComplete } from '../providers/openai.ts';
 import {
@@ -20,7 +22,7 @@ import type { SavedFile } from '../storage/files.ts';
 import { toDefinition, ToolError, type Tool } from '../tools/types.ts';
 import { isToolsUnsupported } from './loop.ts';
 import { resolveModes } from './modes.ts';
-import type { BackgroundEvent } from './protocol.ts';
+import type { BackgroundEvent, UsedKind } from './protocol.ts';
 import { chatSystemPrompt } from './prompts.ts';
 import {
   pinnedFilesPrompt,
@@ -28,7 +30,15 @@ import {
   readSavedFile,
   readSavedFileTool,
 } from './saved-files.ts';
-import { LOAD_SKILL, loadSkill, loadSkillTool, skillsPrompt } from './skills.ts';
+import {
+  LOAD_SKILL,
+  loadSkill,
+  loadSkillTool,
+  SAVE_SKILL,
+  saveSkillFromChat,
+  saveSkillTool,
+  skillsPrompt,
+} from './skills.ts';
 import { formatTextToolResult, parseTextToolCalls, textToolsPrompt } from './text-tools.ts';
 
 /** Model calls per reply when skills are offered: loads, then the answer. */
@@ -46,6 +56,8 @@ export interface ChatRun {
   invoked?: string[];
   /** Saved files the user pinned; read_saved_file can read them. */
   pinnedFiles?: SavedFile[];
+  /** Offer save_skill: the user wrote about skills in this conversation. */
+  offerSave?: boolean;
   getCapabilities?: (server: ServerConfig, model: string) => Promise<ModelCapabilities | null>;
   complete?: (
     config: ServerConfig,
@@ -70,7 +82,7 @@ interface ChatTool {
   run: (args: Record<string, unknown>) => Promise<{
     text: string;
     image?: string;
-    used?: { kind: 'skill' | 'file'; name: string };
+    used?: { kind: UsedKind; name: string };
   }>;
 }
 
@@ -90,11 +102,13 @@ export async function runChat(run: ChatRun): Promise<void> {
   const pickable = pickableSkills(skills);
   const pinned = run.pinnedFiles ?? [];
   const invokedWithFiles = skills.some((s) => run.invoked?.includes(s.name) && s.files.length > 0);
-  // Tools only when there is something to load: plain chat stays plain.
+  // Tools only when there is something to load or the user talks about
+  // skills: plain chat stays plain.
   const offerSkills = pickable.length > 0 || invokedWithFiles;
+  const offerSave = run.offerSave ?? false;
   let toolMode: 'native' | 'text' = 'native';
   let vision = false;
-  if (offerSkills || pinned.length > 0) {
+  if (offerSkills || offerSave || pinned.length > 0) {
     const caps = await (run.getCapabilities ?? getOllamaCapabilities)(
       settings.server,
       settings.server.model,
@@ -109,6 +123,15 @@ export async function runChat(run: ChatRun): Promise<void> {
       run: (args) => {
         const result = loadSkill(skills, args);
         return Promise.resolve({ text: result.text, used: { kind: 'skill', name: result.skill } });
+      },
+    });
+  }
+  if (offerSave) {
+    chatTools.set(SAVE_SKILL, {
+      tool: saveSkillTool(),
+      run: async (args) => {
+        const result = await saveSkillFromChat(args);
+        return { text: result.text, used: { kind: 'saved-skill', name: result.skill } };
       },
     });
   }

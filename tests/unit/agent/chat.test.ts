@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { runChat } from '../../../src/agent/chat.ts';
+import { mentionsSkills } from '../../../src/agent/skills.ts';
 import type { BackgroundEvent } from '../../../src/agent/protocol.ts';
-import type { Skill } from '../../../src/storage/skills.ts';
+import { listSkills, saveSkill, type Skill } from '../../../src/storage/skills.ts';
 import { saveFile } from '../../../src/storage/files.ts';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { DEFAULT_SETTINGS, mergeSettings, type Settings } from '../../../src/storage/settings.ts';
@@ -207,6 +208,97 @@ describe('runChat', () => {
       await runWith([skill('quiet', { manualOnly: true })]);
       expect(body(0).tools).toBeUndefined();
       expect(body(0).messages[0]?.content).not.toContain('Skills');
+    });
+
+    it('saves a skill the user asks for, as one they run with /name', async () => {
+      server.enqueue(
+        {
+          toolCalls: [
+            {
+              name: 'save_skill',
+              arguments: {
+                name: 'Polite Reply',
+                description: 'Reply politely to an email',
+                instructions: 'Be polite.',
+              },
+            },
+          ],
+        },
+        { content: 'Saved. Type /polite-reply to use it.' },
+      );
+      const events: BackgroundEvent[] = [];
+      await runChat({
+        id: 'r1',
+        messages: [{ role: 'user', content: 'Create a skill for polite replies' }],
+        settings,
+        signal: new AbortController().signal,
+        emit: (e) => events.push(e),
+        offerSave: true,
+        getCapabilities: () => Promise.resolve({ vision: false, tools: true, thinking: false }),
+      });
+      expect(body(0).tools?.map((t) => t.function.name)).toEqual(['save_skill']);
+      expect(events).toContainEqual({
+        type: 'chat.used',
+        id: 'r1',
+        kind: 'saved-skill',
+        name: 'polite-reply',
+      });
+      expect(await listSkills()).toEqual([
+        expect.objectContaining({
+          name: 'polite-reply',
+          description: 'Reply politely to an email',
+          instructions: 'Be polite.',
+          manualOnly: true,
+          enabled: true,
+        }),
+      ]);
+      expect(body(1).messages.find((m) => m.role === 'tool')?.content).toContain(
+        'Saved the skill /polite-reply',
+      );
+    });
+
+    it('offers save_skill only when the user wrote about skills', async () => {
+      expect(mentionsSkills(['Create a skill for replies'])).toBe(true);
+      expect(mentionsSkills(['hi', 'Save that as one of my Skills'])).toBe(true);
+      expect(mentionsSkills(['What are my skillet options?', 'Write to my landlord'])).toBe(false);
+      server.enqueue({ content: 'Hi.' });
+      await runWith([]);
+      expect(body(0).tools).toBeUndefined();
+    });
+
+    it('does not replace a skill that already has the name', async () => {
+      await saveSkill({
+        name: 'tone',
+        description: 'Mine',
+        instructions: 'Keep me.',
+        manualOnly: true,
+      });
+      server.enqueue(
+        {
+          toolCalls: [
+            {
+              name: 'save_skill',
+              arguments: { name: 'tone', description: 'New', instructions: 'Replace.' },
+            },
+          ],
+        },
+        { content: 'That name is taken.' },
+      );
+      const events: BackgroundEvent[] = [];
+      await runChat({
+        id: 'r1',
+        messages: [{ role: 'user', content: 'Make me a tone skill' }],
+        settings,
+        signal: new AbortController().signal,
+        emit: (e) => events.push(e),
+        offerSave: true,
+        getCapabilities: () => Promise.resolve({ vision: false, tools: true, thinking: false }),
+      });
+      expect(body(1).messages.find((m) => m.role === 'tool')?.content).toBe(
+        'Error: There is already a skill named /tone.',
+      );
+      expect(events.some((e) => e.type === 'chat.used')).toBe(false);
+      expect((await listSkills()).map((s) => s.instructions)).toEqual(['Keep me.']);
     });
 
     it('stops offering tools after a few rounds so the model answers', async () => {

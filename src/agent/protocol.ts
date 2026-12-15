@@ -10,6 +10,9 @@ import type { AgentStep, AssistantTurn } from './conversation.ts';
 
 export const CHAT_PORT = 'eves-chat';
 
+/** What a reply used: a skill or file it read, or a skill it saved. */
+export type UsedKind = 'skill' | 'file' | 'saved-skill';
+
 export type PanelRequest =
   | {
       type: 'chat.start';
@@ -17,6 +20,8 @@ export type PanelRequest =
       messages: ChatMessage[];
       /** Skills the user chose in this conversation, so load_skill can read their files. */
       skills?: string[];
+      /** The user wrote about skills, so the model may save one with save_skill. */
+      saveSkill?: boolean;
     }
   | { type: 'chat.stop'; id: string }
   /** Runs the agent on the last user message; earlier messages are context. */
@@ -42,8 +47,8 @@ export type BackgroundEvent =
   | { type: 'chat.reasoning'; id: string; text: string }
   | { type: 'chat.content'; id: string; text: string }
   | { type: 'chat.done'; id: string; finishReason: string; usage?: Usage }
-  /** The model loaded a skill for this reply. */
-  | { type: 'chat.used'; id: string; kind: 'skill' | 'file'; name: string }
+  /** The model loaded a skill or file, or saved a new skill, for this reply. */
+  | { type: 'chat.used'; id: string; kind: UsedKind; name: string }
   | { type: 'agent.step'; id: string; step: AgentStep }
   /** The streamed text was a preamble to tool calls, not the answer. */
   | { type: 'agent.reset_content'; id: string }
