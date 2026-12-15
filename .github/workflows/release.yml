@@ -40,3 +40,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.release-please.outputs.tag_name }}
         run: gh release upload "$TAG" .output/*-chrome.zip .output/eves-bridge.mjs --clobber
+
+  chrome-web-store:
+    name: Submit to the Chrome Web Store
+    needs: [release-please, attach-zip]
+    if: needs.release-please.outputs.release_created == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/chrome-web-store.yml
+    secrets: inherit
