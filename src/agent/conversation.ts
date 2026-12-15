@@ -3,7 +3,7 @@
 import { attachmentParts, compactAttachment, type Attachment } from '../files/attachments.ts';
 import type { ApprovalRequest } from '../permissions/gate.ts';
 import type { ChatMessage, ContentPart, Usage } from '../providers/types.ts';
-import type { BackgroundEvent } from './protocol.ts';
+import type { BackgroundEvent, UsedKind } from './protocol.ts';
 import { formatInvokedSkill, type InvokedSkill } from './skills.ts';
 
 export interface PageContext {
@@ -60,8 +60,8 @@ export interface AssistantTurn {
   steps?: AgentStep[];
   /** An action waiting for the user's approval. */
   approval?: ApprovalRequest;
-  /** Skills (and later saved files) the model loaded for this reply. */
-  used?: { kind: 'skill' | 'file'; name: string }[];
+  /** Skills and saved files the model loaded, and skills it saved, for this reply. */
+  used?: { kind: UsedKind; name: string }[];
 }
 
 export type Turn = UserTurn | AssistantTurn;

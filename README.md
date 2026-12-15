@@ -110,6 +110,7 @@ The screenshots come from scripted runs against a mock model server
   expense form, the tone you write in) with optional reference files. Type
   `/` to pick one, in the same menu as shortcuts, or let the model load one
   by itself when it fits: it sees only names and descriptions until then.
+  Ask the chat to create a skill and it saves it, ready to run with `/name`.
   Import and export skills as a folder or zip with a `SKILL.md`, so skills
   written for other agents work too. Skills are instructions only; Eves never
   runs scripts that come with them.

@@ -332,7 +332,9 @@ export function Message(props: {
         <ul className="used" aria-label="Used for this reply">
           {turn.used.map((u) => (
             <li key={`${u.kind}:${u.name}`} className="page-chip">
-              {u.kind === 'skill' ? 'Used skill' : 'Used file'}: {u.name}
+              {u.kind === 'saved-skill'
+                ? `Saved skill: /${u.name}`
+                : `${u.kind === 'skill' ? 'Used skill' : 'Used file'}: ${u.name}`}
             </li>
           ))}
         </ul>

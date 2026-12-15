@@ -61,6 +61,7 @@ function handlePort(port: Browser.runtime.Port): void {
               skills: (await listSkills()).filter((s) => s.enabled),
               pinnedFiles: pinnedFiles(await listFiles()),
               ...(message.skills ? { invoked: message.skills } : {}),
+              ...(message.saveSkill ? { offerSave: true } : {}),
             }),
           )
           .catch((err: unknown) => {

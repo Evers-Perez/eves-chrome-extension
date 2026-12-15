@@ -19,7 +19,7 @@ import {
   type Turn,
 } from '../../agent/conversation.ts';
 import { CHAT_PORT, type BackgroundEvent, type PanelRequest } from '../../agent/protocol.ts';
-import type { InvokedSkill } from '../../agent/skills.ts';
+import { mentionsSkills, type InvokedSkill } from '../../agent/skills.ts';
 import { uploadable, type Attachment } from '../../files/attachments.ts';
 import type { ApprovalDecision } from '../../permissions/gate.ts';
 import { loadConversation, saveConversation } from '../../storage/history.ts';
@@ -36,6 +36,11 @@ function filesIn(turns: Turn[]) {
 /** Skills the user chose in the conversation. */
 function skillsIn(turns: Turn[]): string[] {
   return [...new Set(turns.flatMap((t) => (t.role === 'user' && t.skill ? [t.skill.name] : [])))];
+}
+
+/** Whether the user wrote about skills, so chat may save one. */
+function saveSkillIn(turns: Turn[]): boolean {
+  return mentionsSkills(turns.flatMap((t) => (t.role === 'user' ? [t.text] : [])));
 }
 
 /** `vision`: whether the model can see attached images. */
@@ -196,7 +201,13 @@ export function useChat(options: { vision: boolean } = { vision: false }) {
               ...(files.length ? { files } : {}),
               ...extra,
             }
-          : { type: 'chat.start', id: reply.id, messages, ...extra },
+          : {
+              type: 'chat.start',
+              id: reply.id,
+              messages,
+              ...extra,
+              ...(saveSkillIn(next) ? { saveSkill: true } : {}),
+            },
       );
     },
     [post],
@@ -236,7 +247,13 @@ export function useChat(options: { vision: boolean } = { vision: false }) {
             ...(files.length ? { files } : {}),
             ...extra,
           }
-        : { type: 'chat.start', id: reply.id, messages, ...extra },
+        : {
+            type: 'chat.start',
+            id: reply.id,
+            messages,
+            ...extra,
+            ...(saveSkillIn(kept) ? { saveSkill: true } : {}),
+          },
     );
   }, [post]);
 
