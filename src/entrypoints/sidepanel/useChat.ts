@@ -6,6 +6,7 @@ import { browser, type Browser } from 'wxt/browser';
 import { storage } from 'wxt/utils/storage';
 import {
   applyEvent,
+  compactTurns,
   failStreaming,
   isAgentTurn,
   isStreaming,
@@ -18,6 +19,7 @@ import {
   type Turn,
 } from '../../agent/conversation.ts';
 import { CHAT_PORT, type BackgroundEvent, type PanelRequest } from '../../agent/protocol.ts';
+import { uploadable, type Attachment } from '../../files/attachments.ts';
 import type { ApprovalDecision } from '../../permissions/gate.ts';
 import { loadConversation, saveConversation } from '../../storage/history.ts';
 import type { PanelMode } from '../../storage/settings.ts';
@@ -25,7 +27,17 @@ import type { PanelMode } from '../../storage/settings.ts';
 const conversationItem = storage.defineItem<Turn[]>('session:conversation', { fallback: [] });
 const conversationIdItem = storage.defineItem<string>('session:conversationId', { fallback: '' });
 
-export function useChat() {
+/** Files from the conversation that a browse task can upload to a page. */
+function filesIn(turns: Turn[]) {
+  return uploadable(turns.flatMap((t) => (t.role === 'user' ? (t.attachments ?? []) : [])));
+}
+
+/** `vision`: whether the model can see attached images. */
+export function useChat(options: { vision: boolean } = { vision: false }) {
+  const visionRef = useRef(options.vision);
+  useEffect(() => {
+    visionRef.current = options.vision;
+  }, [options.vision]);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [loaded, setLoaded] = useState(false);
   const portRef = useRef<Browser.runtime.Port | null>(null);
@@ -52,13 +64,14 @@ export function useChat() {
     if (!loaded) return;
     if (structure !== savedStructure.current || !streaming) {
       savedStructure.current = structure;
-      void conversationItem.setValue(turns);
-      void saveConversation(conversationIdRef.current, turns);
+      const saved = compactTurns(turns);
+      void conversationItem.setValue(saved);
+      void saveConversation(conversationIdRef.current, saved);
       return;
     }
     saveTimer.current ??= setTimeout(() => {
       saveTimer.current = null;
-      void conversationItem.setValue(turnsRef.current);
+      void conversationItem.setValue(compactTurns(turnsRef.current));
     }, 1000);
   }, [turns, loaded, streaming, structure]);
 
@@ -136,15 +149,22 @@ export function useChat() {
   const send = useCallback(
     (
       text: string,
-      options: { page?: PageContext; mode?: PanelMode; shortcut?: string; startUrl?: string } = {},
+      options: {
+        page?: PageContext;
+        mode?: PanelMode;
+        shortcut?: string;
+        startUrl?: string;
+        attachments?: Attachment[];
+      } = {},
     ) => {
-      const { page, mode = 'chat', shortcut, startUrl } = options;
+      const { page, mode = 'chat', shortcut, startUrl, attachments } = options;
       const user: Turn = {
         id: newId(),
         role: 'user',
         text,
         ...(page ? { page } : {}),
         ...(shortcut ? { shortcut } : {}),
+        ...(attachments?.length ? { attachments } : {}),
       };
       const reply: AssistantTurn = {
         ...startAssistantTurn(newId()),
@@ -153,16 +173,19 @@ export function useChat() {
       const next = [...turnsRef.current, user];
       turnsRef.current = [...next, reply];
       setTurns(turnsRef.current);
+      const messages = toModelMessages(next, { vision: visionRef.current });
+      const files = filesIn(next);
       post(
         mode === 'browse'
           ? {
               type: 'agent.start',
               id: reply.id,
-              messages: toModelMessages(next),
+              messages,
               conversationId: conversationIdRef.current,
               ...(startUrl ? { startUrl } : {}),
+              ...(files.length ? { files } : {}),
             }
-          : { type: 'chat.start', id: reply.id, messages: toModelMessages(next) },
+          : { type: 'chat.start', id: reply.id, messages },
       );
     },
     [post],
@@ -188,15 +211,18 @@ export function useChat() {
     };
     turnsRef.current = [...kept, reply];
     setTurns(turnsRef.current);
+    const messages = toModelMessages(kept, { vision: visionRef.current });
+    const files = filesIn(kept);
     post(
       agent
         ? {
             type: 'agent.start',
             id: reply.id,
-            messages: toModelMessages(kept),
+            messages,
             conversationId: conversationIdRef.current,
+            ...(files.length ? { files } : {}),
           }
-        : { type: 'chat.start', id: reply.id, messages: toModelMessages(kept) },
+        : { type: 'chat.start', id: reply.id, messages },
     );
   }, [post]);
 
@@ -211,7 +237,7 @@ export function useChat() {
     async (id: string, turns: Turn[]) => {
       stop();
       // Save what is on screen first, so its last state is in the history.
-      await saveConversation(conversationIdRef.current, turnsRef.current);
+      await saveConversation(conversationIdRef.current, compactTurns(turnsRef.current));
       conversationIdRef.current = id;
       savedStructure.current = '';
       await conversationIdItem.setValue(id);

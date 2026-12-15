@@ -3,6 +3,7 @@
 // The panel opens a long-lived port named CHAT_PORT. Model calls run in the
 // background, which streams events back over the port; closing the panel
 // disconnects the port and stops the request.
+import type { UploadableFile } from '../files/attachments.ts';
 import type { ChatMessage, ProviderErrorKind, Usage } from '../providers/types.ts';
 import type { ApprovalDecision, ApprovalRequest } from '../permissions/gate.ts';
 import type { AgentStep, AssistantTurn } from './conversation.ts';
@@ -21,6 +22,8 @@ export type PanelRequest =
       conversationId?: string;
       /** Open this page in a new tab and start there, instead of the user's tab. */
       startUrl?: string;
+      /** Files the user attached, which the agent may upload to pages. */
+      files?: UploadableFile[];
     }
   /** Asks for the current state of agent runs, e.g. after reopening the panel. */
   | { type: 'agent.sync'; ids: string[] }

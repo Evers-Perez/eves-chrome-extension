@@ -44,6 +44,18 @@ describe('fitToBudget', () => {
     expect(JSON.stringify(out[2])).toContain(IMAGE_REMOVED);
   });
 
+  it('keeps images the user attached to the task', () => {
+    const task = shot(0);
+    const system: ChatMessage = { role: 'system', content: 'system' };
+    const out = fitToBudget([system, task, shot(1), shot(2)], {
+      budget: 1e9,
+      keepLeading: 2,
+    });
+    expect(out[1]).toEqual(task);
+    expect(JSON.stringify(out[2])).toContain(IMAGE_REMOVED);
+    expect(out[3]).toEqual(shot(2));
+  });
+
   it('shortens the oldest tool results first and leaves recent ones alone', () => {
     const big = 'x'.repeat(10_000);
     const messages = [

@@ -62,11 +62,13 @@ export function fitToBudget(messages: ChatMessage[], options: BudgetOptions): Ch
   const keepRecent = options.keepRecent ?? 4;
   const keepLeading = options.keepLeading ?? 2;
 
-  // 1. Drop all but the newest screenshots.
+  // 1. Drop all but the newest screenshots. Images in the leading messages
+  // are ones the user attached, and stay.
   let imagesSeen = 0;
   const out: ChatMessage[] = [...messages]
     .reverse()
-    .map((m): ChatMessage => {
+    .map((m, reversedIndex): ChatMessage => {
+      if (messages.length - 1 - reversedIndex < keepLeading) return m;
       if (m.role !== 'user' || typeof m.content === 'string') return m;
       const hasImage = m.content.some((p) => p.type === 'image_url');
       if (!hasImage) return m;

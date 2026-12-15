@@ -52,6 +52,12 @@ The screenshots come from scripted runs against a mock model server
 - Chat with your local model in the side panel, with streaming and visible
   thinking.
 - Ask about the page you are on: the page's text goes with your question.
+- **Attach files** with the paperclip, by dropping them on the panel or by
+  pasting: images, PDFs, and text files such as Markdown, CSV, JSON or code.
+  Text and PDFs are read in the browser; images go only to models that accept
+  them. Each file shows roughly how much of the context it takes, and long
+  files are cut to fit. In browse mode the model can upload an attached file
+  to a form on the page, with your approval.
 - **Browse mode:** give it a task and the model works through it in your tab:
   it reads the page as a labelled outline, finds elements, reads text, takes
   screenshots (for models that accept images), navigates and opens tabs, in a

@@ -3,6 +3,7 @@ import type { AgentStep, AssistantTurn, Turn } from '../../agent/conversation.ts
 import type { ApprovalDecision, ApprovalRequest } from '../../permissions/gate.ts';
 import type { PanelMode } from '../../storage/settings.ts';
 import { saveShortcut, ShortcutError } from '../../storage/shortcuts.ts';
+import { SentAttachments } from './Attachments.tsx';
 import { Markdown } from './Markdown.tsx';
 
 function Thinking({ turn }: { turn: AssistantTurn }) {
@@ -303,8 +304,13 @@ export function Message(props: {
           </div>
         )}
         {turn.shortcut && <div className="page-chip">/{turn.shortcut}</div>}
-        <div className="bubble">{turn.text}</div>
-        {!turn.shortcut && props.mode && <SaveAsShortcut prompt={turn.text} mode={props.mode} />}
+        {turn.attachments && turn.attachments.length > 0 && (
+          <SentAttachments files={turn.attachments} />
+        )}
+        {turn.text && <div className="bubble">{turn.text}</div>}
+        {!turn.shortcut && !turn.attachments?.length && props.mode && (
+          <SaveAsShortcut prompt={turn.text} mode={props.mode} />
+        )}
       </div>
     );
   }

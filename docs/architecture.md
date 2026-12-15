@@ -151,9 +151,9 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   the user sees and approves each script.
 - **Window size** (`src/tools/resize-window.ts`): `windows.update` on the
   agent tab's window.
-- **Uploads** (`src/tools/upload.ts`): the file is text the model wrote, a
-  download (up to 10 MB, fetched without cookies, and refused from blocked
-  sites), or a screenshot. It is built in the page's isolated world and set on
+- **Uploads** (`src/tools/upload.ts`): the file is one the user attached to
+  the task, text the model wrote, a download (up to 10 MB, fetched without
+  cookies, and refused from blocked sites), or a screenshot. It is built in the page's isolated world and set on
   a file input with `DataTransfer`, or dropped on a drop zone. Uploads always
   count as risky, so each one is confirmed.
 - **Recordings** (`src/browser/recorder.ts`, `src/lib/gif.ts`): while the
@@ -165,6 +165,28 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   captured.
 - **Batch** (`src/tools/batch.ts`): runs up to 20 tool calls in order in one
   step, each through the same permission checks, and stops at the first error.
+
+## Attachments
+
+- **Reading** (`src/files/read.ts`): in the side panel. Text files are decoded
+  as UTF-8 (and refused if they look binary), images are downscaled on a
+  canvas to at most 1568 px on the longer side, and PDF text is pulled out
+  with pdf.js, which is loaded only when a PDF is attached. Its WebAssembly
+  decoders stay off, since the extension's CSP does not allow them and only
+  text is needed.
+- **Budget** (`src/files/attachments.ts`): the files in one message may take
+  half of the context budget. Earlier files keep their text and later ones are
+  cut, with a note to the model saying how much it sees. Each attachment keeps
+  its full text until it is sent, so removing a file lets the others grow back.
+- **To the model** (`toModelMessages`): text and PDFs go in `<file>` tags
+  before the message; images go as image parts only when the model accepts
+  images (from Ollama's `/api/show`, or the Screenshots setting), and as a
+  one-line note otherwise. A message without images stays a plain string.
+- **Saving**: attachments are saved with the conversation without their raw
+  bytes, with only the text that was sent, and only by name above 512 KB.
+  The raw bytes (up to 10 MB) stay in memory and go with a browse task, so
+  `upload_file` can put the file on a page. The agent's screenshot budget
+  never drops images in the conversation it was given, only its own.
 
 ## Workflows (Phase 5)
 

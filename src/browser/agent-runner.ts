@@ -8,22 +8,18 @@ import { browser, type Browser } from 'wxt/browser';
 import { storage } from 'wxt/utils/storage';
 import { applyToTurn, startAssistantTurn, type AssistantTurn } from '../agent/conversation.ts';
 import { runAgent } from '../agent/loop.ts';
+import { resolveModes } from '../agent/modes.ts';
 import type { BackgroundEvent } from '../agent/protocol.ts';
+import { formatSize, type UploadableFile } from '../files/attachments.ts';
 import { getOllamaCapabilities } from '../providers/ollama.ts';
-import type { ChatMessage, ModelCapabilities } from '../providers/types.ts';
+import type { ChatMessage } from '../providers/types.ts';
 import {
   PermissionGate,
   type ApprovalDecision,
   type ApprovalRequest,
 } from '../permissions/gate.ts';
 import { policyFor, type PermissionSettings } from '../permissions/policy.ts';
-import {
-  isConfigured,
-  loadSettings,
-  updateSettings,
-  watchSettings,
-  type AgentSettings,
-} from '../storage/settings.ts';
+import { isConfigured, loadSettings, updateSettings, watchSettings } from '../storage/settings.ts';
 import { updateTurnInHistory } from '../storage/history.ts';
 import { toolsFor } from '../tools/index.ts';
 import { ToolError, type Tool, type ToolContext } from '../tools/types.ts';
@@ -108,16 +104,6 @@ async function persist(turn: AssistantTurn): Promise<void> {
   await runStore.setValue({ ...Object.fromEntries(kept), [turn.id]: turn });
 }
 
-export function resolveModes(
-  agent: AgentSettings,
-  caps: ModelCapabilities | null,
-): { vision: boolean; toolMode: 'native' | 'text' } {
-  const vision = agent.vision === 'on' || (agent.vision === 'auto' && caps?.vision === true);
-  const toolMode =
-    agent.toolMode === 'auto' ? (caps && !caps.tools ? 'text' : 'native') : agent.toolMode;
-  return { vision, toolMode };
-}
-
 export interface AgentRunOptions {
   /** Saved conversation to update with the final reply. */
   conversationId?: string;
@@ -129,6 +115,8 @@ export interface AgentRunOptions {
   unattended?: boolean;
   /** Title for the run's tab group. */
   groupTitle?: string;
+  /** Files the user attached, which upload_file can put on a page. */
+  files?: UploadableFile[];
 }
 
 export async function startAgentRun(
@@ -231,6 +219,13 @@ export async function startAgentRun(
         id,
         messages,
         startingPoint: `Starting tab ${String(target.id)}: ${target.title ?? ''} — ${target.url ?? 'new tab'}`,
+        ...(options.files?.length
+          ? {
+              attachedFiles: options.files.map(
+                (f) => `${f.name} (${f.mimeType}, ${formatSize(f.size)})`,
+              ),
+            }
+          : {}),
       },
       {
         server: settings.server,
@@ -245,6 +240,7 @@ export async function startAgentRun(
           authorize: (request) => gate.authorize(request),
           recorder,
           runTool,
+          ...(options.files?.length ? { attachments: options.files } : {}),
           proposePlan: async (plan) => {
             const decision = await askUser(
               id,

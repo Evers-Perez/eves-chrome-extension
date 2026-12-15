@@ -25,6 +25,8 @@ export interface AgentRunInput {
   messages: ChatMessage[];
   /** One line about where the agent starts, e.g. the current tab. */
   startingPoint: string;
+  /** Files the user attached that upload_file can use, one line each. */
+  attachedFiles?: string[];
 }
 
 export interface AgentDeps {
@@ -95,6 +97,7 @@ export async function runAgent(input: AgentRunInput, deps: AgentDeps): Promise<A
     content: agentSystemPrompt({
       vision: deps.toolContext.vision,
       startingPoint: input.startingPoint,
+      ...(input.attachedFiles ? { attachedFiles: input.attachedFiles } : {}),
       ...(deps.requirePlan ? { requirePlan: true } : {}),
       ...(toolMode === 'text' ? { textTools: textToolsPrompt(deps.tools) } : {}),
     }),
