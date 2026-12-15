@@ -86,11 +86,19 @@ commit in a pull request and the pull request title.
 
 **Granularity:** one feature or fix per commit, with its tests in the same
 commit. Use a branch per issue (`feat/...`, `fix/...`) and open a pull request
-into `main`.
+into `develop`. Pull requests into `develop` are squash merged once CI passes.
 
-Releases are automatic: release-please reads the commit history, opens a
-release pull request with the version bump and changelog, and attaches the
-built zip to the GitHub release when that pull request is merged. `feat`
+**Branches:** `develop` collects finished work; `main` holds what has been
+released or is about to be. Only the maintainer merges into `main`, with a
+pull request from `develop` titled `chore: merge develop into main` and
+merged with a merge commit (not squashed), so every commit from `develop`
+reaches `main` and the changelog. Issues close when their commit reaches
+`main`.
+
+Releases are automatic: release-please reads the commit history of `main`,
+opens a release pull request with the version bump and changelog, and
+attaches the built zip to the GitHub release when that pull request is
+merged. `feat`
 commits bump the minor version and `fix` commits the patch version (before
 1.0, a breaking change bumps the minor version).
 
