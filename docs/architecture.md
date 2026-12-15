@@ -96,6 +96,13 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   wins. Sites without an entry use the default (`ask`), except those on the
   built-in blocklist (banking, payments, password managers, account security,
   government identity), which are blocked until the user allows them.
+- **Ask / Auto** (the side panel's switch in browse mode): sets that default,
+  `permissions.defaultPolicy`, to `ask` or `allow`; it is the same setting as
+  "Other sites" on the settings page. Auto never overrides blocked sites, the
+  blocklist, sites explicitly set to `ask`, risky-action confirmation or a
+  required plan. A run watches the settings, so a switch mid-task applies
+  from the next action, and the on-page indicator says when it is acting
+  without asking.
 - **Gate** (`src/permissions/gate.ts`): every tool calls `authorize()` before
   it touches a page. Blocked sites refuse everything, including reading.
   Reading, scrolling, hovering and navigating need no approval elsewhere;

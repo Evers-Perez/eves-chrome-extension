@@ -304,6 +304,16 @@ button.icon {
   font-weight: 600;
 }
 
+.approval-switch {
+  margin-right: 0;
+}
+
+/* Auto is the one to notice: it stands out in the accent colour. */
+.approval-switch button.auto[aria-checked='true'] {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
 .steps {
   list-style: none;
   margin: 0;

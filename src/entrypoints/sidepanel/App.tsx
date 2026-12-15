@@ -64,6 +64,36 @@ function ModelPicker({ settings }: { settings: Settings }) {
   );
 }
 
+/**
+ * Ask or Auto for browse mode. Auto lets the agent act without asking on
+ * sites you haven't set; it is the "Other sites" permission in the settings.
+ * Blocked sites stay blocked, and risky actions are still confirmed.
+ */
+function ApprovalSwitch({ settings }: { settings: Settings }) {
+  const current = settings.permissions.defaultPolicy;
+  return (
+    <div className="mode-switch approval-switch" role="radiogroup" aria-label="Approvals">
+      {(['ask', 'allow'] as const).map((policy) => (
+        <button
+          key={policy}
+          type="button"
+          role="radio"
+          aria-checked={current === policy}
+          className={policy === 'allow' ? 'auto' : undefined}
+          title={
+            policy === 'ask'
+              ? 'Ask before clicking, typing or pressing keys on sites you have not allowed'
+              : 'Act without asking on sites you have not set. Blocked sites stay blocked, and risky actions are still confirmed if that setting is on.'
+          }
+          onClick={() => void updateSettings({ permissions: { defaultPolicy: policy } })}
+        >
+          {policy === 'ask' ? 'Ask' : 'Auto'}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const chat = useChat();
@@ -277,8 +307,10 @@ export function App() {
                 {browse ? (
                   <p className="muted">
                     Give <strong>{settings.server.model}</strong> a task. It works in this tab and
-                    any tabs it opens, in a group named Eves, and asks before acting on sites you
-                    have not allowed.
+                    any tabs it opens, in a group named Eves, and{' '}
+                    {settings.permissions.defaultPolicy === 'allow'
+                      ? 'acts without asking on sites you have not set (Auto).'
+                      : 'asks before acting on sites you have not allowed.'}
                   </p>
                 ) : (
                   <>
@@ -349,16 +381,19 @@ export function App() {
                     </button>
                   </div>
                 )}
-                {configured && browse && !recording && (
+                {configured && browse && (
                   <div className="accessories">
-                    <button
-                      type="button"
-                      className="chip"
-                      title="Do a task yourself while Eves watches, then save it as a shortcut"
-                      onClick={() => void startRecording()}
-                    >
-                      <span aria-hidden="true">●</span> Record a workflow
-                    </button>
+                    <ApprovalSwitch settings={settings} />
+                    {!recording && (
+                      <button
+                        type="button"
+                        className="chip"
+                        title="Do a task yourself while Eves watches, then save it as a shortcut"
+                        onClick={() => void startRecording()}
+                      >
+                        <span aria-hidden="true">●</span> Record a workflow
+                      </button>
+                    )}
                   </div>
                 )}
                 {configured && !browse && (

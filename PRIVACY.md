@@ -81,7 +81,9 @@ account can read.
 
 ## Your control
 
-- Eves acts only on sites you allow, or after you approve each action.
+- Eves acts only on sites you allow, or after you approve each action. If
+  you switch browse mode to Auto, it also acts without asking on sites you
+  haven't set; you can switch back to Ask at any time.
   Risky actions (buying, deleting, sending, passwords, uploads) are always
   confirmed, and banking and payment sites are blocked by default.
 - You can stop any task from the panel or from the bar Eves shows on the page.

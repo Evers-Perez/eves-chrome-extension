@@ -52,12 +52,12 @@ export function SitePermissions(props: {
             onChange({ defaultPolicy: e.target.value as PermissionSettings['defaultPolicy'] });
           }}
         >
-          <option value="ask">Ask before acting</option>
-          <option value="allow">Allow acting without asking</option>
+          <option value="ask">Ask before acting (Ask)</option>
+          <option value="allow">Allow acting without asking (Auto)</option>
         </select>
         <p className="muted small">
           Reading pages and navigating never need approval. Clicking, typing and pressing keys do,
-          unless the site is allowed.
+          unless the site is allowed. The Ask / Auto switch in the side panel changes this too.
         </p>
       </div>
 

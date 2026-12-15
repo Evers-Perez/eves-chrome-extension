@@ -21,6 +21,7 @@ import {
   isConfigured,
   loadSettings,
   updateSettings,
+  watchSettings,
   type AgentSettings,
 } from '../storage/settings.ts';
 import { updateTurnInHistory } from '../storage/history.ts';
@@ -145,6 +146,7 @@ export async function startAgentRun(
   };
 
   const recorder = new GifRecorder();
+  let unwatchSettings: (() => void) | undefined;
   try {
     const settings = await loadSettings();
     if (!isConfigured(settings)) {
@@ -190,6 +192,13 @@ export async function startAgentRun(
       },
       newId: () => crypto.randomUUID(),
     });
+    // Permission changes made during the run, such as switching between Ask
+    // and Auto in the panel, apply from the next action. Whether a plan is
+    // required stays as it was, since the tools offered depend on it.
+    const { requirePlan } = permissions;
+    unwatchSettings = watchSettings((latest) => {
+      permissions = { ...latest.permissions, requirePlan };
+    });
 
     // Each step shows the on-page indicator on the tab it works in and, while
     // recording, adds a frame to the GIF.
@@ -200,7 +209,9 @@ export async function startAgentRun(
     }).map((tool): Tool<never> => ({
       ...tool,
       run: async (args, ctx) => {
-        await showIndicator(ctx.tabs.currentTabId);
+        await showIndicator(ctx.tabs.currentTabId, {
+          auto: permissions.defaultPolicy === 'allow',
+        });
         const result = await tool.run(args, ctx);
         if (recorder.recording && tool.name !== 'gif_recording') {
           const caption = result.summary ? `${tool.name}: ${result.summary}` : tool.name;
@@ -271,6 +282,7 @@ export async function startAgentRun(
       message: err instanceof Error ? err.message : String(err),
     });
   } finally {
+    unwatchSettings?.();
     // Save a recording the model forgot to stop.
     if (recorder.recording) await recorder.stop().catch(() => undefined);
     if (run.turn.status === 'streaming') {
