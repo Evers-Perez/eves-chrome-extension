@@ -33,7 +33,12 @@ test('requests to the configured server arrive without the extension Origin head
   await page.evaluate(async (u) => {
     await fetch(`${u}/v1/models`, { method: 'POST' });
   }, other);
-  expect(llm.requests.at(-1)?.headers.origin).toBe(`chrome-extension://${extensionId}`);
+  // The settings page also fetches the model list from the configured server,
+  // so find this request by its host rather than taking the last one.
+  const toOther = llm.requests.findLast(
+    (r) => r.method === 'POST' && r.headers.host?.startsWith('localhost:') === true,
+  );
+  expect(toOther?.headers.origin).toBe(`chrome-extension://${extensionId}`);
 
   // A web page's own request to the server keeps its Origin header, so the
   // server can still refuse sites that try to call it.
