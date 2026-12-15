@@ -1,8 +1,10 @@
 // The side panel's conversation: the turns it shows, how background events
 // update them, and how they become messages for the model.
+import { attachmentParts, compactAttachment, type Attachment } from '../files/attachments.ts';
 import type { ApprovalRequest } from '../permissions/gate.ts';
-import type { ChatMessage, Usage } from '../providers/types.ts';
+import type { ChatMessage, ContentPart, Usage } from '../providers/types.ts';
 import type { BackgroundEvent } from './protocol.ts';
+import { formatInvokedSkill, type InvokedSkill } from './skills.ts';
 
 export interface PageContext {
   title: string;
@@ -19,6 +21,10 @@ export interface UserTurn {
   page?: PageContext;
   /** Name of the shortcut the message came from. */
   shortcut?: string;
+  /** Files sent with the message, already fitted to the context budget. */
+  attachments?: Attachment[];
+  /** The skill the user chose with /name, sent with the message. */
+  skill?: InvokedSkill;
 }
 
 export type AssistantStatus = 'streaming' | 'done' | 'stopped' | 'error';
@@ -54,6 +60,8 @@ export interface AssistantTurn {
   steps?: AgentStep[];
   /** An action waiting for the user's approval. */
   approval?: ApprovalRequest;
+  /** Skills (and later saved files) the model loaded for this reply. */
+  used?: { kind: 'skill' | 'file'; name: string }[];
 }
 
 export type Turn = UserTurn | AssistantTurn;
@@ -110,6 +118,11 @@ export function applyToTurn(
           at === -1 ? [...steps, event.step] : steps.map((s, i) => (i === at ? event.step : s)),
       };
     }
+    case 'chat.used': {
+      const used = turn.used ?? [];
+      if (used.some((u) => u.kind === event.kind && u.name === event.name)) return turn;
+      return { ...turn, used: [...used, { kind: event.kind, name: event.name }] };
+    }
     case 'agent.reset_content':
       return { ...turn, content: '' };
     case 'agent.snapshot':
@@ -160,16 +173,39 @@ export function formatPageContext(page: PageContext): string {
   return `<page title="${escapeAttr(page.title)}" url="${escapeAttr(page.url)}"${note}>\n${page.text}\n</page>`;
 }
 
-/** Converts the visible turns into the message list sent to the model. */
-export function toModelMessages(turns: Turn[]): ChatMessage[] {
+function userContent(turn: UserTurn, vision: boolean): string | ContentPart[] {
+  const parts: ContentPart[] = [
+    ...(turn.skill ? [{ type: 'text' as const, text: formatInvokedSkill(turn.skill) }] : []),
+    ...(turn.page ? [{ type: 'text' as const, text: formatPageContext(turn.page) }] : []),
+    ...attachmentParts(turn.attachments ?? [], vision),
+    ...(turn.text ? [{ type: 'text' as const, text: turn.text }] : []),
+  ];
+  // Plain text unless there is an image: some servers only take strings.
+  const texts = parts.flatMap((p) => (p.type === 'text' ? [p.text] : []));
+  return texts.length === parts.length ? texts.join('\n\n') : parts;
+}
+
+/**
+ * Converts the visible turns into the message list sent to the model.
+ * `vision` says whether attached images can be sent.
+ */
+export function toModelMessages(turns: Turn[], options: { vision?: boolean } = {}): ChatMessage[] {
   const out: ChatMessage[] = [];
   for (const turn of turns) {
     if (turn.role === 'user') {
-      const content = turn.page ? `${formatPageContext(turn.page)}\n\n${turn.text}` : turn.text;
-      out.push({ role: 'user', content });
+      out.push({ role: 'user', content: userContent(turn, options.vision ?? false) });
     } else if (turn.content && turn.status !== 'error') {
       out.push({ role: 'assistant', content: turn.content });
     }
   }
   return out;
+}
+
+/** Turns as saved: attachments without raw bytes, and within the size cap. */
+export function compactTurns(turns: Turn[]): Turn[] {
+  return turns.map((t) =>
+    t.role === 'user' && t.attachments
+      ? { ...t, attachments: t.attachments.map(compactAttachment) }
+      : t,
+  );
 }

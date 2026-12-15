@@ -2,6 +2,7 @@ import { browser } from 'wxt/browser';
 import { screenshot } from '../browser/capture.ts';
 import { putFile } from '../browser/page-actions.ts';
 import { runInTab } from '../browser/scripting.ts';
+import { listFiles, loadFileContent } from '../storage/files.ts';
 import { authorizeCurrentTab } from './authorize.ts';
 import { settle } from './targets.ts';
 import { defineTool, stringArg, ToolError, type ToolContext } from './types.ts';
@@ -49,12 +50,68 @@ export function guessMimeType(name: string): string {
 }
 
 async function loadFile(
-  args: { name?: unknown; content?: unknown; url?: unknown; screenshot?: unknown },
+  args: {
+    name?: unknown;
+    content?: unknown;
+    url?: unknown;
+    screenshot?: unknown;
+    attachment?: unknown;
+    saved_file?: unknown;
+  },
   ctx: ToolContext,
 ): Promise<FileData> {
-  const sources = [args.content !== undefined, args.url !== undefined, args.screenshot === true];
+  const sources = [
+    args.content !== undefined,
+    args.url !== undefined,
+    args.screenshot === true,
+    args.attachment !== undefined,
+    args.saved_file !== undefined,
+  ];
   if (sources.filter(Boolean).length !== 1) {
-    throw new ToolError('Give exactly one of "content", "url" or "screenshot": true.');
+    throw new ToolError(
+      'Give exactly one of "content", "url", "attachment", "saved_file" or "screenshot": true.',
+    );
+  }
+  if (args.saved_file !== undefined) {
+    const wanted = stringArg(args, 'saved_file').trim();
+    const files = await listFiles();
+    const file =
+      files.find((f) => f.name === wanted) ??
+      files.find((f) => f.name.toLowerCase() === wanted.toLowerCase());
+    const data = file && (await loadFileContent(file.id))?.data;
+    if (!file || !data) {
+      throw new ToolError(`The user has no saved file named "${wanted}".`);
+    }
+    const name = typeof args.name === 'string' && args.name.trim() ? args.name : file.name;
+    return {
+      name,
+      mimeType: file.mimeType || guessMimeType(name),
+      base64: data,
+      size: file.size,
+      from: 'your saved files',
+    };
+  }
+  if (args.attachment !== undefined) {
+    const wanted = stringArg(args, 'attachment').trim();
+    const files = ctx.attachments ?? [];
+    const file =
+      files.find((f) => f.name === wanted) ??
+      files.find((f) => f.name.toLowerCase() === wanted.toLowerCase());
+    if (!file) {
+      throw new ToolError(
+        files.length
+          ? `No attached file is named "${wanted}". Attached: ${files.map((f) => f.name).join(', ')}.`
+          : 'The user has not attached any files to this task.',
+      );
+    }
+    const name = typeof args.name === 'string' && args.name.trim() ? args.name : file.name;
+    return {
+      name,
+      mimeType: file.mimeType || guessMimeType(name),
+      base64: file.base64,
+      size: file.size,
+      from: 'a file you attached',
+    };
   }
   if (typeof args.content === 'string') {
     const name = stringArg(args, 'name');
@@ -114,10 +171,12 @@ export const uploadFile = defineTool<{
   content?: string;
   url?: string;
   screenshot?: boolean;
+  attachment?: string;
+  saved_file?: string;
 }>({
   name: 'upload_file',
   description:
-    'Put a file into a file input or drop zone (by ref). The file comes from exactly one of: content (text you write, with name like "notes.txt"), url (downloaded, up to 10 MB), or screenshot: true (the current tab as a JPEG).',
+    'Put a file into a file input or drop zone (by ref). The file comes from exactly one of: attachment (the name of a file the user attached), saved_file (the name of one of the user\'s saved files), content (text you write, with name like "notes.txt"), url (downloaded, up to 10 MB), or screenshot: true (the current tab as a JPEG).',
   parameters: {
     type: 'object',
     properties: {
@@ -126,6 +185,8 @@ export const uploadFile = defineTool<{
       content: { type: 'string' },
       url: { type: 'string' },
       screenshot: { type: 'boolean' },
+      attachment: { type: 'string', description: 'Name of a file the user attached.' },
+      saved_file: { type: 'string', description: "Name of one of the user's saved files." },
     },
     required: ['ref'],
   },

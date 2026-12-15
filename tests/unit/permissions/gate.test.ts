@@ -107,6 +107,44 @@ describe('PermissionGate', () => {
     // Sites outside the plan still prompt.
     await expect(gate.authorize(click('https://b.test/'))).rejects.toThrow(/declined/);
   });
+
+  // Auto, the panel's switch, is the "Other sites: allow" default.
+  describe('in Auto', () => {
+    const auto: Partial<PermissionSettings> = { defaultPolicy: 'allow' };
+
+    it('acts without asking on sites that would ask, and on allowed sites', async () => {
+      const { gate, ask } = setup({ ...auto, sites: { 'shop.test': 'allow' } });
+      await gate.authorize(click('https://a.test/'));
+      await gate.authorize(click('https://shop.test/'));
+      expect(ask).not.toHaveBeenCalled();
+    });
+
+    it('still asks on a site explicitly set to Ask', async () => {
+      const { gate, ask } = setup({ ...auto, sites: { 'careful.test': 'ask' } });
+      await expect(gate.authorize(click('https://careful.test/'))).rejects.toThrow(/declined/);
+      expect(ask).toHaveBeenCalledWith(expect.objectContaining({ site: 'careful.test' }));
+    });
+
+    it('still refuses blocked sites and the blocklist', async () => {
+      const { gate, ask } = setup({ ...auto, sites: { 'news.test': 'block' } });
+      await expect(gate.authorize(click('https://news.test/'))).rejects.toThrow(/Not allowed/);
+      await expect(gate.authorize(click('https://paypal.com/'))).rejects.toThrow(/blocklist/);
+      expect(ask).not.toHaveBeenCalled();
+    });
+
+    it('still confirms risky actions while that setting is on', async () => {
+      const { gate, ask } = setup(auto, ['once']);
+      await gate.authorize(click('https://a.test/', 'Place order'));
+      expect(ask).toHaveBeenCalledWith(
+        expect.objectContaining({ risk: expect.stringMatching(/spends money/) as string }),
+      );
+    });
+
+    it('still requires an approved plan when set', async () => {
+      const { gate } = setup({ ...auto, requirePlan: true });
+      await expect(gate.authorize(click('https://a.test/'))).rejects.toThrow(/propose_plan/);
+    });
+  });
 });
 
 describe('riskOf', () => {

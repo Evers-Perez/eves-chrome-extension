@@ -1,0 +1,53 @@
+name: Bug report
+description: Something in Eves does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Found a security problem? Do not open an issue: report it privately
+        through the Security tab, as [SECURITY.md](https://github.com/Evers-Perez/eves-chrome-extension/blob/main/SECURITY.md) explains.
+
+        Leave your server address, API key and private page content out of this report.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Ask Eves to ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Eves version
+      description: Shown on chrome://extensions.
+    validations:
+      required: true
+  - type: input
+    id: chrome
+    attributes:
+      label: Chrome version and OS
+      placeholder: Chrome 131, macOS 15
+    validations:
+      required: true
+  - type: input
+    id: server
+    attributes:
+      label: LLM server and model
+      placeholder: Ollama 0.5, qwen2.5:14b
+  - type: textarea
+    id: logs
+    attributes:
+      label: Errors or logs
+      description: From the side panel, or the service worker console on chrome://extensions.
+      render: text

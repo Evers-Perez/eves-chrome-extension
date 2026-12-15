@@ -1,4 +1,5 @@
 @import '../../ui/base.css';
+@import '../../ui/files.css';
 
 html,
 body,
@@ -304,6 +305,16 @@ button.icon {
   font-weight: 600;
 }
 
+.approval-switch {
+  margin-right: 0;
+}
+
+/* Auto is the one to notice: it stands out in the accent colour. */
+.approval-switch button.auto[aria-checked='true'] {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
 .steps {
   list-style: none;
   margin: 0;
@@ -431,33 +442,137 @@ button.icon {
   overflow: auto;
 }
 
-.history {
+/* The chat and anything shown over it, such as History. */
+.panel-body {
   flex: 1;
-  overflow-y: auto;
-  padding: 8px 12px 16px;
+  min-height: 0;
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+}
+
+.chat {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+button.icon[aria-pressed='true'],
+button.icon[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+/* A view over the chat: its own surface, title bar and way back. It covers
+   the composer too, so typing can't go to a chat you can't see. */
+.panel-view {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-subtle);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -6px 18px rgb(0 0 0 / 12%);
+  animation: panel-view-in 160ms ease-out;
+}
+
+.panel-view:focus {
+  outline: none;
+}
+
+@keyframes panel-view-in {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-view {
+    animation: none;
+  }
+}
+
+.panel-view-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-raised);
+}
+
+.panel-view-bar h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 15px;
+}
+
+.panel-view-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.panel-view-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.history {
+  padding: 10px 12px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.history-search {
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  border-radius: 8px;
+  padding: 7px 10px;
+}
+
+.history-group h3 {
+  margin: 0 0 4px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 
 .history ul {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  overflow: hidden;
 }
 
 .history li {
   display: flex;
   align-items: center;
   gap: 4px;
-  border-radius: var(--radius);
+  padding-right: 4px;
+  border-left: 3px solid transparent;
+}
+
+.history li + li {
+  border-top: 1px solid var(--border);
 }
 
 .history li.current {
   background: var(--accent-soft);
+  border-left-color: var(--accent);
 }
 
 .history-open {
@@ -468,7 +583,8 @@ button.icon {
   align-items: flex-start;
   gap: 2px;
   text-align: left;
-  padding: 6px 8px;
+  padding: 8px 8px 8px 9px;
+  border-radius: 0;
 }
 
 .history-title {
@@ -478,7 +594,21 @@ button.icon {
   white-space: nowrap;
 }
 
-.history > button {
+.history li.current .history-title {
+  font-weight: 600;
+}
+
+.history-badge {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 0 6px;
+  margin-right: 6px;
+}
+
+.history-clear {
   align-self: flex-start;
 }
 
@@ -610,4 +740,124 @@ button.icon {
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 6px;
+}
+
+/* Files attached to the next message, and on sent messages. */
+.panel.dropping .composer-box {
+  border-color: var(--accent);
+  border-style: dashed;
+  background: var(--accent-soft);
+}
+
+.composer .attach {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  flex-shrink: 0;
+  margin-left: -6px;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+}
+
+.attachments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.attachment {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  padding: 2px 2px 2px 8px;
+  min-width: 0;
+}
+
+.attachment.warn {
+  border-color: var(--danger);
+}
+
+.attachment-name {
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.attachment-meta {
+  color: var(--text-muted);
+  white-space: nowrap;
+  margin-left: auto;
+}
+
+.attachment-remove {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  flex-shrink: 0;
+  font-size: 12px;
+}
+
+.sent-attachments {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.composer .notice {
+  margin: 0;
+}
+
+.menu-kind {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 6px;
+  margin-left: 4px;
+}
+
+.skill-chip {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.used {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.attachment-keep {
+  font-size: 12px;
+  padding: 0 6px;
+  height: 24px;
+}
+
+.attachment-saved {
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 0 4px;
+}
+
+.files-view {
+  padding: 12px;
 }

@@ -96,6 +96,13 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   wins. Sites without an entry use the default (`ask`), except those on the
   built-in blocklist (banking, payments, password managers, account security,
   government identity), which are blocked until the user allows them.
+- **Ask / Auto** (the side panel's switch in browse mode): sets that default,
+  `permissions.defaultPolicy`, to `ask` or `allow`; it is the same setting as
+  "Other sites" on the settings page. Auto never overrides blocked sites, the
+  blocklist, sites explicitly set to `ask`, risky-action confirmation or a
+  required plan. A run watches the settings, so a switch mid-task applies
+  from the next action, and the on-page indicator says when it is acting
+  without asking.
 - **Gate** (`src/permissions/gate.ts`): every tool calls `authorize()` before
   it touches a page. Blocked sites refuse everything, including reading.
   Reading, scrolling, hovering and navigating need no approval elsewhere;
@@ -144,9 +151,9 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   the user sees and approves each script.
 - **Window size** (`src/tools/resize-window.ts`): `windows.update` on the
   agent tab's window.
-- **Uploads** (`src/tools/upload.ts`): the file is text the model wrote, a
-  download (up to 10 MB, fetched without cookies, and refused from blocked
-  sites), or a screenshot. It is built in the page's isolated world and set on
+- **Uploads** (`src/tools/upload.ts`): the file is one the user attached to
+  the task, text the model wrote, a download (up to 10 MB, fetched without
+  cookies, and refused from blocked sites), or a screenshot. It is built in the page's isolated world and set on
   a file input with `DataTransfer`, or dropped on a drop zone. Uploads always
   count as risky, so each one is confirmed.
 - **Recordings** (`src/browser/recorder.ts`, `src/lib/gif.ts`): while the
@@ -158,6 +165,76 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   captured.
 - **Batch** (`src/tools/batch.ts`): runs up to 20 tool calls in order in one
   step, each through the same permission checks, and stops at the first error.
+
+## Attachments
+
+- **Reading** (`src/files/read.ts`): in the side panel. Text files are decoded
+  as UTF-8 (and refused if they look binary), images are downscaled on a
+  canvas to at most 1568 px on the longer side, and PDF text is pulled out
+  with pdf.js, which is loaded only when a PDF is attached. Its WebAssembly
+  decoders stay off, since the extension's CSP does not allow them and only
+  text is needed.
+- **Budget** (`src/files/attachments.ts`): the files in one message may take
+  half of the context budget. Earlier files keep their text and later ones are
+  cut, with a note to the model saying how much it sees. Each attachment keeps
+  its full text until it is sent, so removing a file lets the others grow back.
+- **To the model** (`toModelMessages`): text and PDFs go in `<file>` tags
+  before the message; images go as image parts only when the model accepts
+  images (from Ollama's `/api/show`, or the Screenshots setting), and as a
+  one-line note otherwise. A message without images stays a plain string.
+- **Saving**: attachments are saved with the conversation without their raw
+  bytes, with only the text that was sent, and only by name above 512 KB.
+  The raw bytes (up to 10 MB) stay in memory and go with a browse task, so
+  `upload_file` can put the file on a page. The agent's screenshot budget
+  never drops images in the conversation it was given, only its own.
+
+## Saved files
+
+- **Storage** (`src/storage/files.ts`): an index of metadata (name, type,
+  size, date, pinned, description) plus one `chrome.storage.local` item per
+  file with what the model reads (text, or a downscaled image) and the
+  original bytes, for uploads and downloads. Up to 10 MB per file and 200 MB
+  in all. Clearing the history leaves them alone.
+- **Files view** (`src/ui/SavedFiles.tsx`): the same component in the side
+  panel (a `PanelView`, like History) and on the settings page. Files are
+  read with the same code as attachments; an attached file can also be saved
+  from its chip.
+- **`@` in the composer**: matches saved file names like `/` matches
+  shortcuts. Choosing one adds it as an attachment (with `savedId`), so it is
+  fitted to the budget and sent like any attached file.
+- **Pinned files** (`src/agent/saved-files.ts`): like skills, the model sees
+  only names and descriptions, and `read_saved_file` returns a file's text
+  (cut to the file budget) or, for models that can see, its image. Chat
+  offers the tool only when something is pinned; each file read shows as
+  "Used file" above the reply. `upload_file` can also take `saved_file`, so
+  a browse task can upload any saved file, with approval.
+
+## Skills
+
+- **Format** (`src/skills/format.ts`): a `SKILL.md` with a front matter
+  header (`name`, `description`, and `disable-model-invocation` for "only
+  when I type it"), then Markdown instructions, plus text reference files
+  beside it. Other header keys are ignored, so skills written for other
+  agents import as they are. Imports keep only text files; scripts and
+  binaries are listed as left out. `src/skills/zip.ts` reads stored and
+  deflated zips (deflate through `DecompressionStream`) and writes stored
+  ones.
+- **Storage** (`src/storage/skills.ts`): one `chrome.storage.local` item,
+  sorted by name. Skills and shortcuts share names, so `/name` is never
+  ambiguous. Three example skills are added once, as "only when I type it",
+  so they show the format without changing any conversation.
+- **Chosen with `/`**: the composer offers shortcuts and skills in one menu.
+  Choosing a skill puts `/name ` in the box; on send, the skill's
+  instructions are copied into the user turn (`turn.skill`), so a saved
+  conversation keeps what was sent even if the skill changes later.
+- **Picked by the model** (`src/agent/skills.ts`): enabled skills that aren't
+  typed-only are listed by name and description in the system prompt, and
+  `load_skill` returns a skill's instructions or one of its reference files.
+  In browse mode it is one more tool. Plain chat gets it too, but only when
+  there is something to load: `runChat` then allows up to three rounds of
+  `load_skill` before a final round without tools, and reports each skill
+  it loaded with a `chat.used` event, shown above the reply. Models without
+  tool calling get the tool described in the prompt, as in browse mode.
 
 ## Workflows (Phase 5)
 

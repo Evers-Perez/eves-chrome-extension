@@ -66,3 +66,84 @@ test('an agent run that ends after the panel closed is saved to history', async 
     )
     .toContain('The cheapest rock is the river pebble.');
 });
+
+test('history opens as its own view over the chat and closes back to it', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  llm.setPage('/shop', shop);
+  const { panel } = await setUpAgent(context, extensionId, llm, { path: '/shop', mode: 'chat' });
+  // Seven saved conversations, two of them from yesterday, so the search box
+  // and the date groups show.
+  await panel.evaluate(async () => {
+    const day = 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    const titles = ['Otters', 'Granite', 'Tides', 'Ferns', 'Comets', 'Moss', 'Basalt'];
+    const index = titles.map((title, i) => ({
+      id: `c${String(i)}`,
+      title,
+      createdAt: now - i,
+      updatedAt: i < 5 ? now - i : now - day - i,
+      turns: 2,
+      source: 'panel',
+    }));
+    const items: Record<string, unknown> = { history: index };
+    for (const c of index) {
+      items[`conversation:${c.id}`] = [
+        { id: `${c.id}u`, role: 'user', text: c.title },
+        {
+          id: `${c.id}a`,
+          role: 'assistant',
+          content: `About ${c.title}.`,
+          reasoning: '',
+          status: 'done',
+          startedAt: now,
+        },
+      ];
+    }
+    await chrome.storage.local.set(items);
+  });
+  await panel.reload();
+
+  const toggle = panel.getByRole('button', { name: 'History', exact: true });
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  const view = await openHistory(panel);
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(view.getByRole('heading', { name: 'History', level: 2 })).toBeVisible();
+  await expect(view).toBeFocused();
+  // The composer sits under the view and can't be reached.
+  const message = panel.getByRole('textbox', { name: 'Message' });
+  await message.evaluate((el) => {
+    el.focus();
+  });
+  await expect(message).not.toBeFocused();
+  await expect(view).toBeFocused();
+
+  await expect(view.getByRole('list', { name: 'Today' }).getByRole('listitem')).toHaveCount(5);
+  await expect(view.getByRole('list', { name: 'Yesterday' }).getByRole('listitem')).toHaveCount(2);
+  await view.getByRole('searchbox', { name: 'Search conversations' }).fill('er');
+  await expect(view.getByRole('listitem')).toHaveText([/Otters/, /Ferns/]);
+  // Escape clears the search first, then closes the view.
+  await panel.keyboard.press('Escape');
+  await expect(view.getByRole('listitem')).toHaveCount(7);
+  await panel.keyboard.press('Escape');
+  await expect(view).toBeHidden();
+  await expect(toggle).toBeFocused();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+
+  // Picking a conversation opens it, marks it as current and puts focus in
+  // the message box.
+  await toggle.click();
+  await view.getByRole('button', { name: /^Ferns/ }).click();
+  await expect(panel.getByText('About Ferns.')).toBeVisible();
+  await expect(panel.getByRole('textbox', { name: 'Message' })).toBeFocused();
+  await toggle.click();
+  await expect(view.getByRole('button', { name: /^Ferns/ })).toHaveAttribute(
+    'aria-current',
+    'true',
+  );
+  await view.getByRole('button', { name: 'Back to chat' }).click();
+  await expect(view).toBeHidden();
+  await expect(toggle).toBeFocused();
+});

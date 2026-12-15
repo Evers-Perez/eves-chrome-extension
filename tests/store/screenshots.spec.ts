@@ -166,3 +166,33 @@ test('4: shortcuts and schedules', async ({ context, extensionId, llm }) => {
   });
   await page.screenshot({ path: `${OUT}/4-shortcuts.png` });
 });
+
+test('5: files and skills', async ({ context, extensionId, llm }) => {
+  llm.setPage('/', site('store'));
+  llm.setModels(MODELS);
+  const { site: shop, panel } = await setUpAgent(context, extensionId, llm, {
+    path: '/',
+    model: 'qwen3:27b',
+    mode: 'chat',
+  });
+  await panel.getByLabel('Files to attach').setInputFiles({
+    name: 'rock-order-2041.pdf',
+    mimeType: 'application/pdf',
+    buffer: readFileSync(new URL('../fixtures/invoice.pdf', import.meta.url)),
+  });
+  await expect(panel.getByRole('list', { name: 'Attached files' })).toBeVisible();
+  const box = panel.getByLabel('Message', { exact: true });
+  await box.fill('/table');
+  await box.press('Enter');
+  await box.pressSequentially('of what I ordered');
+  llm.enqueue({
+    content:
+      '| Item | Qty | Price |\n| --- | --- | --- |\n| Flat slate | 2 | $24.00 |\n| Smooth river rock | 1 | $8.50 |\n| Shipping | | $10.00 |\n\n3 rows; the total due is **42.50 EUR**. None left out.',
+  });
+  await box.press('Enter');
+  await expect(panel.getByText('None left out.')).toBeVisible();
+  // Show the menu, with skills next to shortcuts.
+  await box.fill('/');
+  await expect(panel.getByRole('listbox', { name: 'Shortcuts and skills' })).toBeVisible();
+  await sideBySide(shop, panel, '5-skills.png');
+});

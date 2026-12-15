@@ -13,8 +13,11 @@ import {
   type ToolMode,
   type VisionMode,
 } from '../../storage/settings.ts';
+import { Appearance } from './Appearance.tsx';
 import { Bridge } from './Bridge.tsx';
 import { Shortcuts } from './Shortcuts.tsx';
+import { Skills } from './Skills.tsx';
+import { SavedFiles } from '../../ui/SavedFiles.tsx';
 import { SitePermissions } from './SitePermissions.tsx';
 import './options.css';
 
@@ -451,6 +454,15 @@ export function App() {
         </footer>
       </form>
 
+      <section className="standalone" aria-labelledby="appearance-heading">
+        <h2 id="appearance-heading">Appearance</h2>
+        <p className="muted">
+          For the side panel and this page. System follows your computer&apos;s light or dark mode.
+          Saved as soon as you pick one.
+        </p>
+        <Appearance />
+      </section>
+
       <section className="standalone" aria-labelledby="shortcuts-heading">
         <h2 id="shortcuts-heading">Shortcuts</h2>
         <p className="muted">
@@ -458,6 +470,27 @@ export function App() {
           saved on its own.
         </p>
         <Shortcuts />
+      </section>
+
+      <section className="standalone" aria-labelledby="skills-heading">
+        <h2 id="skills-heading">Skills</h2>
+        <p className="muted">
+          Instructions for tasks you do often, like how to fill in a form or the tone you write in.
+          Type <code>/name</code> in the side panel to use one. Unless a skill is set to &ldquo;only
+          when I type it&rdquo;, the model also sees its name and description and loads it when it
+          fits. Skills are instructions only: Eves never runs scripts from them.
+        </p>
+        <Skills />
+      </section>
+
+      <section className="standalone" aria-labelledby="files-heading">
+        <h2 id="files-heading">Saved files</h2>
+        <p className="muted">
+          Files kept in this browser to use again. Type <code>@</code> in a message to send one. Pin
+          a file, and the model sees its name and description in every conversation and reads it
+          when it is relevant. Files go only to your model server, and only when used.
+        </p>
+        <SavedFiles />
       </section>
 
       <section className="standalone" aria-labelledby="bridge-heading">

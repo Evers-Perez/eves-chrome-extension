@@ -1,4 +1,5 @@
 @import '../../ui/base.css';
+@import '../../ui/files.css';
 
 .options {
   max-width: 640px;
@@ -103,9 +104,17 @@
 }
 
 .options .site-name {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
   font-family: var(--mono, ui-monospace, monospace);
   overflow-wrap: anywhere;
+}
+
+/* base.css makes every select full width; in a site row the name gets the
+   leftover space instead, so it stays on one line unless it truly can't fit. */
+.options .site-list select {
+  flex: none;
+  width: auto;
 }
 
 .options .site-add {
@@ -119,6 +128,21 @@
 .options .error {
   color: var(--danger);
   margin: 0;
+}
+
+.options fieldset.choices {
+  border: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.options fieldset.choices legend {
+  font-weight: 500;
+  padding: 0;
+  margin-bottom: 4px;
 }
 
 .options section.standalone {
@@ -168,4 +192,99 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.options .skill-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.options .skill-list > li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 8px 8px 12px;
+}
+
+.options .skill-list > li:has(> fieldset) {
+  border: none;
+  padding: 0;
+}
+
+.options .skill-list > li:has(> fieldset) > fieldset {
+  flex: 1;
+}
+
+.options .skill-list > li.off .skill-info {
+  opacity: 0.6;
+}
+
+.options .skill-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.options .skill-name {
+  font-family: var(--mono);
+  font-weight: 600;
+}
+
+.options .skill-form textarea {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.options .skill-preview {
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 12px;
+  background: var(--bg-subtle);
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin: 6px 0 0;
+}
+
+.options .skill-import {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.options .label {
+  font-weight: 500;
+}
+
+.options .add-files {
+  align-self: flex-start;
+}
+
+.options .notice ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.options .notice p {
+  margin: 0;
 }

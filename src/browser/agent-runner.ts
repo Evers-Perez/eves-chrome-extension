@@ -8,21 +8,23 @@ import { browser, type Browser } from 'wxt/browser';
 import { storage } from 'wxt/utils/storage';
 import { applyToTurn, startAssistantTurn, type AssistantTurn } from '../agent/conversation.ts';
 import { runAgent } from '../agent/loop.ts';
+import { resolveModes } from '../agent/modes.ts';
+import { loadSkillTool, skillsPrompt } from '../agent/skills.ts';
+import { listSkills, pickableSkills } from '../storage/skills.ts';
+import { pinnedFilesPrompt, readSavedFileTool } from '../agent/saved-files.ts';
+import { fileBudgetChars } from '../files/attachments.ts';
+import { listFiles, pinnedFiles } from '../storage/files.ts';
 import type { BackgroundEvent } from '../agent/protocol.ts';
+import { formatSize, type UploadableFile } from '../files/attachments.ts';
 import { getOllamaCapabilities } from '../providers/ollama.ts';
-import type { ChatMessage, ModelCapabilities } from '../providers/types.ts';
+import type { ChatMessage } from '../providers/types.ts';
 import {
   PermissionGate,
   type ApprovalDecision,
   type ApprovalRequest,
 } from '../permissions/gate.ts';
 import { policyFor, type PermissionSettings } from '../permissions/policy.ts';
-import {
-  isConfigured,
-  loadSettings,
-  updateSettings,
-  type AgentSettings,
-} from '../storage/settings.ts';
+import { isConfigured, loadSettings, updateSettings, watchSettings } from '../storage/settings.ts';
 import { updateTurnInHistory } from '../storage/history.ts';
 import { toolsFor } from '../tools/index.ts';
 import { ToolError, type Tool, type ToolContext } from '../tools/types.ts';
@@ -107,16 +109,6 @@ async function persist(turn: AssistantTurn): Promise<void> {
   await runStore.setValue({ ...Object.fromEntries(kept), [turn.id]: turn });
 }
 
-export function resolveModes(
-  agent: AgentSettings,
-  caps: ModelCapabilities | null,
-): { vision: boolean; toolMode: 'native' | 'text' } {
-  const vision = agent.vision === 'on' || (agent.vision === 'auto' && caps?.vision === true);
-  const toolMode =
-    agent.toolMode === 'auto' ? (caps && !caps.tools ? 'text' : 'native') : agent.toolMode;
-  return { vision, toolMode };
-}
-
 export interface AgentRunOptions {
   /** Saved conversation to update with the final reply. */
   conversationId?: string;
@@ -128,6 +120,10 @@ export interface AgentRunOptions {
   unattended?: boolean;
   /** Title for the run's tab group. */
   groupTitle?: string;
+  /** Files the user attached, which upload_file can put on a page. */
+  files?: UploadableFile[];
+  /** Skills the user chose in the conversation, whose files load_skill can read. */
+  invokedSkills?: string[];
 }
 
 export async function startAgentRun(
@@ -145,6 +141,7 @@ export async function startAgentRun(
   };
 
   const recorder = new GifRecorder();
+  let unwatchSettings: (() => void) | undefined;
   try {
     const settings = await loadSettings();
     if (!isConfigured(settings)) {
@@ -190,17 +187,45 @@ export async function startAgentRun(
       },
       newId: () => crypto.randomUUID(),
     });
+    // Permission changes made during the run, such as switching between Ask
+    // and Auto in the panel, apply from the next action. Whether a plan is
+    // required stays as it was, since the tools offered depend on it.
+    const { requirePlan } = permissions;
+    unwatchSettings = watchSettings((latest) => {
+      permissions = { ...latest.permissions, requirePlan };
+    });
+
+    // Skills: the model sees names and descriptions, and loads one with a tool.
+    const skills = (await listSkills()).filter((s) => s.enabled);
+    const pickable = pickableSkills(skills);
+    const pinned = pinnedFiles(await listFiles());
+    const offerSkills =
+      pickable.length > 0 ||
+      skills.some((s) => options.invokedSkills?.includes(s.name) && s.files.length > 0);
 
     // Each step shows the on-page indicator on the tab it works in and, while
     // recording, adds a frame to the GIF.
-    const tools = toolsFor({
-      vision,
-      plan: permissions.requirePlan,
-      javascript: settings.agent.allowJavaScript,
-    }).map((tool): Tool<never> => ({
+    const tools = [
+      ...toolsFor({
+        vision,
+        plan: permissions.requirePlan,
+        javascript: settings.agent.allowJavaScript,
+      }),
+      ...(offerSkills ? [loadSkillTool(skills)] : []),
+      ...(pinned.length
+        ? [
+            readSavedFileTool(pinned, {
+              vision,
+              budgetChars: fileBudgetChars(settings.agent.contextBudget),
+            }),
+          ]
+        : []),
+    ].map((tool): Tool<never> => ({
       ...tool,
       run: async (args, ctx) => {
-        await showIndicator(ctx.tabs.currentTabId);
+        await showIndicator(ctx.tabs.currentTabId, {
+          auto: permissions.defaultPolicy === 'allow',
+        });
         const result = await tool.run(args, ctx);
         if (recorder.recording && tool.name !== 'gif_recording') {
           const caption = result.summary ? `${tool.name}: ${result.summary}` : tool.name;
@@ -220,6 +245,15 @@ export async function startAgentRun(
         id,
         messages,
         startingPoint: `Starting tab ${String(target.id)}: ${target.title ?? ''} — ${target.url ?? 'new tab'}`,
+        ...(pickable.length ? { skills: skillsPrompt(pickable) } : {}),
+        ...(pinned.length ? { pinnedFiles: pinnedFilesPrompt(pinned) } : {}),
+        ...(options.files?.length
+          ? {
+              attachedFiles: options.files.map(
+                (f) => `${f.name} (${f.mimeType}, ${formatSize(f.size)})`,
+              ),
+            }
+          : {}),
       },
       {
         server: settings.server,
@@ -234,6 +268,7 @@ export async function startAgentRun(
           authorize: (request) => gate.authorize(request),
           recorder,
           runTool,
+          ...(options.files?.length ? { attachments: options.files } : {}),
           proposePlan: async (plan) => {
             const decision = await askUser(
               id,
@@ -271,6 +306,7 @@ export async function startAgentRun(
       message: err instanceof Error ? err.message : String(err),
     });
   } finally {
+    unwatchSettings?.();
     // Save a recording the model forgot to stop.
     if (recorder.recording) await recorder.stop().catch(() => undefined);
     if (run.turn.status === 'streaming') {

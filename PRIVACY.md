@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-12-13_
+_Last updated: 2026-12-15_
 
 Eves is a browser extension that lets a language model **you** choose read and
 act on web pages for you. It is built to keep your data between your browser
@@ -14,6 +14,15 @@ apps you connect to it (see [below](#the-bridge-for-other-apps)). To the model
 server it sends:
 
 - the messages you write, and the replies so far in that conversation;
+- files you attach to a message: their text (PDF text is extracted in your
+  browser, not by an outside service) and, for models that accept images,
+  the images themselves;
+- your saved files when you use them: a file you add to a message with `@`,
+  and, for files you pinned, their names and descriptions in every
+  conversation and their contents when the model reads one;
+- the names and descriptions of your skills that the model may pick, and the
+  full instructions and reference files of a skill when you choose it or the
+  model loads it;
 - when you ask about a page or start a browse task, the content Eves reads
   from pages for the model: page text, element labels, form values (never
   password values), screenshots, and, if you use those tools, the page's
@@ -33,7 +42,9 @@ other third party.
 
 Pages that Eves visits or acts on for you see the same requests as if you had
 visited them. When the model asks to upload a file from a web address, Eves
-downloads it from that address without your cookies.
+downloads it from that address without your cookies. A file you attached goes
+to a page only when the model uploads it there in a browse task, which you
+approve.
 
 ## What Eves keeps on your computer
 
@@ -42,8 +53,14 @@ In the browser's extension storage, on this device only (it is not synced):
 - settings, including the server address and API key;
 - your site permissions (allow, ask or block per site);
 - up to 100 recent conversations, which you can delete one by one or all at
-  once from the history;
+  once from the history. Files attached to a message are kept with it, up to
+  about 512 KB of text or image data each; for larger files only the name is
+  kept;
 - your shortcuts and their schedules;
+- your skills, including any you imported and their reference files. Eves
+  keeps only text files from an imported skill and never runs its scripts;
+- your saved files (up to 10 MB each and 200 MB in all), until you delete
+  them. Clearing the conversation history does not delete them;
 - while you record a workflow, the steps you take in that tab (cleared when
   you stop, and never including password values).
 
@@ -81,7 +98,9 @@ account can read.
 
 ## Your control
 
-- Eves acts only on sites you allow, or after you approve each action.
+- Eves acts only on sites you allow, or after you approve each action. If
+  you switch browse mode to Auto, it also acts without asking on sites you
+  haven't set; you can switch back to Ask at any time.
   Risky actions (buying, deleting, sending, passwords, uploads) are always
   confirmed, and banking and payment sites are blocked by default.
 - You can stop any task from the panel or from the bar Eves shows on the page.

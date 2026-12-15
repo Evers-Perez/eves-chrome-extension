@@ -25,6 +25,12 @@ export interface AgentRunInput {
   messages: ChatMessage[];
   /** One line about where the agent starts, e.g. the current tab. */
   startingPoint: string;
+  /** Files the user attached that upload_file can use, one line each. */
+  attachedFiles?: string[];
+  /** The skills section of the system prompt, when the model may pick skills. */
+  skills?: string;
+  /** The pinned files section of the system prompt. */
+  pinnedFiles?: string;
 }
 
 export interface AgentDeps {
@@ -52,7 +58,7 @@ export interface AgentDeps {
 export type AgentOutcome = 'answered' | 'max_steps' | 'stopped' | 'error';
 
 /** Servers say this (in various words) when a model cannot take tools. */
-function isToolsUnsupported(err: unknown): boolean {
+export function isToolsUnsupported(err: unknown): boolean {
   return (
     err instanceof ProviderError &&
     err.kind === 'bad_request' &&
@@ -95,6 +101,9 @@ export async function runAgent(input: AgentRunInput, deps: AgentDeps): Promise<A
     content: agentSystemPrompt({
       vision: deps.toolContext.vision,
       startingPoint: input.startingPoint,
+      ...(input.attachedFiles ? { attachedFiles: input.attachedFiles } : {}),
+      ...(input.skills ? { skills: input.skills } : {}),
+      ...(input.pinnedFiles ? { pinnedFiles: input.pinnedFiles } : {}),
       ...(deps.requirePlan ? { requirePlan: true } : {}),
       ...(toolMode === 'text' ? { textTools: textToolsPrompt(deps.tools) } : {}),
     }),

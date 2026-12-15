@@ -1,6 +1,9 @@
 /* Shared look for the side panel and settings page. The colours come from
    the Eves logo: forest green (#012e1b) and cream (#fcefd3). Light mode is
-   cream paper with green ink; dark mode is the logo itself. */
+   cream paper with green ink; dark mode is the logo itself.
+
+   The theme setting sets data-theme on <html> (see theme.ts): "light" and
+   "dark" force a scheme, "system" (or no attribute) follows the OS. */
 :root {
   color-scheme: light dark;
   accent-color: var(--accent);
@@ -22,8 +25,31 @@
   --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
 
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+/* The dark colours, twice: once for the Dark theme and once for System when
+   the OS is dark. Keep the two blocks the same. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #012e1b;
+  --bg-subtle: #043822;
+  --bg-raised: #07402a;
+  --border: #1d5a3f;
+  --text: #fcefd3;
+  --text-muted: #c2c4aa;
+  --accent: #f3d9a0;
+  --accent-text: #012e1b;
+  --accent-soft: #15513a;
+  --danger: #ff9a8a;
+  --danger-soft: #3d2420;
+  --ok: #8fd9a8;
+  --ok-soft: #10452c;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #012e1b;
     --bg-subtle: #043822;
     --bg-raised: #07402a;

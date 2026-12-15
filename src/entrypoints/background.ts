@@ -9,11 +9,14 @@ import { ensureServerOriginRule } from '../browser/server-origin.ts';
 import { loadSettings, watchSettings } from '../storage/settings.ts';
 import { listenForDemos } from '../workflows/demo-recorder.ts';
 import { listenForNotifications } from '../workflows/notify.ts';
+import { seedStarterSkills } from '../storage/skills.ts';
 import { startScheduler } from '../workflows/scheduler.ts';
 
 export default defineBackground(() => {
   // First install: walk the user through connecting a server.
   browser.runtime.onInstalled.addListener(({ reason }) => {
+    // Example skills, once: on install, and on the update that adds skills.
+    if (reason === 'install' || reason === 'update') void seedStarterSkills();
     if (reason === 'install') {
       void browser.tabs.create({ url: browser.runtime.getURL('/welcome.html') });
     }

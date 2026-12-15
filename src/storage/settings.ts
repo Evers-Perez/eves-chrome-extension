@@ -24,6 +24,10 @@ export type PanelMode = 'chat' | 'browse';
 export type ToolMode = 'auto' | 'native' | 'text';
 /** Whether the model is sent screenshots. */
 export type VisionMode = 'auto' | 'on' | 'off';
+/** Colour scheme of Eves's pages; "system" follows the operating system. */
+export type Theme = 'system' | 'light' | 'dark';
+
+export const THEMES: readonly Theme[] = ['system', 'light', 'dark'];
 
 export interface ServerSettings {
   /** Base URL of an OpenAI-compatible server, with or without a trailing /v1. */
@@ -53,6 +57,11 @@ export interface Settings {
   permissions: PermissionSettings;
   /** Let MCP clients use the browser tools through the native bridge. Off by default. */
   bridgeEnabled: boolean;
+  appearance: AppearanceSettings;
+}
+
+export interface AppearanceSettings {
+  theme: Theme;
 }
 
 export interface AgentSettings {
@@ -91,13 +100,19 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   permissions: DEFAULT_PERMISSIONS,
   bridgeEnabled: false,
+  appearance: {
+    theme: 'system',
+  },
 };
 
 /** Stored form: any subset of the settings, possibly from an older version. */
-export type SettingsPatch = Partial<Omit<Settings, 'server' | 'agent' | 'permissions'>> & {
+export type SettingsPatch = Partial<
+  Omit<Settings, 'server' | 'agent' | 'permissions' | 'appearance'>
+> & {
   server?: Partial<ServerSettings>;
   agent?: Partial<AgentSettings>;
   permissions?: Partial<PermissionSettings>;
+  appearance?: Partial<AppearanceSettings>;
 };
 type StoredSettings = SettingsPatch;
 
@@ -115,6 +130,7 @@ export function mergeSettings(stored: StoredSettings | null | undefined): Settin
       ...s.permissions,
       sites: { ...s.permissions?.sites },
     },
+    appearance: { ...DEFAULT_SETTINGS.appearance, ...s.appearance },
   };
 }
 
@@ -134,6 +150,7 @@ export async function updateSettings(patch: SettingsPatch): Promise<Settings> {
     server: { ...current.server, ...patch.server },
     agent: { ...current.agent, ...patch.agent },
     permissions: { ...current.permissions, ...patch.permissions },
+    appearance: { ...current.appearance, ...patch.appearance },
   });
   await saveSettings(next);
   return next;
@@ -177,6 +194,7 @@ export function applyEdits(latest: Settings, base: Settings, edited: Settings): 
       ...merge(latest.permissions, base.permissions, edited.permissions),
       sites,
     },
+    appearance: merge(latest.appearance, base.appearance, edited.appearance),
   };
 }
 

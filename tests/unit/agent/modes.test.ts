@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resolveModes } from '../../../src/browser/agent-runner.ts';
+import { resolveModes } from '../../../src/agent/modes.ts';
 import { DEFAULT_SETTINGS } from '../../../src/storage/settings.ts';
 
 const agent = DEFAULT_SETTINGS.agent;

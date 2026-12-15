@@ -7,6 +7,8 @@ import { browser, type Browser } from 'wxt/browser';
 import { runChat } from '../agent/chat.ts';
 import { CHAT_PORT, type BackgroundEvent, type PanelRequest } from '../agent/protocol.ts';
 import { loadSettings } from '../storage/settings.ts';
+import { listSkills } from '../storage/skills.ts';
+import { listFiles, pinnedFiles } from '../storage/files.ts';
 import { agentRunSnapshot, resolveApproval, startAgentRun, stopAgentRun } from './agent-runner.ts';
 import { ensureServerOriginRule } from './server-origin.ts';
 
@@ -49,13 +51,16 @@ function handlePort(port: Browser.runtime.Port): void {
             await ensureServerOriginRule(settings.server.baseUrl);
             return settings;
           })
-          .then((settings) =>
+          .then(async (settings) =>
             runChat({
               id: message.id,
               messages: message.messages,
               settings,
               signal: controller.signal,
               emit,
+              skills: (await listSkills()).filter((s) => s.enabled),
+              pinnedFiles: pinnedFiles(await listFiles()),
+              ...(message.skills ? { invoked: message.skills } : {}),
             }),
           )
           .catch((err: unknown) => {
@@ -77,6 +82,8 @@ function handlePort(port: Browser.runtime.Port): void {
         void startAgentRun(message.id, message.messages, broadcast, {
           ...(message.conversationId ? { conversationId: message.conversationId } : {}),
           ...(message.startUrl ? { startUrl: message.startUrl } : {}),
+          ...(message.files ? { files: message.files } : {}),
+          ...(message.skills ? { invokedSkills: message.skills } : {}),
         });
         break;
       case 'agent.approve':

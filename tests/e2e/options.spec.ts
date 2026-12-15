@@ -57,6 +57,13 @@ test('settings: add, change and remove site permissions', async ({ context, exte
 
   const list = page.getByRole('list', { name: 'Site permissions' });
   await expect(list.getByRole('listitem')).toHaveCount(2);
+  // The name sits on one line beside its select instead of one letter per line.
+  const name = list.getByText('example.com', { exact: true });
+  const lines = await name.evaluate((el) => {
+    const lineHeight = parseFloat(getComputedStyle(el).lineHeight);
+    return Math.round(el.getBoundingClientRect().height / lineHeight);
+  });
+  expect(lines).toBe(1);
   await page.getByRole('combobox', { name: 'Permission for example.com' }).selectOption('ask');
   await page.getByRole('button', { name: 'Remove news.test' }).click();
   await page.getByRole('checkbox', { name: /plan to approve/ }).check();

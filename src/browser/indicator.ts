@@ -7,10 +7,17 @@ import { runInTab } from './scripting.ts';
 
 export const STOP_FROM_PAGE = 'eves.stopFromPage';
 
-/** Injected: draws (or keeps) the indicator. Must be self-contained. */
+const WORKING = 'Eves is working in this tab';
+const WORKING_AUTO = 'Eves is working in this tab without asking';
+
+/** Injected: draws the indicator, or updates its label. Must be self-contained. */
 export function drawIndicator(label: string, stopMessage: string): void {
   const id = '__eves-indicator';
-  if (document.getElementById(id)) return;
+  const existing = document.getElementById(id)?.shadowRoot?.querySelector('span');
+  if (existing) {
+    existing.textContent = label;
+    return;
+  }
   const host = document.createElement('div');
   host.id = id;
   host.style.cssText =
@@ -43,9 +50,13 @@ export function removeIndicator(): void {
 
 const shown = new Set<number>();
 
-export async function showIndicator(tabId: number): Promise<void> {
+/** auto: the agent acts without asking (the panel's Ask / Auto switch is on Auto). */
+export async function showIndicator(
+  tabId: number,
+  options: { auto?: boolean } = {},
+): Promise<void> {
   try {
-    await runInTab(tabId, drawIndicator, ['Eves is working in this tab', STOP_FROM_PAGE]);
+    await runInTab(tabId, drawIndicator, [options.auto ? WORKING_AUTO : WORKING, STOP_FROM_PAGE]);
     shown.add(tabId);
   } catch {
     // Browser pages cannot be drawn on; the tab group still shows the run.

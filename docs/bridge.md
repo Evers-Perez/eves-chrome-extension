@@ -13,7 +13,9 @@ MCP client ⇄ eves-bridge mcp ⇄ socket ⇄ eves-bridge host ⇄ native messag
   blocked sites stay blocked, sites set to "ask" ask before each action, and
   risky actions (buying, deleting, sending, passwords, uploads) are always
   confirmed. Since you may not be looking at the side panel, Eves asks with a
-  notification (Allow once / Deny); no answer in 10 minutes means no.
+  notification (Allow once / Deny); no answer in 10 minutes means no. The
+  side panel's Ask / Auto switch applies here too: in Auto, sites you haven't
+  set don't ask.
 - **Off by default.** Nothing listens until you turn it on in Eves's settings.
 - **Only you.** The bridge's socket and token live in a folder only your user
   account can read (`~/.eves`), and every connection must present the token.

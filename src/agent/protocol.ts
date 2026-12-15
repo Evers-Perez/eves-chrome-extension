@@ -3,6 +3,7 @@
 // The panel opens a long-lived port named CHAT_PORT. Model calls run in the
 // background, which streams events back over the port; closing the panel
 // disconnects the port and stops the request.
+import type { UploadableFile } from '../files/attachments.ts';
 import type { ChatMessage, ProviderErrorKind, Usage } from '../providers/types.ts';
 import type { ApprovalDecision, ApprovalRequest } from '../permissions/gate.ts';
 import type { AgentStep, AssistantTurn } from './conversation.ts';
@@ -10,7 +11,13 @@ import type { AgentStep, AssistantTurn } from './conversation.ts';
 export const CHAT_PORT = 'eves-chat';
 
 export type PanelRequest =
-  | { type: 'chat.start'; id: string; messages: ChatMessage[] }
+  | {
+      type: 'chat.start';
+      id: string;
+      messages: ChatMessage[];
+      /** Skills the user chose in this conversation, so load_skill can read their files. */
+      skills?: string[];
+    }
   | { type: 'chat.stop'; id: string }
   /** Runs the agent on the last user message; earlier messages are context. */
   | {
@@ -21,6 +28,10 @@ export type PanelRequest =
       conversationId?: string;
       /** Open this page in a new tab and start there, instead of the user's tab. */
       startUrl?: string;
+      /** Files the user attached, which the agent may upload to pages. */
+      files?: UploadableFile[];
+      /** Skills the user chose in this conversation, so load_skill can read their files. */
+      skills?: string[];
     }
   /** Asks for the current state of agent runs, e.g. after reopening the panel. */
   | { type: 'agent.sync'; ids: string[] }
@@ -31,6 +42,8 @@ export type BackgroundEvent =
   | { type: 'chat.reasoning'; id: string; text: string }
   | { type: 'chat.content'; id: string; text: string }
   | { type: 'chat.done'; id: string; finishReason: string; usage?: Usage }
+  /** The model loaded a skill for this reply. */
+  | { type: 'chat.used'; id: string; kind: 'skill' | 'file'; name: string }
   | { type: 'agent.step'; id: string; step: AgentStep }
   /** The streamed text was a preamble to tool calls, not the answer. */
   | { type: 'agent.reset_content'; id: string }

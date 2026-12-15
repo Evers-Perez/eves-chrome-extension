@@ -52,6 +52,13 @@ describe('settings', () => {
     unwatch();
   });
 
+  it('defaults the theme to the system scheme and keeps a stored choice', async () => {
+    expect(mergeSettings({}).appearance).toEqual({ theme: 'system' });
+    await updateSettings({ appearance: { theme: 'dark' } });
+    await updateSettings({ maxTokens: 512 });
+    expect((await loadSettings()).appearance.theme).toBe('dark');
+  });
+
   it('is configured only with a server URL and a model', () => {
     expect(isConfigured(DEFAULT_SETTINGS)).toBe(false);
     expect(isConfigured(mergeSettings({ server: { baseUrl: 'http://x', model: 'llama' } }))).toBe(
@@ -77,5 +84,14 @@ describe('applyEdits', () => {
     expect(next.server.model).toBe('new-model');
     expect(next.agent.maxSteps).toBe(5);
     expect(next.permissions.sites).toEqual({ 'b.test': 'block', 'c.test': 'allow' });
+  });
+
+  it('keeps a theme picked elsewhere when the form saves', () => {
+    const base = mergeSettings({});
+    const edited = mergeSettings({ maxTokens: 512 });
+    const latest = mergeSettings({ appearance: { theme: 'light' } });
+    const next = applyEdits(latest, base, edited);
+    expect(next.appearance.theme).toBe('light');
+    expect(next.maxTokens).toBe(512);
   });
 });
