@@ -37,6 +37,10 @@ MCP client ⇄ eves-bridge mcp ⇄ socket ⇄ eves-bridge host ⇄ native messag
    node eves-bridge.mjs install --extension-id <your Eves id>
    ```
 
+   For Eves from the Chrome Web Store, `node eves-bridge.mjs install` is
+   enough: the id defaults to the store's. An unpacked build has its own id,
+   so give it.
+
    It registers the bridge with Chrome, Chromium, Brave and Edge (on macOS and
    Linux, only those that are installed; choose with `--browser`). For a browser started with
    `--user-data-dir`, add `--user-data-dir <that folder>`.

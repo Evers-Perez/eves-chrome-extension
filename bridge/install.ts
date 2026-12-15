@@ -10,8 +10,11 @@ import { HOST_NAME } from '../src/bridge/protocol.ts';
 import { manifestDir, registryKey, tokenPath, type BrowserName } from './paths.ts';
 
 export const EXTENSION_ID = /^[a-p]{32}$/;
+/** Eves's id in the Chrome Web Store, the default when no id is given. */
+export const STORE_EXTENSION_ID = 'cgabbkmblnfjjbepnljlkcmhenljcgpe';
 
 export interface InstallOptions {
+  /** Empty means the Chrome Web Store build. */
   extensionIds: string[];
   /** The bridge folder. */
   dir: string;
@@ -80,10 +83,11 @@ export function installedBrowsers(
 /** Installs the host; returns where its manifest was registered. */
 export function install(options: InstallOptions): string[] {
   const platform = options.platform ?? process.platform;
-  for (const id of options.extensionIds) {
+  const extensionIds =
+    options.extensionIds.length > 0 ? options.extensionIds : [STORE_EXTENSION_ID];
+  for (const id of extensionIds) {
     if (!EXTENSION_ID.test(id)) throw new Error(`"${id}" is not an extension id.`);
   }
-  if (options.extensionIds.length === 0) throw new Error('Give the Eves extension id.');
 
   mkdirSync(options.dir, { recursive: true, mode: 0o700 });
   if (platform !== 'win32') chmodSync(options.dir, 0o700);
@@ -103,7 +107,7 @@ export function install(options: InstallOptions): string[] {
     ),
     { mode: 0o755 },
   );
-  const manifest = `${JSON.stringify(hostManifest(launcher, options.extensionIds), null, 2)}\n`;
+  const manifest = `${JSON.stringify(hostManifest(launcher, extensionIds), null, 2)}\n`;
 
   const written: string[] = [];
   if (options.userDataDir) {
