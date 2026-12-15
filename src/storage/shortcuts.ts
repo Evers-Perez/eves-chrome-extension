@@ -74,9 +74,16 @@ export async function saveShortcut(
     const problem = scheduleProblem(input.schedule);
     if (problem) throw new ShortcutError(problem);
   }
-  const list = await shortcutsItem.getValue();
+  const [list, skills] = await Promise.all([
+    shortcutsItem.getValue(),
+    // Read directly, not through storage/skills.ts, which imports this file.
+    storage.getItem<{ name: string }[]>('local:skills', { fallback: [] }),
+  ]);
   if (list.some((s) => s.name === name && s.id !== input.id)) {
     throw new ShortcutError(`There is already a shortcut named /${name}.`);
+  }
+  if (skills.some((s) => s.name === name)) {
+    throw new ShortcutError(`/${name} is already a skill. Shortcuts and skills share names.`);
   }
   const shortcut: Shortcut = {
     id: input.id ?? crypto.randomUUID(),
@@ -98,8 +105,8 @@ export async function deleteShortcut(id: string): Promise<void> {
   await shortcutsItem.setValue(list.filter((s) => s.id !== id));
 }
 
-/** Shortcuts matching what follows "/" in the composer, best first. */
-export function matchShortcuts(list: Shortcut[], query: string): Shortcut[] {
+/** Shortcuts (or skills) matching what follows "/" in the composer, best first. */
+export function matchShortcuts<T extends { name: string }>(list: T[], query: string): T[] {
   const q = toShortcutName(query);
   if (!q) return list;
   const starts = list.filter((s) => s.name.startsWith(q));

@@ -810,3 +810,27 @@ button.icon[aria-pressed='true']:hover:not(:disabled) {
 .composer .notice {
   margin: 0;
 }
+
+.menu-kind {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0 6px;
+  margin-left: 4px;
+}
+
+.skill-chip {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.used {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}

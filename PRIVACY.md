@@ -17,6 +17,9 @@ server it sends:
 - files you attach to a message: their text (PDF text is extracted in your
   browser, not by an outside service) and, for models that accept images,
   the images themselves;
+- the names and descriptions of your skills that the model may pick, and the
+  full instructions and reference files of a skill when you choose it or the
+  model loads it;
 - when you ask about a page or start a browse task, the content Eves reads
   from pages for the model: page text, element labels, form values (never
   password values), screenshots, and, if you use those tools, the page's
@@ -51,6 +54,8 @@ In the browser's extension storage, on this device only (it is not synced):
   about 512 KB of text or image data each; for larger files only the name is
   kept;
 - your shortcuts and their schedules;
+- your skills, including any you imported and their reference files. Eves
+  keeps only text files from an imported skill and never runs its scripts;
 - while you record a workflow, the steps you take in that tab (cleared when
   you stop, and never including password values).
 

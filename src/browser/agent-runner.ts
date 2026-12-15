@@ -9,6 +9,8 @@ import { storage } from 'wxt/utils/storage';
 import { applyToTurn, startAssistantTurn, type AssistantTurn } from '../agent/conversation.ts';
 import { runAgent } from '../agent/loop.ts';
 import { resolveModes } from '../agent/modes.ts';
+import { loadSkillTool, skillsPrompt } from '../agent/skills.ts';
+import { listSkills, pickableSkills } from '../storage/skills.ts';
 import type { BackgroundEvent } from '../agent/protocol.ts';
 import { formatSize, type UploadableFile } from '../files/attachments.ts';
 import { getOllamaCapabilities } from '../providers/ollama.ts';
@@ -117,6 +119,8 @@ export interface AgentRunOptions {
   groupTitle?: string;
   /** Files the user attached, which upload_file can put on a page. */
   files?: UploadableFile[];
+  /** Skills the user chose in the conversation, whose files load_skill can read. */
+  invokedSkills?: string[];
 }
 
 export async function startAgentRun(
@@ -180,13 +184,23 @@ export async function startAgentRun(
       newId: () => crypto.randomUUID(),
     });
 
+    // Skills: the model sees names and descriptions, and loads one with a tool.
+    const skills = (await listSkills()).filter((s) => s.enabled);
+    const pickable = pickableSkills(skills);
+    const offerSkills =
+      pickable.length > 0 ||
+      skills.some((s) => options.invokedSkills?.includes(s.name) && s.files.length > 0);
+
     // Each step shows the on-page indicator on the tab it works in and, while
     // recording, adds a frame to the GIF.
-    const tools = toolsFor({
-      vision,
-      plan: permissions.requirePlan,
-      javascript: settings.agent.allowJavaScript,
-    }).map((tool): Tool<never> => ({
+    const tools = [
+      ...toolsFor({
+        vision,
+        plan: permissions.requirePlan,
+        javascript: settings.agent.allowJavaScript,
+      }),
+      ...(offerSkills ? [loadSkillTool(skills)] : []),
+    ].map((tool): Tool<never> => ({
       ...tool,
       run: async (args, ctx) => {
         await showIndicator(ctx.tabs.currentTabId);
@@ -209,6 +223,7 @@ export async function startAgentRun(
         id,
         messages,
         startingPoint: `Starting tab ${String(target.id)}: ${target.title ?? ''} — ${target.url ?? 'new tab'}`,
+        ...(pickable.length ? { skills: skillsPrompt(pickable) } : {}),
         ...(options.files?.length
           ? {
               attachedFiles: options.files.map(

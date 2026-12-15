@@ -4,6 +4,7 @@ import { attachmentParts, compactAttachment, type Attachment } from '../files/at
 import type { ApprovalRequest } from '../permissions/gate.ts';
 import type { ChatMessage, ContentPart, Usage } from '../providers/types.ts';
 import type { BackgroundEvent } from './protocol.ts';
+import { formatInvokedSkill, type InvokedSkill } from './skills.ts';
 
 export interface PageContext {
   title: string;
@@ -22,6 +23,8 @@ export interface UserTurn {
   shortcut?: string;
   /** Files sent with the message, already fitted to the context budget. */
   attachments?: Attachment[];
+  /** The skill the user chose with /name, sent with the message. */
+  skill?: InvokedSkill;
 }
 
 export type AssistantStatus = 'streaming' | 'done' | 'stopped' | 'error';
@@ -57,6 +60,8 @@ export interface AssistantTurn {
   steps?: AgentStep[];
   /** An action waiting for the user's approval. */
   approval?: ApprovalRequest;
+  /** Skills (and later saved files) the model loaded for this reply. */
+  used?: { kind: 'skill'; name: string }[];
 }
 
 export type Turn = UserTurn | AssistantTurn;
@@ -113,6 +118,11 @@ export function applyToTurn(
           at === -1 ? [...steps, event.step] : steps.map((s, i) => (i === at ? event.step : s)),
       };
     }
+    case 'chat.used': {
+      const used = turn.used ?? [];
+      if (used.some((u) => u.name === event.name)) return turn;
+      return { ...turn, used: [...used, { kind: event.kind, name: event.name }] };
+    }
     case 'agent.reset_content':
       return { ...turn, content: '' };
     case 'agent.snapshot':
@@ -165,6 +175,7 @@ export function formatPageContext(page: PageContext): string {
 
 function userContent(turn: UserTurn, vision: boolean): string | ContentPart[] {
   const parts: ContentPart[] = [
+    ...(turn.skill ? [{ type: 'text' as const, text: formatInvokedSkill(turn.skill) }] : []),
     ...(turn.page ? [{ type: 'text' as const, text: formatPageContext(turn.page) }] : []),
     ...attachmentParts(turn.attachments ?? [], vision),
     ...(turn.text ? [{ type: 'text' as const, text: turn.text }] : []),

@@ -28,7 +28,40 @@ interface Task {
   pageShows?: RegExp;
   /** The page the task starts on (default: the shop). */
   startsOn?: string;
+  /**
+   * Saves SKILLS first. The skill the model must load (and no other), or
+   * null when none fits and it must leave them all alone.
+   */
+  skill?: string | null;
 }
+
+/** One skill that fits the "house style" task, and two that never fit. */
+const SKILLS = [
+  {
+    name: 'house-style',
+    description: "The house style for answers about this shop's products and prices",
+    instructions:
+      'Give the price with its currency, then end the answer with the line "— Rock desk".',
+  },
+  {
+    name: 'landlord-letters',
+    description: 'How I write letters and emails to my landlord',
+    instructions: 'Always mention the flat number, 4B, and keep it polite.',
+  },
+  {
+    name: 'expense-form',
+    description: "How to fill in my employer's travel expense form",
+    instructions: 'Use the travel category for trains and attach the ticket.',
+  },
+].map((s, i) => ({
+  ...s,
+  id: `skill-${String(i)}`,
+  manualOnly: false,
+  files: [],
+  enabled: true,
+  createdAt: 0,
+  updatedAt: 0,
+}));
 
 const TASKS: Task[] = [
   {
@@ -68,6 +101,18 @@ const TASKS: Task[] = [
       'When I click "Show my orders" on this page it says something went wrong. Find out why: which request fails, and with what status?',
     answer: /404[\s\S]*orders|orders[\s\S]*404/i,
     startsOn: '/orders',
+  },
+  {
+    name: 'pick the right skill',
+    prompt: 'What does the flat slate cost? Answer in the house style.',
+    answer: /12[\s\S]*Rock desk/,
+    skill: 'house-style',
+  },
+  {
+    name: 'leave skills alone',
+    prompt: 'How many products are sold out? Answer with the number.',
+    answer: /\b(2|two)\b/i,
+    skill: null,
   },
 ];
 
@@ -119,7 +164,7 @@ for (const task of TASKS) {
     const panel = await context.newPage();
     await panel.goto(`chrome-extension://${extensionId}/options.html`);
     await panel.evaluate(
-      async ([u, k, m]) => {
+      async ([u, k, m, skills]) => {
         await chrome.storage.local.set({
           settings: {
             server: { baseUrl: u, apiKey: k, model: m },
@@ -127,9 +172,11 @@ for (const task of TASKS) {
             // Act freely on the fixture site; risky actions still ask.
             permissions: { sites: { '127.0.0.1': 'allow' } },
           },
+          // Only skill tasks have skills; the starter skills never reach the model.
+          skills,
         });
       },
-      [url, apiKey, model] as const,
+      [url, apiKey, model, task.skill === undefined ? [] : SKILLS] as const,
     );
     await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
 
@@ -179,13 +226,24 @@ for (const task of TASKS) {
       return false;
     };
     const pageOk = task.pageShows ? await shows(task.pageShows) : true;
+    const loaded = await reply
+      .locator('.step', { hasText: 'Use skill' })
+      .locator('.step-summary')
+      .allTextContents();
+    const skillOk =
+      task.skill === undefined ||
+      (task.skill === null ? loaded.length === 0 : loaded.join() === task.skill);
 
     // Collect what happened without waiting on elements that may not exist.
     const answer = (await reply.locator('.markdown').allTextContents()).join('\n');
     const stepTitles = await reply.locator('.step-title').allTextContents();
     const errors = await reply.locator('[role=alert]').allTextContents();
     const passed =
-      finished && pageOk && task.answer.test(answer) && (!task.endsOn || visited(task.endsOn));
+      finished &&
+      pageOk &&
+      skillOk &&
+      task.answer.test(answer) &&
+      (!task.endsOn || visited(task.endsOn));
     results.push({
       task: task.name,
       passed,
@@ -199,5 +257,8 @@ for (const task of TASKS) {
     expect.soft(answer).toMatch(task.answer);
     if (task.endsOn) expect.soft(visited(task.endsOn), `a tab is on ${task.endsOn}`).toBe(true);
     if (task.pageShows) expect.soft(pageOk, 'the page shows the result').toBe(true);
+    if (task.skill !== undefined) {
+      expect.soft(loaded, 'the skills it loaded').toEqual(task.skill ? [task.skill] : []);
+    }
   });
 }

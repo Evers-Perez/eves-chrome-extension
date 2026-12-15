@@ -19,6 +19,7 @@ import {
   type Turn,
 } from '../../agent/conversation.ts';
 import { CHAT_PORT, type BackgroundEvent, type PanelRequest } from '../../agent/protocol.ts';
+import type { InvokedSkill } from '../../agent/skills.ts';
 import { uploadable, type Attachment } from '../../files/attachments.ts';
 import type { ApprovalDecision } from '../../permissions/gate.ts';
 import { loadConversation, saveConversation } from '../../storage/history.ts';
@@ -30,6 +31,11 @@ const conversationIdItem = storage.defineItem<string>('session:conversationId', 
 /** Files from the conversation that a browse task can upload to a page. */
 function filesIn(turns: Turn[]) {
   return uploadable(turns.flatMap((t) => (t.role === 'user' ? (t.attachments ?? []) : [])));
+}
+
+/** Skills the user chose in the conversation. */
+function skillsIn(turns: Turn[]): string[] {
+  return [...new Set(turns.flatMap((t) => (t.role === 'user' && t.skill ? [t.skill.name] : [])))];
 }
 
 /** `vision`: whether the model can see attached images. */
@@ -155,9 +161,10 @@ export function useChat(options: { vision: boolean } = { vision: false }) {
         shortcut?: string;
         startUrl?: string;
         attachments?: Attachment[];
+        skill?: InvokedSkill;
       } = {},
     ) => {
-      const { page, mode = 'chat', shortcut, startUrl, attachments } = options;
+      const { page, mode = 'chat', shortcut, startUrl, attachments, skill } = options;
       const user: Turn = {
         id: newId(),
         role: 'user',
@@ -165,6 +172,7 @@ export function useChat(options: { vision: boolean } = { vision: false }) {
         ...(page ? { page } : {}),
         ...(shortcut ? { shortcut } : {}),
         ...(attachments?.length ? { attachments } : {}),
+        ...(skill ? { skill } : {}),
       };
       const reply: AssistantTurn = {
         ...startAssistantTurn(newId()),
@@ -175,6 +183,8 @@ export function useChat(options: { vision: boolean } = { vision: false }) {
       setTurns(turnsRef.current);
       const messages = toModelMessages(next, { vision: visionRef.current });
       const files = filesIn(next);
+      const skills = skillsIn(next);
+      const extra = skills.length ? { skills } : {};
       post(
         mode === 'browse'
           ? {
@@ -184,8 +194,9 @@ export function useChat(options: { vision: boolean } = { vision: false }) {
               conversationId: conversationIdRef.current,
               ...(startUrl ? { startUrl } : {}),
               ...(files.length ? { files } : {}),
+              ...extra,
             }
-          : { type: 'chat.start', id: reply.id, messages },
+          : { type: 'chat.start', id: reply.id, messages, ...extra },
       );
     },
     [post],
@@ -213,6 +224,8 @@ export function useChat(options: { vision: boolean } = { vision: false }) {
     setTurns(turnsRef.current);
     const messages = toModelMessages(kept, { vision: visionRef.current });
     const files = filesIn(kept);
+    const skills = skillsIn(kept);
+    const extra = skills.length ? { skills } : {};
     post(
       agent
         ? {
@@ -221,8 +234,9 @@ export function useChat(options: { vision: boolean } = { vision: false }) {
             messages,
             conversationId: conversationIdRef.current,
             ...(files.length ? { files } : {}),
+            ...extra,
           }
-        : { type: 'chat.start', id: reply.id, messages },
+        : { type: 'chat.start', id: reply.id, messages, ...extra },
     );
   }, [post]);
 

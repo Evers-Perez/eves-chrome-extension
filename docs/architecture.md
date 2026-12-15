@@ -181,6 +181,33 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   `upload_file` can put the file on a page. The agent's screenshot budget
   never drops images in the conversation it was given, only its own.
 
+## Skills
+
+- **Format** (`src/skills/format.ts`): a `SKILL.md` with a front matter
+  header (`name`, `description`, and `disable-model-invocation` for "only
+  when I type it"), then Markdown instructions, plus text reference files
+  beside it. Other header keys are ignored, so skills written for other
+  agents import as they are. Imports keep only text files; scripts and
+  binaries are listed as left out. `src/skills/zip.ts` reads stored and
+  deflated zips (deflate through `DecompressionStream`) and writes stored
+  ones.
+- **Storage** (`src/storage/skills.ts`): one `chrome.storage.local` item,
+  sorted by name. Skills and shortcuts share names, so `/name` is never
+  ambiguous. Three example skills are added once, as "only when I type it",
+  so they show the format without changing any conversation.
+- **Chosen with `/`**: the composer offers shortcuts and skills in one menu.
+  Choosing a skill puts `/name ` in the box; on send, the skill's
+  instructions are copied into the user turn (`turn.skill`), so a saved
+  conversation keeps what was sent even if the skill changes later.
+- **Picked by the model** (`src/agent/skills.ts`): enabled skills that aren't
+  typed-only are listed by name and description in the system prompt, and
+  `load_skill` returns a skill's instructions or one of its reference files.
+  In browse mode it is one more tool. Plain chat gets it too, but only when
+  there is something to load: `runChat` then allows up to three rounds of
+  `load_skill` before a final round without tools, and reports each skill
+  it loaded with a `chat.used` event, shown above the reply. Models without
+  tool calling get the tool described in the prompt, as in browse mode.
+
 ## Workflows (Phase 5)
 
 - **History** (`src/storage/history.ts`): each conversation is one
