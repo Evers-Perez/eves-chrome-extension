@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { browser } from 'wxt/browser';
 import { ensureServerOriginRule, syncServerOriginRule } from '../../browser/server-origin.ts';
+import { openPanelOn } from '../../browser/side-panel.ts';
 import { testConnection } from '../../providers/connection.ts';
 import { detectServers, type FoundServer } from '../../providers/detect.ts';
 import { getOllamaCapabilities } from '../../providers/ollama.ts';
@@ -182,8 +183,8 @@ function ModelStep(props: { settings: Settings; models: string[] }) {
 
 function UsageStep() {
   async function openPanel() {
-    const win = await browser.windows.getCurrent();
-    if (win.id !== undefined) await browser.sidePanel.open({ windowId: win.id });
+    const tab = await browser.tabs.getCurrent();
+    if (tab?.id !== undefined) await openPanelOn(tab.id);
   }
   return (
     <section aria-labelledby="step-use">

@@ -25,7 +25,8 @@ import {
 } from '../permissions/gate.ts';
 import { policyFor, type PermissionSettings } from '../permissions/policy.ts';
 import { isConfigured, loadSettings, updateSettings, watchSettings } from '../storage/settings.ts';
-import { updateTurnInHistory } from '../storage/history.ts';
+import { loadConversation, updateTurnInHistory } from '../storage/history.ts';
+import { claimTabs, loadSession, saveSession } from '../storage/tab-sessions.ts';
 import { toolsFor } from '../tools/index.ts';
 import { ToolError, type Tool, type ToolContext } from '../tools/types.ts';
 import { TabGroupAgentTabs, waitForLoad } from './agent-tabs.ts';
@@ -35,6 +36,7 @@ import { clearApprovalNotice, notifyApproval } from '../workflows/notify.ts';
 import { GifRecorder } from './recorder.ts';
 import { getTargetTab } from './page-text.ts';
 import { ensureServerOriginRule } from './server-origin.ts';
+import { enablePanelOn } from './side-panel.ts';
 
 const MAX_STORED_RUNS = 20;
 
@@ -114,6 +116,10 @@ export interface AgentRunOptions {
   conversationId?: string;
   /** Open this page in a new tab and work there. */
   startUrl?: string;
+  /** The tab the conversation belongs to, where the run starts. Without it, the tab the user is on. */
+  tabId?: number;
+  /** The panel session the run belongs to; tabs the run opens join it. */
+  sessionKey?: string;
   /** Open the tab in the background, for runs nobody is watching. */
   background?: boolean;
   /** Nobody is watching: ask for approvals with notifications, with a time limit. */
@@ -158,15 +164,35 @@ export async function startAgentRun(
       ? await openStartPage(options.startUrl, settings.permissions, options.background ?? false)
       : options.background
         ? await browser.tabs.create({ active: false })
-        : ((await getTargetTab()) ?? (await browser.tabs.create({ active: true })));
+        : options.tabId !== undefined
+          ? await sessionTab(options.tabId)
+          : ((await getTargetTab()) ?? (await browser.tabs.create({ active: true })));
     const unattended =
       options.unattended && options.conversationId
         ? { conversationId: options.conversationId }
         : undefined;
     if (target.id === undefined) throw new Error('No tab to work in.');
+    // The tabs the run works in belong to its conversation: opening the panel
+    // on one shows it. A scheduled run's first tab starts a session of its own.
+    const session =
+      options.sessionKey ??
+      (options.conversationId && options.background ? String(target.id) : undefined);
+    if (session && !options.sessionKey && options.conversationId) {
+      await seedSession(session, options.conversationId);
+    }
+    const joinSession = async (tabId: number) => {
+      if (!session) return;
+      await claimTabs(session, [tabId]);
+      // New tabs get a panel too, so Chrome can keep it open when the run
+      // switches to them. The panel's own tab already has one; setting it
+      // again could reload it.
+      if (tabId !== options.tabId) await enablePanelOn(tabId);
+    };
+    await joinSession(target.id);
     const tabs = await TabGroupAgentTabs.start(target.id, {
       ...(options.background ? { background: true } : {}),
       ...(options.groupTitle ? { title: options.groupTitle } : {}),
+      onTab: joinSession,
     });
     resetCanceled();
     const caps = await getOllamaCapabilities(settings.server, settings.server.model).catch(
@@ -321,6 +347,22 @@ export async function startAgentRun(
     if (active.size === 0) await Promise.all([detach(), hideIndicators()]);
   }
   return run.turn;
+}
+
+/** The tab a panel's conversation belongs to. */
+async function sessionTab(tabId: number): Promise<Browser.tabs.Tab> {
+  try {
+    return await browser.tabs.get(tabId);
+  } catch {
+    throw new Error('The tab this conversation belongs to was closed.');
+  }
+}
+
+/** Gives a scheduled run's tab a session showing its conversation. */
+async function seedSession(key: string, conversationId: string): Promise<void> {
+  if (await loadSession(key)) return;
+  const turns = (await loadConversation(conversationId)) ?? [];
+  await saveSession(key, { conversationId, turns, writer: 'background' });
 }
 
 async function openStartPage(

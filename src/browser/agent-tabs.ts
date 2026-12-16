@@ -40,6 +40,8 @@ export interface AgentTabsOptions {
   background?: boolean;
   /** The tab group's title (default "Eves"). */
   title?: string;
+  /** Called with each tab the run opens. */
+  onTab?: (tabId: number) => void | Promise<void>;
 }
 
 export class TabGroupAgentTabs implements AgentTabs {
@@ -117,6 +119,7 @@ export class TabGroupAgentTabs implements AgentTabs {
     });
     if (tab.id === undefined) throw new ToolError('Could not open a tab.');
     await this.addToGroup(tab.id);
+    await this.options.onTab?.(tab.id);
     this.current = tab.id;
     if (url) await waitForLoad(tab.id);
     return tab.id;

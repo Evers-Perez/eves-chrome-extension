@@ -1,9 +1,9 @@
 // Chat state for the side panel: talks to the background over a port and
 // keeps the conversation in session storage, so it survives closing and
-// reopening the panel (but not a browser restart).
+// reopening the panel (but not a browser restart). Each tab's panel has its
+// own conversation (src/storage/tab-sessions.ts).
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { browser, type Browser } from 'wxt/browser';
-import { storage } from 'wxt/utils/storage';
 import {
   applyEvent,
   compactTurns,
@@ -24,9 +24,13 @@ import { uploadable, type Attachment } from '../../files/attachments.ts';
 import type { ApprovalDecision } from '../../permissions/gate.ts';
 import { loadConversation, saveConversation } from '../../storage/history.ts';
 import type { PanelMode } from '../../storage/settings.ts';
-
-const conversationItem = storage.defineItem<Turn[]>('session:conversation', { fallback: [] });
-const conversationIdItem = storage.defineItem<string>('session:conversationId', { fallback: '' });
+import {
+  DEFAULT_SESSION,
+  loadSession,
+  resolveSessionKey,
+  saveSession,
+  watchSession,
+} from '../../storage/tab-sessions.ts';
 
 /** Files from the conversation that a browse task can upload to a page. */
 function filesIn(turns: Turn[]) {
@@ -43,8 +47,15 @@ function saveSkillIn(turns: Turn[]): boolean {
   return mentionsSkills(turns.flatMap((t) => (t.role === 'user' ? [t.text] : [])));
 }
 
-/** `vision`: whether the model can see attached images. */
-export function useChat(options: { vision: boolean } = { vision: false }) {
+/**
+ * `vision`: whether the model can see attached images. `tabId`: the tab the
+ * panel belongs to, whose conversation it shows; null for the panel page
+ * opened in a tab of its own.
+ */
+export function useChat(
+  options: { vision: boolean; tabId?: number | null } = { vision: false, tabId: null },
+) {
+  const tabId = options.tabId ?? null;
   const visionRef = useRef(options.vision);
   useEffect(() => {
     visionRef.current = options.vision;
@@ -54,6 +65,12 @@ export function useChat(options: { vision: boolean } = { vision: false }) {
   const portRef = useRef<Browser.runtime.Port | null>(null);
   // Which saved conversation the panel shows; a new chat gets a new id.
   const conversationIdRef = useRef('');
+  // The session it is kept in: this tab's, or the one of the run that opened it.
+  const sessionKeyRef = useRef(DEFAULT_SESSION);
+  // Tells this panel's saves apart from those of another panel on the same session.
+  const writerRef = useRef(newId());
+  // Turns taken from another writer, which need no saving back.
+  const adoptedRef = useRef<Turn[] | null>(null);
   // The latest turns, for event handlers (updaters must stay free of effects).
   const turnsRef = useRef<Turn[]>(turns);
   useEffect(() => {
@@ -71,20 +88,31 @@ export function useChat(options: { vision: boolean } = { vision: false }) {
     .join('|');
   const savedStructure = useRef('');
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveToSession = useCallback((saved: Turn[]) => {
+    void saveSession(sessionKeyRef.current, {
+      conversationId: conversationIdRef.current,
+      turns: saved,
+      writer: writerRef.current,
+    });
+  }, []);
   useEffect(() => {
     if (!loaded) return;
+    if (adoptedRef.current === turns) {
+      savedStructure.current = structure;
+      return;
+    }
     if (structure !== savedStructure.current || !streaming) {
       savedStructure.current = structure;
       const saved = compactTurns(turns);
-      void conversationItem.setValue(saved);
+      saveToSession(saved);
       void saveConversation(conversationIdRef.current, saved);
       return;
     }
     saveTimer.current ??= setTimeout(() => {
       saveTimer.current = null;
-      void conversationItem.setValue(compactTurns(turnsRef.current));
+      saveToSession(compactTurns(turnsRef.current));
     }, 1000);
-  }, [turns, loaded, streaming, structure]);
+  }, [turns, loaded, streaming, structure, saveToSession]);
 
   useEffect(
     () => () => {
@@ -130,25 +158,52 @@ export function useChat(options: { vision: boolean } = { vision: false }) {
   );
 
   useEffect(() => {
+    let unwatch: (() => void) | undefined;
+    const effect = { cancelled: false };
     // A notification can open the panel page on a saved conversation.
     const requested = new URLSearchParams(location.search).get('conversation');
-    void Promise.all([
-      conversationItem.getValue(),
-      conversationIdItem.getValue(),
-      requested ? loadConversation(requested) : Promise.resolve(null),
-    ]).then(([saved, id, opened]) => {
+    void (async () => {
+      const key = tabId !== null ? await resolveSessionKey(tabId) : DEFAULT_SESSION;
+      const [session, opened] = await Promise.all([
+        loadSession(key),
+        requested ? loadConversation(requested) : Promise.resolve(null),
+      ]);
+      if (effect.cancelled) return;
+      sessionKeyRef.current = key;
       if (requested && opened) {
         conversationIdRef.current = requested;
-        void conversationIdItem.setValue(requested);
         show(opened);
       } else {
-        conversationIdRef.current = id || newId();
-        if (!id) void conversationIdItem.setValue(conversationIdRef.current);
-        show(saved);
+        conversationIdRef.current = session?.conversationId ?? newId();
+        show(session?.turns ?? []);
       }
       setLoaded(true);
-    });
-  }, [show]);
+      // Another panel on the same session (one on a tab the run opened) or
+      // the background may save it too; show what they saved.
+      unwatch = watchSession(key, (next) => {
+        if (!next || next.writer === writerRef.current) return;
+        // A chat reply streaming into this panel is newer than any copy.
+        const chatting = turnsRef.current.some(
+          (t) => t.role === 'assistant' && t.status === 'streaming' && !isAgentTurn(t),
+        );
+        if (chatting) return;
+        conversationIdRef.current = next.conversationId;
+        adoptedRef.current = next.turns;
+        turnsRef.current = next.turns;
+        setTurns(next.turns);
+      });
+    })();
+    return () => {
+      effect.cancelled = true;
+      unwatch?.();
+    };
+  }, [show, tabId]);
+
+  /** Where a browse task runs: the panel's tab, in its session. */
+  const target = useCallback(
+    () => (tabId !== null ? { tabId, sessionKey: sessionKeyRef.current } : {}),
+    [tabId],
+  );
 
   const post = useCallback(
     (request: PanelRequest) => {
@@ -197,6 +252,7 @@ export function useChat(options: { vision: boolean } = { vision: false }) {
               id: reply.id,
               messages,
               conversationId: conversationIdRef.current,
+              ...target(),
               ...(startUrl ? { startUrl } : {}),
               ...(files.length ? { files } : {}),
               ...extra,
@@ -210,7 +266,7 @@ export function useChat(options: { vision: boolean } = { vision: false }) {
             },
       );
     },
-    [post],
+    [post, target],
   );
 
   const stop = useCallback(() => {
@@ -244,6 +300,7 @@ export function useChat(options: { vision: boolean } = { vision: false }) {
             id: reply.id,
             messages,
             conversationId: conversationIdRef.current,
+            ...target(),
             ...(files.length ? { files } : {}),
             ...extra,
           }
@@ -255,7 +312,7 @@ export function useChat(options: { vision: boolean } = { vision: false }) {
             ...(saveSkillIn(kept) ? { saveSkill: true } : {}),
           },
     );
-  }, [post]);
+  }, [post, target]);
 
   const approve = useCallback(
     (id: string, approvalId: string, decision: ApprovalDecision) => {
@@ -271,7 +328,6 @@ export function useChat(options: { vision: boolean } = { vision: false }) {
       await saveConversation(conversationIdRef.current, compactTurns(turnsRef.current));
       conversationIdRef.current = id;
       savedStructure.current = '';
-      await conversationIdItem.setValue(id);
       show(turns);
     },
     [stop, show],
