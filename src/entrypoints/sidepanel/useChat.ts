@@ -361,5 +361,7 @@ export function useChat(
     open,
     approve,
     conversationId: conversationIdRef,
+    /** The session this panel shows, set once `loaded`. */
+    sessionKey: sessionKeyRef,
   };
 }

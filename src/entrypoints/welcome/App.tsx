@@ -195,7 +195,7 @@ function UsageStep() {
         </li>
         <li>
           <strong>Browse</strong> gives the model a task: it reads pages, navigates, clicks and
-          types in a tab group named Eves.
+          types in a tab group named after the task.
         </li>
         <li>
           On sites you have not allowed, Eves <strong>asks before every action</strong>. Purchases,

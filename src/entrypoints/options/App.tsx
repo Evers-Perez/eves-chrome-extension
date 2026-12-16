@@ -361,6 +361,23 @@ export function App() {
             </Field>
           </div>
           <Field
+            label="Tasks at once"
+            hint="Browse tasks that may run at the same time, each in its own tabs. Each makes its own model calls, and a local server may answer one at a time."
+          >
+            {(id) => (
+              <input
+                id={id}
+                type="number"
+                min={1}
+                max={10}
+                value={settings.agent.maxRuns}
+                onChange={(e) => {
+                  updateAgent({ maxRuns: Number(e.target.value) });
+                }}
+              />
+            )}
+          </Field>
+          <Field
             label="Context budget (tokens)"
             hint="Keep this below the server's context size minus the step cap. Older page reads and screenshots are trimmed to fit."
           >

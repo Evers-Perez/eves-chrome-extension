@@ -2,11 +2,12 @@ import { browser } from 'wxt/browser';
 import { defineBackground } from 'wxt/utils/define-background';
 import { startBridge } from '../bridge/connection.ts';
 import { BridgeSession } from '../bridge/session.ts';
-import { resolveApproval, stopAllAgentRuns } from '../browser/agent-runner.ts';
+import { resolveApproval, stopAgentRun } from '../browser/agent-runner.ts';
 import { broadcast, listenForChatPorts } from '../browser/chat-port.ts';
 import { listenForPageStop } from '../browser/indicator.ts';
 import { ensureServerOriginRule } from '../browser/server-origin.ts';
 import { listenForPanelOpen } from '../browser/side-panel.ts';
+import { BRIDGE_OWNER, forgetClaim } from '../browser/tab-claims.ts';
 import { forgetTab, replaceTab } from '../storage/tab-sessions.ts';
 import { loadSettings, watchSettings } from '../storage/settings.ts';
 import { listenForDemos } from '../workflows/demo-recorder.ts';
@@ -29,6 +30,7 @@ export default defineBackground(() => {
   // in the history).
   listenForPanelOpen();
   browser.tabs.onRemoved.addListener((tabId) => {
+    forgetClaim(tabId);
     void forgetTab(tabId);
   });
   browser.tabs.onReplaced.addListener((added, removed) => {
@@ -45,10 +47,10 @@ export default defineBackground(() => {
   // Other apps on this computer, through the MCP bridge (off by default).
   const bridge = new BridgeSession();
   startBridge(bridge);
-  // The Stop button on the page stops whatever is acting there.
-  listenForPageStop(() => {
-    stopAllAgentRuns();
-    bridge.stop();
+  // The Stop button on a page stops the task working there, and only that.
+  listenForPageStop((owner) => {
+    if (owner === BRIDGE_OWNER) bridge.stop();
+    else stopAgentRun(owner);
   });
   listenForNotifications(resolveApproval);
   startScheduler(broadcast);

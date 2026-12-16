@@ -97,7 +97,7 @@ test('a task works in its tab while the user stays on another one', async ({
   // The user's tab stayed in front through every step, screenshots included.
   expect(state.active).toBe(ids.other);
   expect(state.activated).toEqual([]);
-  expect(state.groups).toEqual(['Eves · done']);
+  expect(state.groups).toEqual(['Look at this page and… · done']);
   // They weren't watching, so a notification says it finished.
   expect(state.notices).toEqual(['done']);
 });
@@ -121,7 +121,7 @@ test('an approval reaches a user on another tab, and the task waits for it', asy
       const state = await browserState(helper);
       return { groups: state.groups, notices: state.notices };
     })
-    .toEqual({ groups: ['Eves · needs you'], notices: ['approval'] });
+    .toEqual({ groups: ['Save the order · needs you'], notices: ['approval'] });
   const badge = await helper.evaluate(() => chrome.action.getBadgeText({}));
   expect(badge).toBe('!');
 
@@ -133,7 +133,7 @@ test('an approval reaches a user on another tab, and the task waits for it', asy
   const state = await browserState(helper);
   expect(state.active).toBe(ids.other);
   expect(state.activated).toEqual([]);
-  expect(state.groups).toEqual(['Eves · done']);
+  expect(state.groups).toEqual(['Save the order · done']);
   expect(state.notices).toEqual(['done']);
   expect(await helper.evaluate(() => chrome.action.getBadgeText({}))).toBe('');
 });

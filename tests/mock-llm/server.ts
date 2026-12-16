@@ -21,6 +21,12 @@ export interface MockReply {
   error?: { status: number; body: string };
   /** Milliseconds to wait between streamed chunks. */
   chunkDelayMs?: number;
+  /**
+   * Only for requests whose body contains this text, so tests running two
+   * tasks at once can give each its own replies. Replies without it go to any
+   * request, in order.
+   */
+  when?: string;
 }
 
 export interface MockModel {
@@ -112,7 +118,9 @@ export async function startMockLlmServer(port = 0): Promise<MockLlmServer> {
       return;
     }
     if (req.method === 'POST' && path === '/v1/chat/completions') {
-      const reply = queue.shift() ?? { content: 'No reply was queued.' };
+      const text = typeof body === 'string' ? body : JSON.stringify(body);
+      const at = queue.findIndex((r) => r.when === undefined || text.includes(r.when));
+      const [reply = { content: 'No reply was queued.' }] = at === -1 ? [] : queue.splice(at, 1);
       await sendCompletion(res, reply, body as { stream?: boolean; model?: string });
       return;
     }

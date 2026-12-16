@@ -82,11 +82,16 @@ The screenshots come from scripted runs against a mock model server
 - **Browse mode:** give it a task and the model works through it in your tab:
   it reads the page as a labelled outline, finds elements, reads text, takes
   screenshots (for models that accept images), navigates and opens tabs, in a
-  tab group named Eves. Runs continue if you close the panel or move to
+  tab group named after your request. Runs continue if you close the panel or move to
   another tab: they don't pull you back to their tab, even for screenshots.
   The group's title says when a task is working, needs you, or is done, and
   you get a notification when one needs your approval or finishes while you
   are elsewhere.
+- **Several tasks at once:** start a task in one tab and another in a second
+  tab; each runs in its own coloured group, and the Stop button on a page stops
+  only the task working there. The panel lists tasks running in other tabs,
+  with a button to go to each. Settings limit how many run together (3 by
+  default).
 - It can also act: click, type, press keys, scroll, hover, drag and fill
   forms, with real input events.
 - **Permissions:** every site is allow, ask or block. On "ask" sites (the
