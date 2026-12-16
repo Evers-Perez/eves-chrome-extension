@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.5.0](https://github.com/Evers-Perez/eves-chrome-extension/compare/v1.4.0...v1.5.0) (2026-12-16)
+
+
+### Features
+
+* **background:** keep working in a tab while the user looks at another ([#38](https://github.com/Evers-Perez/eves-chrome-extension/issues/38)) ([7c91c2b](https://github.com/Evers-Perez/eves-chrome-extension/commit/7c91c2be2aa485285f83f768ce7c20c7a22bc32c)), refs [#35](https://github.com/Evers-Perez/eves-chrome-extension/issues/35)
+* **background:** run tasks in several tabs at once ([#39](https://github.com/Evers-Perez/eves-chrome-extension/issues/39)) ([0676a0c](https://github.com/Evers-Perez/eves-chrome-extension/commit/0676a0c1db675f4824718659dc57f951f06c3171)), refs [#36](https://github.com/Evers-Perez/eves-chrome-extension/issues/36)
+* **panel:** tie each conversation to the tab it was started in ([#37](https://github.com/Evers-Perez/eves-chrome-extension/issues/37)) ([f7a80ad](https://github.com/Evers-Perez/eves-chrome-extension/commit/f7a80ad5f3bad9137656ec7e08b08d51ca7a7228)), refs [#34](https://github.com/Evers-Perez/eves-chrome-extension/issues/34)
+
 ## [1.4.0](https://github.com/Evers-Perez/eves-chrome-extension/compare/v1.3.0...v1.4.0) (2026-12-15)
 
 

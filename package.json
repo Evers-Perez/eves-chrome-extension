@@ -1,7 +1,7 @@
 {
   "name": "eves-chrome-extension",
   "description": "A side-panel browser agent for your own local LLM server.",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
   "license": "MIT",
