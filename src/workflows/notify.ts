@@ -1,8 +1,10 @@
 // Desktop notifications for runs nobody is watching: approval requests (with
-// Allow once / Deny buttons) and finished scheduled tasks. Clicking one opens
-// its conversation.
+// Allow once / Deny buttons) and finished tasks. Clicking one shows the run's
+// tab when it has one (and tries to open the panel there), or opens its
+// conversation in a tab.
 import { browser } from 'wxt/browser';
 import type { ApprovalDecision, ApprovalRequest } from '../permissions/gate.ts';
+import { openPanelOn } from '../browser/side-panel.ts';
 
 const SEP = '|';
 
@@ -24,12 +26,32 @@ export async function openConversation(conversationId: string): Promise<void> {
   });
 }
 
+/** Brings a run's tab to the front. False if it is gone. */
+async function showTab(tabId: number): Promise<boolean> {
+  const tab = await browser.tabs.get(tabId).catch(() => undefined);
+  if (tab?.id === undefined) return false;
+  await browser.tabs.update(tab.id, { active: true });
+  await browser.windows.update(tab.windowId, { focused: true });
+  return true;
+}
+
+function approvalNoticeId(
+  runId: string,
+  approvalId: string,
+  conversationId: string,
+  tabId?: number,
+): string {
+  return ['approval', runId, approvalId, conversationId, tabId ?? ''].join(SEP);
+}
+
+/** `tabId`: the run's tab, shown when the notification is clicked. */
 export async function notifyApproval(
   runId: string,
   conversationId: string,
   request: ApprovalRequest,
+  tabId?: number,
 ): Promise<void> {
-  const id = ['approval', runId, request.approvalId, conversationId].join(SEP);
+  const id = approvalNoticeId(runId, request.approvalId, conversationId, tabId);
   const message = request.plan
     ? request.plan.steps.map((s, i) => `${String(i + 1)}. ${s}`).join('\n')
     : `${request.description}${request.risk ? `\nThis ${request.risk}.` : ''}`;
@@ -50,9 +72,10 @@ export async function clearApprovalNotice(
   runId: string,
   approvalId: string,
   conversationId: string,
+  tabId?: number,
 ): Promise<void> {
   await browser.notifications
-    .clear(['approval', runId, approvalId, conversationId].join(SEP))
+    .clear(approvalNoticeId(runId, approvalId, conversationId, tabId))
     .catch(() => undefined);
 }
 
@@ -60,9 +83,10 @@ export async function notifyFinished(
   conversationId: string,
   title: string,
   text: string,
+  tabId?: number,
 ): Promise<void> {
   await browser.notifications
-    .create(['done', conversationId].join(SEP), {
+    .create(['done', conversationId, tabId ?? ''].join(SEP), {
       type: 'basic',
       iconUrl: icon(),
       title: clip(title, 80),
@@ -83,8 +107,19 @@ export function listenForNotifications(
   });
   browser.notifications.onClicked.addListener((id) => {
     const parts = id.split(SEP);
-    const conversationId = parts[0] === 'approval' ? parts[3] : parts[0] === 'done' ? parts[1] : '';
-    if (conversationId) void openConversation(conversationId);
+    const [conversationId, tab] =
+      parts[0] === 'approval'
+        ? [parts[3], parts[4]]
+        : parts[0] === 'done'
+          ? [parts[1], parts[2]]
+          : [];
+    // Opening the panel needs a user gesture, so it goes first; Chrome may
+    // or may not count a notification click as one.
+    if (tab) openPanelOn(Number(tab)).catch(() => undefined);
+    void (async () => {
+      const shown = tab ? await showTab(Number(tab)) : false;
+      if (!shown && conversationId) await openConversation(conversationId);
+    })();
     void browser.notifications.clear(id);
   });
 }

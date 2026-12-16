@@ -79,7 +79,7 @@ Uninstalling Eves deletes everything it stored.
 | `tabGroups`                           | Keeping the tabs a task uses in one group                                                       |
 | `storage`, `unlimitedStorage`         | Settings, history and shortcuts on your device                                                  |
 | `alarms`                              | Running scheduled shortcuts                                                                     |
-| `notifications`                       | Asking for approval during scheduled runs, and reporting results                                |
+| `notifications`                       | Asking for approval when you aren't watching a task (or it is scheduled), and reporting results |
 | `downloads`                           | Saving GIF recordings                                                                           |
 | `nativeMessaging`                     | The optional bridge that lets apps on your computer use Eves's browser tools (off by default)   |
 | `declarativeNetRequestWithHostAccess` | Removing the `Origin` header from requests to your model server, which Ollama otherwise refuses |

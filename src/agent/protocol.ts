@@ -1,8 +1,8 @@
 // Messages between the side panel and the background service worker.
 //
 // The panel opens a long-lived port named CHAT_PORT. Model calls run in the
-// background, which streams events back over the port; closing the panel
-// disconnects the port and stops the request.
+// background, which streams events back to every open panel; closing the
+// panel doesn't stop them.
 import type { UploadableFile } from '../files/attachments.ts';
 import type { ChatMessage, ProviderErrorKind, Usage } from '../providers/types.ts';
 import type { ApprovalDecision, ApprovalRequest } from '../permissions/gate.ts';
@@ -22,6 +22,10 @@ export type PanelRequest =
       skills?: string[];
       /** The user wrote about skills, so the model may save one with save_skill. */
       saveSkill?: boolean;
+      /** The saved conversation the reply belongs to, updated if it ends after the panel closed. */
+      conversationId?: string;
+      /** The panel's session, updated likewise. */
+      sessionKey?: string;
     }
   | { type: 'chat.stop'; id: string }
   /** Runs the agent on the last user message; earlier messages are context. */
@@ -42,7 +46,7 @@ export type PanelRequest =
       /** Skills the user chose in this conversation, so load_skill can read their files. */
       skills?: string[];
     }
-  /** Asks for the current state of agent runs, e.g. after reopening the panel. */
+  /** Asks for the current state of replies and agent runs, e.g. after reopening the panel. */
   | { type: 'agent.sync'; ids: string[] }
   /** The user's answer to an approval prompt. */
   | { type: 'agent.approve'; id: string; approvalId: string; decision: ApprovalDecision };

@@ -46,8 +46,15 @@ side panel ──port "eves-chat"──▶ background ──fetch, SSE──▶ 
   page opened in a tab of its own (as from a notification) uses a `default`
   session.
 - The background accepts the port only from the extension's own pages, loads
-  the settings, and streams the reply (`src/agent/chat.ts`). Closing the panel
-  disconnects the port, which aborts the request.
+  the settings, and streams the reply (`src/agent/chat.ts`) to every open
+  panel; each shows only its own turns. Closing the panel doesn't stop the
+  reply: it goes on in the background and, when it ends, is written into the
+  panel's session and the history. A reopened panel asks for replies still
+  running with `agent.sync`, as for agent runs.
+- **Keeping the worker alive** (`src/browser/keep-alive.ts`): Chrome stops a
+  service worker after 30 seconds without extension events, which a slow
+  model call with no panel open can reach. While a reply or run is in
+  progress, a cheap API call every 20 seconds keeps it running.
 - "Ask about this page" runs a small function in the panel's tab with
   `chrome.scripting` to collect its readable text, cut to the configured
   budget, and sends it inside `<page>` tags with the question.
@@ -84,9 +91,26 @@ panel ──agent.start──▶ background: agent-runner ──▶ agent/loop �
   like `[e12]`. Refs are kept in the extension's isolated world (not in the
   DOM), so pages cannot read or forge them, and they stay stable while the
   page is loaded.
-- **Screenshots** (`src/browser/capture.ts`): `tabs.captureVisibleTab`,
-  scaled to 1024 px wide as JPEG. The debugger is used only for input
-  (Phase 3), not for screenshots.
+- **Screenshots** (`src/browser/capture.ts`): scaled to 1024 px wide as
+  JPEG. A tab on screen is captured with `tabs.captureVisibleTab`, which needs
+  no debugger. A tab the user isn't looking at is captured through the
+  debugger (`Page.captureScreenshot`), so the user keeps their tab; if that
+  fails within 3 seconds, the tab is shown for a moment and the user's tab
+  given back.
+- **Working out of sight** (`src/browser/agent-tabs.ts`): a run brings its
+  tabs to the front only while the user is on one of them. Once they move
+  to another tab, tabs the run opens stay in the background and `switch_tab`
+  doesn't take focus. While the run lasts its tabs aren't auto-discardable
+  (Memory Saver), and the debugger turns on focus emulation, so pages behave
+  as if focused while hidden.
+- **Run state** (`src/browser/attention.ts`): the run's group title reads
+  "Eves" while working, "Eves · needs you" while it waits for an approval,
+  and "· done", "· failed" or "· stopped" at the end. The toolbar badge shows
+  "!" while any run waits. When a run asks for approval or ends and the user
+  isn't watching it (on one of its tabs with the panel open there), a
+  notification says so; clicking it brings the run's tab forward and tries to
+  open the panel there. Runs the user started wait for an answer with no time
+  limit.
 - **Context budget** (`src/agent/budget.ts`): before each call, all but the
   newest screenshot are replaced with a note, then the oldest tool results
   are shortened until the estimate fits the budget.
@@ -276,14 +300,16 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   step with the shortcuts, survive restarts, and fire on startup if missed.
   A scheduled (or "Run now") run is unattended: it opens its own tab in the
   background, in a collapsed group named after the shortcut, and never brings
-  tabs to the front. Screenshots must show the tab for a moment, then return
-  the user to the tab they had open. Its tab gets a session holding its
-  conversation, so opening the panel there shows the run.
+  tabs to the front. Screenshots go through the debugger, as for any hidden
+  tab. Its tab gets a session holding its conversation, so opening the panel
+  there shows the run.
 - **Notifications** (`src/workflows/notify.ts`): unattended runs ask for
   approval with a notification (Allow once / Deny, or Approve plan / Reject)
   as well as in any panel showing the conversation. Unanswered requests are
   denied after 10 minutes. A notification also reports the result; clicking
   it opens the conversation in a tab (`sidepanel.html?conversation=<id>`).
+  Runs started from the panel notify the same way when the user isn't
+  watching, but wait for an answer, and clicking shows the run's tab.
 - **Recorded workflows** (`src/workflows/demo-capture.ts`,
   `demo-recorder.ts`, `demo.ts`): a script in the recorded tab (re-injected
   after each page load) reports trusted clicks, typing, selections,

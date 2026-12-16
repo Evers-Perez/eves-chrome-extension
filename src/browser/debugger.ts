@@ -60,6 +60,11 @@ async function attach(tabId: number): Promise<void> {
     }
   }
   attached.add(tabId);
+  // The tab may be in the background while the agent works there: let the
+  // page behave as if it had focus, so focus-dependent widgets still work.
+  await browser.debugger
+    .sendCommand({ tabId }, 'Emulation.setFocusEmulationEnabled', { enabled: true })
+    .catch(() => undefined);
 }
 
 export async function cdp<T = unknown>(
