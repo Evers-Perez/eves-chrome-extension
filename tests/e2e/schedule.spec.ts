@@ -184,7 +184,7 @@ test('an unattended run works in background tabs, in its own collapsed group', a
   });
   // The user's tab (the settings page) stayed in front the whole time.
   expect(state.activeUrl).toContain('options.html');
-  expect(state.groups).toEqual([{ title: 'Eves /two-tabs', collapsed: true }]);
+  expect(state.groups).toEqual([{ title: 'Eves /two-tabs · done', collapsed: true }]);
   expect(state.grouped).toEqual(['/about', '/form']);
   expect(toolResults(llm).at(-1)).toContain('/about');
 });

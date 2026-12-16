@@ -34,8 +34,19 @@ import { DemoDraft } from './DemoDraft.tsx';
 import { History } from './History.tsx';
 import { Message } from './Message.tsx';
 import { PanelView } from './PanelView.tsx';
+import { RunningTasks } from './RunningTasks.tsx';
 import { useChat } from './useChat.ts';
+import { panelTabId } from '../../storage/tab-sessions.ts';
 import './sidepanel.css';
+
+/** The tab this panel belongs to; null when the panel page is open in a tab of its own. */
+const PANEL_TAB = panelTabId(location.search);
+
+/** The page the conversation is about: the panel's tab, or the one the user is on. */
+async function targetTab() {
+  if (PANEL_TAB === null) return getTargetTab();
+  return browser.tabs.get(PANEL_TAB).catch(() => undefined);
+}
 
 function openSettings() {
   void browser.runtime.openOptionsPage();
@@ -135,7 +146,7 @@ function hasFiles(e: React.DragEvent): boolean {
 export function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const vision = useVision(settings);
-  const chat = useChat({ vision });
+  const chat = useChat({ vision, tabId: PANEL_TAB });
   const attachments = useAttachments();
   const [dragging, setDragging] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
@@ -165,7 +176,7 @@ export function App() {
     const answer = await browser.runtime.sendMessage<
       { type: string },
       { ok: true } | { ok: false; error: string }
-    >({ type: DEMO_START });
+    >({ type: DEMO_START, ...(PANEL_TAB !== null ? { tabId: PANEL_TAB } : {}) });
     if (!answer.ok) setPageError(answer.error);
   }
 
@@ -251,7 +262,7 @@ export function App() {
       setAttachPage(false);
       return;
     }
-    const tab = await getTargetTab();
+    const tab = await targetTab();
     setPageTitle(tab?.title ?? tab?.url ?? '');
     setAttachPage(true);
   }
@@ -261,7 +272,7 @@ export function App() {
     let page: PageContext | undefined;
     if (withPage) {
       try {
-        const tab = await getTargetTab();
+        const tab = await targetTab();
         if (!tab) throw new Error('No web page is open.');
         page = await readPage(tab, budget);
       } catch (err) {
@@ -385,6 +396,7 @@ export function App() {
 
       <div className="panel-body">
         <div className="chat" inert={view !== null}>
+          {configured && <RunningTasks sessionKey={chat.sessionKey.current} />}
           <div className="messages" ref={listRef} aria-live="polite">
             {demoSteps && (
               <DemoDraft
@@ -417,7 +429,7 @@ export function App() {
                 {browse ? (
                   <p className="muted">
                     Give <strong>{settings.server.model}</strong> a task. It works in this tab and
-                    any tabs it opens, in a group named Eves, and{' '}
+                    any tabs it opens, in a tab group named after the task, and{' '}
                     {settings.permissions.defaultPolicy === 'allow'
                       ? 'acts without asking on sites you have not set (Auto).'
                       : 'asks before acting on sites you have not allowed.'}

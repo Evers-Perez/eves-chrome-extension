@@ -48,34 +48,45 @@ export function removeIndicator(): void {
   document.getElementById('__eves-indicator')?.remove();
 }
 
-const shown = new Set<number>();
+/** Tabs showing the indicator, and the run (or the bridge) that drew it. */
+const shown = new Map<number, string>();
 
-/** auto: the agent acts without asking (the panel's Ask / Auto switch is on Auto). */
+/**
+ * owner: the run working in the tab, which the page's Stop button stops.
+ * auto: the agent acts without asking (the panel's Ask / Auto switch is on Auto).
+ */
 export async function showIndicator(
   tabId: number,
-  options: { auto?: boolean } = {},
+  options: { owner: string; auto?: boolean },
 ): Promise<void> {
   try {
     await runInTab(tabId, drawIndicator, [options.auto ? WORKING_AUTO : WORKING, STOP_FROM_PAGE]);
-    shown.add(tabId);
+    shown.set(tabId, options.owner);
   } catch {
     // Browser pages cannot be drawn on; the tab group still shows the run.
   }
 }
 
-export async function hideIndicators(): Promise<void> {
-  const ids = [...shown];
-  shown.clear();
+/** Removes the indicator from these tabs. */
+export async function hideIndicators(tabIds: readonly number[]): Promise<void> {
+  const ids = tabIds.filter((id) => shown.has(id));
+  for (const id of ids) shown.delete(id);
   await Promise.all(ids.map((id) => runInTab(id, removeIndicator, []).catch(() => undefined)));
 }
 
-/** Stops runs when the user presses Stop on a page showing the indicator. */
-export function listenForPageStop(stopAll: () => void): void {
+/** The run whose indicator a tab shows. */
+export function indicatorOwner(tabId: number): string | undefined {
+  return shown.get(tabId);
+}
+
+/** Stops the run working in a tab when the user presses Stop on its page. */
+export function listenForPageStop(stop: (owner: string) => void): void {
   browser.runtime.onMessage.addListener((message: unknown, sender) => {
     const type = (message as { type?: unknown } | null)?.type;
     if (type !== STOP_FROM_PAGE) return;
     // Only pages Eves drew on, from Eves' own injected script.
     if (sender.id !== browser.runtime.id || sender.tab?.id === undefined) return;
-    if (shown.has(sender.tab.id)) stopAll();
+    const owner = shown.get(sender.tab.id);
+    if (owner !== undefined) stop(owner);
   });
 }

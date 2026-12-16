@@ -1,10 +1,16 @@
 // Screenshots of the agent's tab, scaled down to save the model's context.
 //
-// Phase 2 uses tabs.captureVisibleTab, which needs no debugger (and so no
-// "started debugging this browser" bar). It captures what is on screen, so the
-// tab is brought to the front first.
+// A tab on screen is captured with tabs.captureVisibleTab, which needs no
+// debugger (and so no "started debugging this browser" bar). A tab the user
+// isn't looking at is captured through the debugger (Page.captureScreenshot),
+// so the user can keep working in another tab. If that fails, the tab is
+// brought forward for a moment and the user's tab is given back.
 import { browser } from 'wxt/browser';
 import { ToolError } from '../tools/types.ts';
+import { cdp } from './debugger.ts';
+
+/** How long to wait for the debugger's screenshot of a hidden tab. */
+const HIDDEN_CAPTURE_TIMEOUT_MS = 3000;
 
 /** Screenshots are scaled to at most this width. */
 export const SCREENSHOT_MAX_WIDTH = 1024;
@@ -34,9 +40,26 @@ async function waitForCaptureSlot(): Promise<void> {
   if (at > now) await new Promise((r) => setTimeout(r, at - now));
 }
 
+/** Captures a tab that isn't in front, without showing it. Null if it can't. */
+async function captureHidden(tabId: number): Promise<string | null> {
+  const timeout = new Promise<null>((resolve) =>
+    setTimeout(() => {
+      resolve(null);
+    }, HIDDEN_CAPTURE_TIMEOUT_MS),
+  );
+  const shot = cdp<{ data: string }>(tabId, 'Page.captureScreenshot', { format: 'png' })
+    .then((r) => `data:image/png;base64,${r.data}`)
+    .catch(() => null);
+  return Promise.race([shot, timeout]);
+}
+
 export async function captureBitmap(tabId: number): Promise<ImageBitmap> {
   const tab = await browser.tabs.get(tabId).catch(() => undefined);
   if (!tab) throw new ToolError(`Tab ${String(tabId)} no longer exists.`);
+  if (!tab.active) {
+    const hidden = await captureHidden(tabId);
+    if (hidden) return createImageBitmap(await (await fetch(hidden)).blob());
+  }
   // Only the visible tab can be captured. Bring the tab forward if needed,
   // then give the user back the tab they had open.
   await waitForCaptureSlot();

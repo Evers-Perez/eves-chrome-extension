@@ -25,16 +25,29 @@ import {
 } from '../permissions/gate.ts';
 import { policyFor, type PermissionSettings } from '../permissions/policy.ts';
 import { isConfigured, loadSettings, updateSettings, watchSettings } from '../storage/settings.ts';
-import { updateTurnInHistory } from '../storage/history.ts';
+import { loadConversation, updateTurnInHistory } from '../storage/history.ts';
+import { claimTabs, loadSession, saveSession } from '../storage/tab-sessions.ts';
 import { toolsFor } from '../tools/index.ts';
 import { ToolError, type Tool, type ToolContext } from '../tools/types.ts';
 import { TabGroupAgentTabs, waitForLoad } from './agent-tabs.ts';
 import { detach, resetCanceled } from './debugger.ts';
 import { hideIndicators, showIndicator } from './indicator.ts';
-import { clearApprovalNotice, notifyApproval } from '../workflows/notify.ts';
+import { clearApprovalNotice, notifyApproval, notifyFinished } from '../workflows/notify.ts';
+import {
+  isWatched,
+  pickGroupColor,
+  setWaiting,
+  taskGroupTitle,
+  type GroupColor,
+  type RunStatus,
+} from './attention.ts';
+import { releaseTabs } from './tab-claims.ts';
+import { addRunningTask, removeRunningTask, updateRunningTask } from '../storage/running.ts';
+import { holdWorker } from './keep-alive.ts';
 import { GifRecorder } from './recorder.ts';
 import { getTargetTab } from './page-text.ts';
 import { ensureServerOriginRule } from './server-origin.ts';
+import { enablePanelOn } from './side-panel.ts';
 
 const MAX_STORED_RUNS = 20;
 
@@ -49,6 +62,20 @@ interface ActiveRun {
 
 const active = new Map<string, ActiveRun>();
 
+/** Runs past the limit check, with their group colours. */
+const admitted = new Map<string, GroupColor>();
+
+/** The text of the last user message, without attached pages, files or skills. */
+export function taskText(messages: ChatMessage[]): string {
+  const last = messages.findLast((m) => m.role === 'user');
+  if (!last) return '';
+  const text =
+    typeof last.content === 'string'
+      ? last.content
+      : last.content.map((p) => (p.type === 'text' ? p.text : '')).join(' ');
+  return text.replace(/<([a-z_-]+)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ').trim();
+}
+
 /** Approval prompts waiting for the user, keyed by run and approval id. */
 const pendingApprovals = new Map<string, (decision: ApprovalDecision) => void>();
 
@@ -60,19 +87,42 @@ export function resolveApproval(runId: string, approvalId: string, decision: App
 /** Unanswered approvals in runs nobody is watching are denied after this. */
 export const UNATTENDED_APPROVAL_MS = 10 * 60_000;
 
+/** Where else to ask, beyond panels showing the conversation. */
+export interface AskOptions {
+  conversationId: string;
+  /** Nobody is watching: always notify, and deny after UNATTENDED_APPROVAL_MS. */
+  unattended?: boolean;
+  /** Whether the user is watching the run. If not, notify, and keep waiting. */
+  watched?: () => Promise<boolean>;
+  /** The run's tab, shown when the notification is clicked. */
+  tabId?: number;
+  /** Called when the run starts and stops waiting for the user. */
+  onWaiting?: (waiting: boolean) => void;
+}
+
 /**
- * Asks the user to approve an action: in the panel through `emit`, and, when
- * `unattended` is given, with a notification that is denied after a while.
+ * Asks the user to approve an action: in the panel through `emit`, with a
+ * notification when the run is unattended or the user isn't watching it, and
+ * on the toolbar badge. Unattended requests are denied after a while; the
+ * rest wait for an answer.
  */
 export function askUser(
   runId: string,
   request: ApprovalRequest,
   emit: (event: BackgroundEvent) => void,
   signal: AbortSignal,
-  unattended?: { conversationId: string },
+  options?: AskOptions,
 ): Promise<ApprovalDecision> {
   const key = `${runId}:${request.approvalId}`;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let notified = false;
+  const notify = () => {
+    if (!options) return;
+    notified = true;
+    void notifyApproval(runId, options.conversationId, request, options.tabId);
+  };
+  void setWaiting(runId, true);
+  options?.onWaiting?.(true);
   return new Promise<ApprovalDecision>((resolve, reject) => {
     const onAbort = () => {
       reject(new ToolError('Stopped by the user.'));
@@ -83,20 +133,27 @@ export function askUser(
     });
     signal.addEventListener('abort', onAbort, { once: true });
     emit({ type: 'agent.approval', id: runId, approval: request });
-    if (unattended) {
+    if (options?.unattended) {
       // Nobody may be looking at a panel: ask with a notification too, and
       // give up after a while.
-      void notifyApproval(runId, unattended.conversationId, request);
+      notify();
       timer = setTimeout(() => {
         pendingApprovals.get(key)?.('deny');
       }, UNATTENDED_APPROVAL_MS);
+    } else if (options?.watched) {
+      // The user may be on another tab: tell them, and wait as long as it takes.
+      void options.watched().then((watched) => {
+        if (!watched && pendingApprovals.has(key)) notify();
+      });
     }
   }).finally(() => {
     clearTimeout(timer);
     pendingApprovals.delete(key);
+    void setWaiting(runId, false);
+    options?.onWaiting?.(false);
     emit({ type: 'agent.approval_done', id: runId, approvalId: request.approvalId });
-    if (unattended) {
-      void clearApprovalNotice(runId, request.approvalId, unattended.conversationId);
+    if (options && notified) {
+      void clearApprovalNotice(runId, request.approvalId, options.conversationId, options.tabId);
     }
   });
 }
@@ -114,6 +171,10 @@ export interface AgentRunOptions {
   conversationId?: string;
   /** Open this page in a new tab and work there. */
   startUrl?: string;
+  /** The tab the conversation belongs to, where the run starts. Without it, the tab the user is on. */
+  tabId?: number;
+  /** The panel session the run belongs to; tabs the run opens join it. */
+  sessionKey?: string;
   /** Open the tab in the background, for runs nobody is watching. */
   background?: boolean;
   /** Nobody is watching: ask for approvals with notifications, with a time limit. */
@@ -142,6 +203,11 @@ export async function startAgentRun(
 
   const recorder = new GifRecorder();
   let unwatchSettings: (() => void) | undefined;
+  let tabs: TabGroupAgentTabs | undefined;
+  let watched: (() => Promise<boolean>) | undefined;
+  let notifyTab: number | undefined;
+  // No panel needs to be open for the run to go on.
+  const releaseWorker = holdWorker();
   try {
     const settings = await loadSettings();
     if (!isConfigured(settings)) {
@@ -153,22 +219,81 @@ export async function startAgentRun(
       });
       return run.turn;
     }
+    // Each task makes its own model calls; a local server may serve one at a time.
+    // (An empty or zero field in the settings still allows one.)
+    const n = Math.max(1, Math.floor(settings.agent.maxRuns) || 1);
+    if (admitted.size >= n) {
+      emit({
+        type: 'chat.error',
+        id,
+        kind: 'unknown',
+        message: `Eves is already running ${String(n)} ${n === 1 ? 'task' : 'tasks'}, the most at once (Settings, Browse mode). Stop one, or wait for one to finish.`,
+      });
+      return run.turn;
+    }
+    const color = pickGroupColor([...admitted.values()]);
+    admitted.set(id, color);
     await ensureServerOriginRule(settings.server.baseUrl);
     const target = options.startUrl
       ? await openStartPage(options.startUrl, settings.permissions, options.background ?? false)
       : options.background
         ? await browser.tabs.create({ active: false })
-        : ((await getTargetTab()) ?? (await browser.tabs.create({ active: true })));
-    const unattended =
-      options.unattended && options.conversationId
-        ? { conversationId: options.conversationId }
-        : undefined;
+        : options.tabId !== undefined
+          ? await sessionTab(options.tabId)
+          : ((await getTargetTab()) ?? (await browser.tabs.create({ active: true })));
     if (target.id === undefined) throw new Error('No tab to work in.');
-    const tabs = await TabGroupAgentTabs.start(target.id, {
+    notifyTab = options.tabId ?? target.id;
+    // The tabs the run works in belong to its conversation: opening the panel
+    // on one shows it. A scheduled run's first tab starts a session of its own.
+    const session =
+      options.sessionKey ??
+      (options.conversationId && options.background ? String(target.id) : undefined);
+    if (session && !options.sessionKey && options.conversationId) {
+      await seedSession(session, options.conversationId);
+    }
+    const joinSession = async (tabId: number) => {
+      if (!session) return;
+      await claimTabs(session, [tabId]);
+      // New tabs get a panel too, so Chrome can keep it open when the run
+      // switches to them. The panel's own tab already has one; setting it
+      // again could reload it.
+      if (tabId !== options.tabId) await enablePanelOn(tabId);
+    };
+    // A tab another task is working in is refused here.
+    const title = options.groupTitle ?? taskGroupTitle(taskText(messages));
+    const runTabs = await TabGroupAgentTabs.start(target.id, {
       ...(options.background ? { background: true } : {}),
-      ...(options.groupTitle ? { title: options.groupTitle } : {}),
+      title,
+      color,
+      owner: id,
+      onTab: joinSession,
     });
-    resetCanceled();
+    tabs = runTabs;
+    await joinSession(target.id);
+    await addRunningTask({
+      id,
+      title,
+      tabId: target.id,
+      status: 'working',
+      ...(session ? { sessionKey: session } : {}),
+      ...(options.conversationId ? { conversationId: options.conversationId } : {}),
+      startedAt: Date.now(),
+    });
+    watched = async () => isWatched(await runTabs.tabIds());
+    const ask: AskOptions | undefined = options.conversationId
+      ? {
+          conversationId: options.conversationId,
+          tabId: notifyTab,
+          onWaiting: (waiting) => {
+            void runTabs.setStatus(waiting ? 'needs-you' : 'working');
+            void updateRunningTask(id, { status: waiting ? 'needs-you' : 'working' });
+          },
+          ...(options.unattended ? { unattended: true } : { watched }),
+        }
+      : undefined;
+    // A new task in this tab: a Cancel on the debugging bar from an earlier
+    // task here no longer applies. Other tabs keep theirs.
+    resetCanceled([target.id]);
     const caps = await getOllamaCapabilities(settings.server, settings.server.model).catch(
       () => null,
     );
@@ -177,7 +302,7 @@ export async function startAgentRun(
     let permissions = settings.permissions;
     const gate = new PermissionGate({
       settings: () => permissions,
-      ask: (request) => askUser(id, request, emit, controller.signal, unattended),
+      ask: (request) => askUser(id, request, emit, controller.signal, ask),
       allowSite: async (site) => {
         const latest = await loadSettings();
         const next = await updateSettings({
@@ -224,8 +349,10 @@ export async function startAgentRun(
       ...tool,
       run: async (args, ctx) => {
         await showIndicator(ctx.tabs.currentTabId, {
+          owner: id,
           auto: permissions.defaultPolicy === 'allow',
         });
+        void updateRunningTask(id, { tabId: ctx.tabs.currentTabId });
         const result = await tool.run(args, ctx);
         if (recorder.recording && tool.name !== 'gif_recording') {
           const caption = result.summary ? `${tool.name}: ${result.summary}` : tool.name;
@@ -282,7 +409,7 @@ export async function startAgentRun(
               },
               emit,
               controller.signal,
-              unattended,
+              ask,
             );
             if (decision === 'deny') {
               throw new ToolError(
@@ -307,6 +434,7 @@ export async function startAgentRun(
     });
   } finally {
     unwatchSettings?.();
+    releaseWorker();
     // Save a recording the model forgot to stop.
     if (recorder.recording) await recorder.stop().catch(() => undefined);
     if (run.turn.status === 'streaming') {
@@ -316,11 +444,54 @@ export async function startAgentRun(
     if (options.conversationId) {
       await updateTurnInHistory(options.conversationId, run.turn).catch(() => undefined);
     }
+    await tabs?.setStatus(statusOf(run.turn));
+    await tabs?.release();
+    // A run the user started and then left: say how it went. (Unattended
+    // runs report through the scheduler.)
+    if (
+      options.conversationId &&
+      !options.unattended &&
+      run.turn.status !== 'stopped' &&
+      watched &&
+      !(await watched().catch(() => true))
+    ) {
+      await notifyFinished(
+        options.conversationId,
+        run.turn.status === 'done' ? 'Eves finished the task' : 'Eves could not finish the task',
+        run.turn.status === 'done' ? run.turn.content : (run.turn.error ?? ''),
+        notifyTab,
+      );
+    }
     active.delete(id);
-    // Release the tabs (and Chrome's debugging bar) once no run needs them.
-    if (active.size === 0) await Promise.all([detach(), hideIndicators()]);
+    admitted.delete(id);
+    await removeRunningTask(id);
+    // Release this run's tabs (and Chrome's debugging bar on them).
+    const released = releaseTabs(id);
+    await Promise.all([detach(released), hideIndicators(released)]);
   }
   return run.turn;
+}
+
+function statusOf(turn: AssistantTurn): RunStatus {
+  if (turn.status === 'done') return 'done';
+  if (turn.status === 'stopped') return 'stopped';
+  return 'failed';
+}
+
+/** The tab a panel's conversation belongs to. */
+async function sessionTab(tabId: number): Promise<Browser.tabs.Tab> {
+  try {
+    return await browser.tabs.get(tabId);
+  } catch {
+    throw new Error('The tab this conversation belongs to was closed.');
+  }
+}
+
+/** Gives a scheduled run's tab a session showing its conversation. */
+async function seedSession(key: string, conversationId: string): Promise<void> {
+  if (await loadSession(key)) return;
+  const turns = (await loadConversation(conversationId)) ?? [];
+  await saveSession(key, { conversationId, turns, writer: 'background' });
 }
 
 async function openStartPage(
@@ -337,15 +508,6 @@ async function openStartPage(
   const tab = await browser.tabs.create({ url, active: !background });
   if (tab.id !== undefined) await waitForLoad(tab.id);
   return tab;
-}
-
-/** Whether an agent run is using the browser (so the debugger must stay attached). */
-export function agentRunsActive(): boolean {
-  return active.size > 0;
-}
-
-export function stopAllAgentRuns(): void {
-  for (const run of active.values()) run.controller.abort();
 }
 
 export function stopAgentRun(id: string): boolean {

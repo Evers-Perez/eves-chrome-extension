@@ -76,6 +76,11 @@ export interface AgentSettings {
   vision: VisionMode;
   /** Offer the javascript tool, which runs code in pages. Off by default. */
   allowJavaScript: boolean;
+  /**
+   * Browse tasks that may run at once. Each one makes its own model calls, and
+   * a local server may answer only one at a time.
+   */
+  maxRuns: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -97,6 +102,7 @@ export const DEFAULT_SETTINGS: Settings = {
     toolMode: 'auto',
     vision: 'auto',
     allowJavaScript: false,
+    maxRuns: 3,
   },
   permissions: DEFAULT_PERMISSIONS,
   bridgeEnabled: false,

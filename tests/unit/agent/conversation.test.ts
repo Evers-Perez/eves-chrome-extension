@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyEvent,
-  failStreaming,
+  runningIds,
   formatPageContext,
   isStreaming,
   startAssistantTurn,
@@ -53,9 +53,14 @@ describe('applyEvent', () => {
     expect(failed[1]).toMatchObject({ status: 'error', error: 'boom' });
   });
 
-  it('fails replies still streaming when the connection drops', () => {
-    const turns = failStreaming([startAssistantTurn('a1')], 'lost');
-    expect(turns[0]).toMatchObject({ status: 'error', error: 'lost' });
+  it('lists replies still running, chat and agent alike, to resync', () => {
+    const turns: Turn[] = [
+      { id: 'u1', role: 'user', text: 'hi' },
+      startAssistantTurn('chat'),
+      { ...startAssistantTurn('agent'), steps: [] },
+      { ...startAssistantTurn('done'), status: 'done' },
+    ];
+    expect(runningIds(turns)).toEqual(['chat', 'agent']);
   });
 });
 

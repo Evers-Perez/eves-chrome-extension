@@ -78,8 +78,8 @@ the user's permission.
   screenshots or attached files, and saved files, can exceed the default
   quota.
 - **alarms:** runs shortcuts the user scheduled.
-- **notifications:** asks for approval during scheduled runs and reports
-  their results.
+- **notifications:** asks for approval when the user isn't watching a task
+  (or it runs on a schedule) and reports results.
 - **downloads:** saves GIF recordings the user asks for.
 - **nativeMessaging:** the optional, off-by-default bridge that lets MCP
   clients the user runs on their computer use the browser tools, through a

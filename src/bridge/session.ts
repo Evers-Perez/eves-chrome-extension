@@ -1,13 +1,15 @@
 // Runs browser tools for MCP clients connected through the bridge. Calls
 // share one tab group ("Eves bridge") and go through the same permission
 // gate as the side panel's agent; since nobody may be watching the panel,
-// approvals are asked with notifications and denied after 10 minutes.
+// approvals are asked with notifications and denied after 10 minutes. The
+// bridge never shares a tab with a task from the panel.
 import { browser } from 'wxt/browser';
-import { agentRunsActive, askUser } from '../browser/agent-runner.ts';
+import { askUser } from '../browser/agent-runner.ts';
 import { TabGroupAgentTabs } from '../browser/agent-tabs.ts';
 import { detach, resetCanceled } from '../browser/debugger.ts';
 import { hideIndicators, showIndicator } from '../browser/indicator.ts';
 import { getTargetTab } from '../browser/page-text.ts';
+import { BRIDGE_OWNER, claimTab, releaseTabs } from '../browser/tab-claims.ts';
 import { PermissionGate } from '../permissions/gate.ts';
 import type { PermissionSettings } from '../permissions/policy.ts';
 import { loadSettings, updateSettings, type Settings } from '../storage/settings.ts';
@@ -56,12 +58,20 @@ export class BridgeSession {
   private async ensureTabs(): Promise<TabGroupAgentTabs> {
     if (this.tabs) {
       const alive = await browser.tabs.get(this.tabs.currentTabId).catch(() => undefined);
-      if (alive) return this.tabs;
+      if (alive) {
+        // Released while idle; a task from the panel may have taken it since.
+        claimTab(BRIDGE_OWNER, this.tabs.currentTabId);
+        return this.tabs;
+      }
     }
     const target = (await getTargetTab()) ?? (await browser.tabs.create({ active: true }));
     if (target.id === undefined) throw new ToolError('No tab to work in.');
-    resetCanceled();
-    this.tabs = await TabGroupAgentTabs.start(target.id, { title: BRIDGE_GROUP_TITLE });
+    // Throws if a task from the panel is working in the user's tab.
+    this.tabs = await TabGroupAgentTabs.start(target.id, {
+      title: BRIDGE_GROUP_TITLE,
+      owner: BRIDGE_OWNER,
+    });
+    resetCanceled([target.id]);
     return this.tabs;
   }
 
@@ -72,7 +82,10 @@ export class BridgeSession {
         return this.permissions;
       },
       ask: (request) =>
-        askUser(this.id, request, () => undefined, this.controller.signal, { conversationId: '' }),
+        askUser(this.id, request, () => undefined, this.controller.signal, {
+          conversationId: '',
+          unattended: true,
+        }),
       allowSite: async (site) => {
         const latest = await loadSettings();
         const next = await updateSettings({
@@ -97,7 +110,7 @@ export class BridgeSession {
       const tabs = await this.ensureTabs();
       const gate = this.ensureGate();
       const run = async (t: Tool<never>, a: Record<string, unknown>, ctx: ToolContext) => {
-        await showIndicator(ctx.tabs.currentTabId);
+        await showIndicator(ctx.tabs.currentTabId, { owner: BRIDGE_OWNER });
         return t.run(a as never, ctx);
       };
       const ctx: ToolContext = {
@@ -130,6 +143,8 @@ export class BridgeSession {
 
   private async release(): Promise<void> {
     clearTimeout(this.idle);
-    if (!agentRunsActive()) await Promise.all([detach(), hideIndicators()]);
+    await this.tabs?.release();
+    const released = releaseTabs(BRIDGE_OWNER);
+    await Promise.all([detach(released), hideIndicators(released)]);
   }
 }
