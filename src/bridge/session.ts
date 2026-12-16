@@ -72,7 +72,10 @@ export class BridgeSession {
         return this.permissions;
       },
       ask: (request) =>
-        askUser(this.id, request, () => undefined, this.controller.signal, { conversationId: '' }),
+        askUser(this.id, request, () => undefined, this.controller.signal, {
+          conversationId: '',
+          unattended: true,
+        }),
       allowSite: async (site) => {
         const latest = await loadSettings();
         const next = await updateSettings({
@@ -130,6 +133,7 @@ export class BridgeSession {
 
   private async release(): Promise<void> {
     clearTimeout(this.idle);
+    await this.tabs?.release();
     if (!agentRunsActive()) await Promise.all([detach(), hideIndicators()]);
   }
 }

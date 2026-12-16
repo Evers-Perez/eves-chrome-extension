@@ -32,7 +32,9 @@ import { ToolError, type Tool, type ToolContext } from '../tools/types.ts';
 import { TabGroupAgentTabs, waitForLoad } from './agent-tabs.ts';
 import { detach, resetCanceled } from './debugger.ts';
 import { hideIndicators, showIndicator } from './indicator.ts';
-import { clearApprovalNotice, notifyApproval } from '../workflows/notify.ts';
+import { clearApprovalNotice, notifyApproval, notifyFinished } from '../workflows/notify.ts';
+import { isWatched, setWaiting, type RunStatus } from './attention.ts';
+import { holdWorker } from './keep-alive.ts';
 import { GifRecorder } from './recorder.ts';
 import { getTargetTab } from './page-text.ts';
 import { ensureServerOriginRule } from './server-origin.ts';
@@ -62,19 +64,42 @@ export function resolveApproval(runId: string, approvalId: string, decision: App
 /** Unanswered approvals in runs nobody is watching are denied after this. */
 export const UNATTENDED_APPROVAL_MS = 10 * 60_000;
 
+/** Where else to ask, beyond panels showing the conversation. */
+export interface AskOptions {
+  conversationId: string;
+  /** Nobody is watching: always notify, and deny after UNATTENDED_APPROVAL_MS. */
+  unattended?: boolean;
+  /** Whether the user is watching the run. If not, notify, and keep waiting. */
+  watched?: () => Promise<boolean>;
+  /** The run's tab, shown when the notification is clicked. */
+  tabId?: number;
+  /** Called when the run starts and stops waiting for the user. */
+  onWaiting?: (waiting: boolean) => void;
+}
+
 /**
- * Asks the user to approve an action: in the panel through `emit`, and, when
- * `unattended` is given, with a notification that is denied after a while.
+ * Asks the user to approve an action: in the panel through `emit`, with a
+ * notification when the run is unattended or the user isn't watching it, and
+ * on the toolbar badge. Unattended requests are denied after a while; the
+ * rest wait for an answer.
  */
 export function askUser(
   runId: string,
   request: ApprovalRequest,
   emit: (event: BackgroundEvent) => void,
   signal: AbortSignal,
-  unattended?: { conversationId: string },
+  options?: AskOptions,
 ): Promise<ApprovalDecision> {
   const key = `${runId}:${request.approvalId}`;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let notified = false;
+  const notify = () => {
+    if (!options) return;
+    notified = true;
+    void notifyApproval(runId, options.conversationId, request, options.tabId);
+  };
+  void setWaiting(runId, true);
+  options?.onWaiting?.(true);
   return new Promise<ApprovalDecision>((resolve, reject) => {
     const onAbort = () => {
       reject(new ToolError('Stopped by the user.'));
@@ -85,20 +110,27 @@ export function askUser(
     });
     signal.addEventListener('abort', onAbort, { once: true });
     emit({ type: 'agent.approval', id: runId, approval: request });
-    if (unattended) {
+    if (options?.unattended) {
       // Nobody may be looking at a panel: ask with a notification too, and
       // give up after a while.
-      void notifyApproval(runId, unattended.conversationId, request);
+      notify();
       timer = setTimeout(() => {
         pendingApprovals.get(key)?.('deny');
       }, UNATTENDED_APPROVAL_MS);
+    } else if (options?.watched) {
+      // The user may be on another tab: tell them, and wait as long as it takes.
+      void options.watched().then((watched) => {
+        if (!watched && pendingApprovals.has(key)) notify();
+      });
     }
   }).finally(() => {
     clearTimeout(timer);
     pendingApprovals.delete(key);
+    void setWaiting(runId, false);
+    options?.onWaiting?.(false);
     emit({ type: 'agent.approval_done', id: runId, approvalId: request.approvalId });
-    if (unattended) {
-      void clearApprovalNotice(runId, request.approvalId, unattended.conversationId);
+    if (options && notified) {
+      void clearApprovalNotice(runId, request.approvalId, options.conversationId, options.tabId);
     }
   });
 }
@@ -148,6 +180,11 @@ export async function startAgentRun(
 
   const recorder = new GifRecorder();
   let unwatchSettings: (() => void) | undefined;
+  let tabs: TabGroupAgentTabs | undefined;
+  let watched: (() => Promise<boolean>) | undefined;
+  let notifyTab: number | undefined;
+  // No panel needs to be open for the run to go on.
+  const releaseWorker = holdWorker();
   try {
     const settings = await loadSettings();
     if (!isConfigured(settings)) {
@@ -167,11 +204,8 @@ export async function startAgentRun(
         : options.tabId !== undefined
           ? await sessionTab(options.tabId)
           : ((await getTargetTab()) ?? (await browser.tabs.create({ active: true })));
-    const unattended =
-      options.unattended && options.conversationId
-        ? { conversationId: options.conversationId }
-        : undefined;
     if (target.id === undefined) throw new Error('No tab to work in.');
+    notifyTab = options.tabId ?? target.id;
     // The tabs the run works in belong to its conversation: opening the panel
     // on one shows it. A scheduled run's first tab starts a session of its own.
     const session =
@@ -189,11 +223,21 @@ export async function startAgentRun(
       if (tabId !== options.tabId) await enablePanelOn(tabId);
     };
     await joinSession(target.id);
-    const tabs = await TabGroupAgentTabs.start(target.id, {
+    const runTabs = await TabGroupAgentTabs.start(target.id, {
       ...(options.background ? { background: true } : {}),
       ...(options.groupTitle ? { title: options.groupTitle } : {}),
       onTab: joinSession,
     });
+    tabs = runTabs;
+    watched = async () => isWatched(await runTabs.tabIds());
+    const ask: AskOptions | undefined = options.conversationId
+      ? {
+          conversationId: options.conversationId,
+          tabId: notifyTab,
+          onWaiting: (waiting) => void runTabs.setStatus(waiting ? 'needs-you' : 'working'),
+          ...(options.unattended ? { unattended: true } : { watched }),
+        }
+      : undefined;
     resetCanceled();
     const caps = await getOllamaCapabilities(settings.server, settings.server.model).catch(
       () => null,
@@ -203,7 +247,7 @@ export async function startAgentRun(
     let permissions = settings.permissions;
     const gate = new PermissionGate({
       settings: () => permissions,
-      ask: (request) => askUser(id, request, emit, controller.signal, unattended),
+      ask: (request) => askUser(id, request, emit, controller.signal, ask),
       allowSite: async (site) => {
         const latest = await loadSettings();
         const next = await updateSettings({
@@ -308,7 +352,7 @@ export async function startAgentRun(
               },
               emit,
               controller.signal,
-              unattended,
+              ask,
             );
             if (decision === 'deny') {
               throw new ToolError(
@@ -333,6 +377,7 @@ export async function startAgentRun(
     });
   } finally {
     unwatchSettings?.();
+    releaseWorker();
     // Save a recording the model forgot to stop.
     if (recorder.recording) await recorder.stop().catch(() => undefined);
     if (run.turn.status === 'streaming') {
@@ -342,11 +387,35 @@ export async function startAgentRun(
     if (options.conversationId) {
       await updateTurnInHistory(options.conversationId, run.turn).catch(() => undefined);
     }
+    await tabs?.setStatus(statusOf(run.turn));
+    await tabs?.release();
+    // A run the user started and then left: say how it went. (Unattended
+    // runs report through the scheduler.)
+    if (
+      options.conversationId &&
+      !options.unattended &&
+      run.turn.status !== 'stopped' &&
+      watched &&
+      !(await watched().catch(() => true))
+    ) {
+      await notifyFinished(
+        options.conversationId,
+        run.turn.status === 'done' ? 'Eves finished the task' : 'Eves could not finish the task',
+        run.turn.status === 'done' ? run.turn.content : (run.turn.error ?? ''),
+        notifyTab,
+      );
+    }
     active.delete(id);
     // Release the tabs (and Chrome's debugging bar) once no run needs them.
     if (active.size === 0) await Promise.all([detach(), hideIndicators()]);
   }
   return run.turn;
+}
+
+function statusOf(turn: AssistantTurn): RunStatus {
+  if (turn.status === 'done') return 'done';
+  if (turn.status === 'stopped') return 'stopped';
+  return 'failed';
 }
 
 /** The tab a panel's conversation belongs to. */

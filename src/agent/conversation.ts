@@ -143,21 +143,11 @@ export function isAgentTurn(turn: Turn): turn is AssistantTurn & { steps: AgentS
 }
 
 /**
- * Marks replies still streaming as failed, e.g. after losing the port.
- * Agent replies are skipped unless `includeAgent` is set: they keep running
- * in the background and are resynced instead.
+ * Ids of replies still running, to resync. Chat replies and agent runs both
+ * belong to the background, and go on when the panel closes.
  */
-export function failStreaming(turns: Turn[], message: string, includeAgent = false): Turn[] {
-  return turns.map((t) =>
-    t.role === 'assistant' && t.status === 'streaming' && (includeAgent || !isAgentTurn(t))
-      ? { ...t, status: 'error', error: message }
-      : t,
-  );
-}
-
-/** Ids of agent replies still running, to resync. */
-export function runningAgentIds(turns: Turn[]): string[] {
-  return turns.filter((t) => isAgentTurn(t) && t.status === 'streaming').map((t) => t.id);
+export function runningIds(turns: Turn[]): string[] {
+  return turns.filter((t) => t.role === 'assistant' && t.status === 'streaming').map((t) => t.id);
 }
 
 export function isStreaming(turns: Turn[]): boolean {

@@ -7,11 +7,10 @@ import { browser, type Browser } from 'wxt/browser';
 import {
   applyEvent,
   compactTurns,
-  failStreaming,
   isAgentTurn,
   isStreaming,
   newId,
-  runningAgentIds,
+  runningIds,
   startAssistantTurn,
   toModelMessages,
   type AssistantTurn,
@@ -129,9 +128,8 @@ export function useChat(
     });
     port.onDisconnect.addListener(() => {
       portRef.current = null;
-      setTurns((cur) => failStreaming(cur, 'Lost the connection to the extension. Try again.'));
-      // Agent runs live in the background; ask what became of them.
-      const ids = runningAgentIds(turnsRef.current);
+      // Replies live in the background; ask what became of them.
+      const ids = runningIds(turnsRef.current);
       if (ids.length > 0)
         setTimeout(() => connectRef.current?.().postMessage({ type: 'agent.sync', ids }), 500);
     });
@@ -143,15 +141,12 @@ export function useChat(
     connectRef.current = getPort;
   }, [getPort]);
 
-  /** Shows saved turns: stops chat replies that were cut off, resyncs agent runs. */
+  /** Shows saved turns, and resyncs replies still running in the background. */
   const show = useCallback(
-    (saved: Turn[]) => {
-      // A chat reply that was streaming when the panel closed was stopped
-      // with it; agent runs keep going in the background, so resync them.
-      const turns = failStreaming(saved, 'Stopped when the panel closed.');
+    (turns: Turn[]) => {
       turnsRef.current = turns;
       setTurns(turns);
-      const ids = runningAgentIds(turns);
+      const ids = runningIds(turns);
       if (ids.length > 0) getPort().postMessage({ type: 'agent.sync', ids });
     },
     [getPort],
@@ -203,6 +198,12 @@ export function useChat(
   const target = useCallback(
     () => (tabId !== null ? { tabId, sessionKey: sessionKeyRef.current } : {}),
     [tabId],
+  );
+
+  /** Where a reply that outlives the panel is saved. */
+  const saveTo = useCallback(
+    () => ({ conversationId: conversationIdRef.current, sessionKey: sessionKeyRef.current }),
+    [],
   );
 
   const post = useCallback(
@@ -263,10 +264,11 @@ export function useChat(
               messages,
               ...extra,
               ...(saveSkillIn(next) ? { saveSkill: true } : {}),
+              ...saveTo(),
             },
       );
     },
-    [post, target],
+    [post, target, saveTo],
   );
 
   const stop = useCallback(() => {
@@ -310,9 +312,10 @@ export function useChat(
             messages,
             ...extra,
             ...(saveSkillIn(kept) ? { saveSkill: true } : {}),
+            ...saveTo(),
           },
     );
-  }, [post, target]);
+  }, [post, target, saveTo]);
 
   const approve = useCallback(
     (id: string, approvalId: string, decision: ApprovalDecision) => {

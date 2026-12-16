@@ -89,13 +89,14 @@ test('reads the page, finds an element, navigates and answers', async ({
   expect(JSON.stringify(bodies[2]?.messages.at(-1))).toContain('link \\"About us\\" href=/about');
   expect(JSON.stringify(bodies[4]?.messages.at(-1))).toContain('Founded by otters in 1998.');
 
-  // The agent worked in the user's tab, now in a group named Eves.
+  // The agent worked in the user's tab, now in a group named Eves, which
+  // says how the run went.
   await expect(site).toHaveURL(`${llm.url}/about`);
   const group = await panel.evaluate(async () => {
     const [tab] = await chrome.tabs.query({ title: 'About' });
     return tab && tab.groupId !== -1 ? (await chrome.tabGroups.get(tab.groupId)).title : null;
   });
-  expect(group).toBe('Eves');
+  expect(group).toBe('Eves · done');
 });
 
 test('sends screenshots to models that accept images', async ({ context, extensionId, llm }) => {

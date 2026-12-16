@@ -1,8 +1,15 @@
 // The agent works in a tab group named "Eves": the tab the user started in,
 // plus any tabs the agent opens. Tools act only on tabs in the group, so the
 // rest of the user's tabs stay out of reach.
+//
+// The run brings its tabs to the front only while the user is on one of
+// them. Once the user has moved to another tab, new tabs open in the
+// background and switching tabs doesn't take the user's focus. While the run
+// lasts, Chrome may not discard its tabs (Memory Saver), since a hidden tab
+// is exactly where the work happens.
 import { browser } from 'wxt/browser';
 import { ToolError, type AgentTabs } from '../tools/types.ts';
+import { groupTitle, userTabId, type RunStatus } from './attention.ts';
 
 export const GROUP_TITLE = 'Eves';
 
@@ -35,6 +42,18 @@ export function waitForLoad(tabId: number, signal?: AbortSignal): Promise<void> 
   });
 }
 
+/**
+ * Whether a run may bring its tabs to the front: never for background runs,
+ * otherwise only while the user is on one of its tabs.
+ */
+export function mayActivate(
+  background: boolean,
+  userTab: number | undefined,
+  runTabs: readonly number[],
+): boolean {
+  return !background && userTab !== undefined && runTabs.includes(userTab);
+}
+
 export interface AgentTabsOptions {
   /** Work without bringing tabs to the front, for runs nobody is watching. */
   background?: boolean;
@@ -47,6 +66,8 @@ export interface AgentTabsOptions {
 export class TabGroupAgentTabs implements AgentTabs {
   private current: number;
   private groupId: number | undefined;
+  /** Each tab's autoDiscardable before the run, to put back when it ends. */
+  private readonly discardable = new Map<number, boolean>();
 
   private constructor(
     tabId: number,
@@ -59,7 +80,34 @@ export class TabGroupAgentTabs implements AgentTabs {
   static async start(tabId: number, options: AgentTabsOptions = {}): Promise<TabGroupAgentTabs> {
     const tabs = new TabGroupAgentTabs(tabId, options);
     await tabs.addToGroup(tabId);
+    await tabs.keep(tabId);
     return tabs;
+  }
+
+  /** Keeps Chrome from discarding a tab while the run uses it. */
+  private async keep(tabId: number): Promise<void> {
+    if (this.discardable.has(tabId)) return;
+    const tab = await browser.tabs.get(tabId).catch(() => undefined);
+    if (!tab) return;
+    this.discardable.set(tabId, tab.autoDiscardable);
+    await browser.tabs.update(tabId, { autoDiscardable: false }).catch(() => undefined);
+  }
+
+  /** The run is over: its tabs may be discarded again. */
+  async release(): Promise<void> {
+    const entries = [...this.discardable];
+    this.discardable.clear();
+    await Promise.all(
+      entries.map(([id, value]) =>
+        browser.tabs.update(id, { autoDiscardable: value }).catch(() => undefined),
+      ),
+    );
+  }
+
+  /** Whether the run may bring a tab to the front now. */
+  private async mayActivate(): Promise<boolean> {
+    if (this.options.background) return false;
+    return mayActivate(false, await userTabId(), await this.tabIds());
   }
 
   get currentTabId(): number {
@@ -90,7 +138,16 @@ export class TabGroupAgentTabs implements AgentTabs {
     }
   }
 
-  private async tabIds(): Promise<number[]> {
+  /** Shows the run's state in its group's title. */
+  async setStatus(status: RunStatus): Promise<void> {
+    if (this.groupId === undefined) return;
+    await browser.tabGroups
+      .update(this.groupId, { title: groupTitle(this.options.title ?? GROUP_TITLE, status) })
+      .catch(() => undefined);
+  }
+
+  /** The run's tabs: its group, and the tab it works in. */
+  async tabIds(): Promise<number[]> {
     if (this.groupId === undefined) return [this.current];
     const tabs = await browser.tabs.query({ groupId: this.groupId });
     const ids = tabs.map((t) => t.id).filter((id): id is number => id !== undefined);
@@ -114,11 +171,12 @@ export class TabGroupAgentTabs implements AgentTabs {
     const current = await browser.tabs.get(this.current).catch(() => undefined);
     const tab = await browser.tabs.create({
       ...(url ? { url } : {}),
-      active: !this.options.background,
+      active: await this.mayActivate(),
       ...(current ? { windowId: current.windowId, index: current.index + 1 } : {}),
     });
     if (tab.id === undefined) throw new ToolError('Could not open a tab.');
     await this.addToGroup(tab.id);
+    await this.keep(tab.id);
     await this.options.onTab?.(tab.id);
     this.current = tab.id;
     if (url) await waitForLoad(tab.id);
@@ -132,7 +190,8 @@ export class TabGroupAgentTabs implements AgentTabs {
         `Tab ${String(tabId)} is not one of the agent's tabs. Use tabs_context to list them.`,
       );
     }
-    if (!this.options.background) await browser.tabs.update(tabId, { active: true });
+    if (await this.mayActivate()) await browser.tabs.update(tabId, { active: true });
+    await this.keep(tabId);
     this.current = tabId;
   }
 }
