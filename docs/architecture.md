@@ -29,13 +29,26 @@ side panel ──port "eves-chat"──▶ background ──fetch, SSE──▶ 
    └──── chat.reasoning / chat.content / chat.done / chat.error
 ```
 
-- The panel keeps the conversation (`src/agent/conversation.ts`) in
-  `chrome.storage.session`, so it survives closing the panel but not the
-  browser.
+- **A panel per tab** (`src/browser/side-panel.ts`): there is no panel for
+  the whole window. Clicking the toolbar icon (or its shortcut) calls
+  `sidePanel.setOptions` for that tab with `sidepanel.html?tab=<id>` and
+  opens it, inside the click's user gesture. Chrome shows the panel only on
+  tabs that have one, and keeps each tab's panel page alive while another tab
+  is in front.
+- **Sessions** (`src/storage/tab-sessions.ts`): each tab's panel keeps its
+  conversation (`src/agent/conversation.ts`) and conversation id in
+  `chrome.storage.session` under `tabSession:<tab id>`, so it survives
+  closing the panel but not the browser. Closing the tab drops it (the
+  conversation stays in the history); a tab Chrome replaces passes it on.
+  Tabs a run opens join the run's session (`tabOwners`), so opening the panel
+  on one shows the conversation that started the run. Every save carries its
+  writer's id, and a panel takes in saves by others on its session. The panel
+  page opened in a tab of its own (as from a notification) uses a `default`
+  session.
 - The background accepts the port only from the extension's own pages, loads
   the settings, and streams the reply (`src/agent/chat.ts`). Closing the panel
   disconnects the port, which aborts the request.
-- "Ask about this page" runs a small function in the active tab with
+- "Ask about this page" runs a small function in the panel's tab with
   `chrome.scripting` to collect its readable text, cut to the configured
   budget, and sends it inside `<page>` tags with the question.
 - `src/browser/server-origin.ts` keeps one dynamic `declarativeNetRequest`
@@ -50,8 +63,9 @@ panel ──agent.start──▶ background: agent-runner ──▶ agent/loop �
   └── agent.step, chat.* ──┘ (to every open panel)    └──▶ tools/* ──▶ tabs
 ```
 
-- **Runner** (`src/browser/agent-runner.ts`): picks the tab the user is on,
-  puts it in a tab group named Eves, asks Ollama what the model supports
+- **Runner** (`src/browser/agent-runner.ts`): starts in the panel's tab (the
+  tab the user is on, for the panel page opened in a tab), puts it in a tab
+  group named Eves, asks Ollama what the model supports
   (images, tools), and starts the loop. The run belongs to the background,
   not the panel: closing the panel does not stop it. The reply's state is
   saved to `chrome.storage.session` after every step, and a reopened panel
@@ -263,7 +277,8 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   A scheduled (or "Run now") run is unattended: it opens its own tab in the
   background, in a collapsed group named after the shortcut, and never brings
   tabs to the front. Screenshots must show the tab for a moment, then return
-  the user to the tab they had open.
+  the user to the tab they had open. Its tab gets a session holding its
+  conversation, so opening the panel there shows the run.
 - **Notifications** (`src/workflows/notify.ts`): unattended runs ask for
   approval with a notification (Allow once / Deny, or Approve plan / Reject)
   as well as in any panel showing the conversation. Unanswered requests are

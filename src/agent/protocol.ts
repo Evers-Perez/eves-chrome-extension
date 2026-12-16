@@ -33,6 +33,10 @@ export type PanelRequest =
       conversationId?: string;
       /** Open this page in a new tab and start there, instead of the user's tab. */
       startUrl?: string;
+      /** The tab the panel belongs to, where the task starts (without one, the tab the user is on). */
+      tabId?: number;
+      /** The panel's session, which tabs the run opens join. */
+      sessionKey?: string;
       /** Files the user attached, which the agent may upload to pages. */
       files?: UploadableFile[];
       /** Skills the user chose in this conversation, so load_skill can read their files. */

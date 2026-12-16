@@ -6,6 +6,8 @@ import { resolveApproval, stopAllAgentRuns } from '../browser/agent-runner.ts';
 import { broadcast, listenForChatPorts } from '../browser/chat-port.ts';
 import { listenForPageStop } from '../browser/indicator.ts';
 import { ensureServerOriginRule } from '../browser/server-origin.ts';
+import { listenForPanelOpen } from '../browser/side-panel.ts';
+import { forgetTab, replaceTab } from '../storage/tab-sessions.ts';
 import { loadSettings, watchSettings } from '../storage/settings.ts';
 import { listenForDemos } from '../workflows/demo-recorder.ts';
 import { listenForNotifications } from '../workflows/notify.ts';
@@ -22,8 +24,16 @@ export default defineBackground(() => {
     }
   });
 
-  // Clicking the toolbar icon opens the side panel.
-  void browser.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
+  // Clicking the toolbar icon opens the side panel for that tab, with its
+  // own conversation. A tab's conversation goes when the tab does (it stays
+  // in the history).
+  listenForPanelOpen();
+  browser.tabs.onRemoved.addListener((tabId) => {
+    void forgetTab(tabId);
+  });
+  browser.tabs.onReplaced.addListener((added, removed) => {
+    void replaceTab(added, removed);
+  });
 
   // Keep the Origin-stripping rule pointed at the configured server.
   void loadSettings().then((s) => ensureServerOriginRule(s.server.baseUrl));

@@ -69,6 +69,9 @@ The screenshots come from scripted runs against a mock model server
 
 - Chat with your local model in the side panel, with streaming and visible
   thinking.
+- **One conversation per tab:** open Eves on a tab and the conversation
+  belongs to that tab. Other tabs have their own, or no panel at all, and
+  switching back finds it where you left it, even mid-task.
 - Ask about the page you are on: the page's text goes with your question.
 - **Attach files** with the paperclip, by dropping them on the panel or by
   pasting: images, PDFs, and text files such as Markdown, CSV, JSON or code.
@@ -137,7 +140,8 @@ See the [roadmap](docs/ROADMAP.md) for how it was built, phase by phase.
    [Chrome Web Store](https://chromewebstore.google.com/detail/eves/cgabbkmblnfjjbepnljlkcmhenljcgpe).
 2. A welcome page opens. It looks for a model server on your computer,
    connects to it and helps you choose a model.
-3. Click the Eves icon in the toolbar to open the side panel.
+3. Click the Eves icon in the toolbar to open the side panel on the tab you
+   are on. Each tab you open it on gets its own conversation.
 
 The [setup guides](docs/servers/README.md) cover each server, and the
 [compatibility table](docs/compatibility.md) lists models that were tested.

@@ -53,8 +53,12 @@ async function inject(tabId: number): Promise<void> {
     .catch(() => undefined);
 }
 
-export async function startDemo(): Promise<DemoRecording> {
-  const tab = await getTargetTab();
+/** Records in `tabId` (the panel's tab), or the tab the user is looking at. */
+export async function startDemo(tabId?: number): Promise<DemoRecording> {
+  const tab =
+    tabId !== undefined
+      ? await browser.tabs.get(tabId).catch(() => undefined)
+      : await getTargetTab();
   if (tab?.id === undefined || !tab.url || !/^https?:/.test(tab.url)) {
     throw new Error('Open the website where the workflow starts, then press Record.');
   }
@@ -84,7 +88,7 @@ function isStep(value: unknown): value is DemoStep {
 
 export function listenForDemos(): void {
   browser.runtime.onMessage.addListener((message: unknown, sender, sendResponse) => {
-    const m = message as { type?: unknown; step?: unknown } | null;
+    const m = message as { type?: unknown; step?: unknown; tabId?: unknown } | null;
     const fromExtensionPage =
       sender.id === browser.runtime.id && sender.url?.startsWith(browser.runtime.getURL('/'));
     if (m?.type === DEMO_STEP && sender.id === browser.runtime.id && sender.tab?.id !== undefined) {
@@ -92,7 +96,7 @@ export function listenForDemos(): void {
       return;
     }
     if (m?.type === DEMO_START && fromExtensionPage) {
-      startDemo().then(
+      startDemo(typeof m.tabId === 'number' ? m.tabId : undefined).then(
         (recording) => {
           sendResponse({ ok: true, recording });
         },

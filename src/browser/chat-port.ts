@@ -83,6 +83,8 @@ function handlePort(port: Browser.runtime.Port): void {
         void startAgentRun(message.id, message.messages, broadcast, {
           ...(message.conversationId ? { conversationId: message.conversationId } : {}),
           ...(message.startUrl ? { startUrl: message.startUrl } : {}),
+          ...(message.tabId !== undefined ? { tabId: message.tabId } : {}),
+          ...(message.sessionKey ? { sessionKey: message.sessionKey } : {}),
           ...(message.files ? { files: message.files } : {}),
           ...(message.skills ? { invokedSkills: message.skills } : {}),
         });

@@ -41,6 +41,20 @@ test('first install opens the welcome page, which finds a local server and sets 
     expect(settings).toEqual(
       expect.objectContaining({ baseUrl: 'http://localhost:1337', model: 'mock-vision' }),
     );
+
+    // The side panel opens on this tab. It isn't one of Playwright's pages;
+    // DevTools lists it.
+    const tabId = await page.evaluate(async () => (await chrome.tabs.getCurrent())?.id);
+    await page.getByRole('button', { name: 'Open the side panel' }).click();
+    const cdp = await context.newCDPSession(page);
+    await expect
+      .poll(async () => {
+        const { targetInfos } = (await cdp.send('Target.getTargets')) as {
+          targetInfos: { url: string }[];
+        };
+        return targetInfos.map((t) => t.url).filter((url) => url.includes('/sidepanel.html'));
+      })
+      .toEqual([`chrome-extension://${extensionId}/sidepanel.html?tab=${String(tabId)}`]);
   } finally {
     await local.close();
   }
