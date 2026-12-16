@@ -72,7 +72,7 @@ panel ──agent.start──▶ background: agent-runner ──▶ agent/loop �
 
 - **Runner** (`src/browser/agent-runner.ts`): starts in the panel's tab (the
   tab the user is on, for the panel page opened in a tab), puts it in a tab
-  group named Eves, asks Ollama what the model supports
+  group named after the request, asks Ollama what the model supports
   (images, tools), and starts the loop. The run belongs to the background,
   not the panel: closing the panel does not stop it. The reply's state is
   saved to `chrome.storage.session` after every step, and a reopened panel
@@ -103,6 +103,20 @@ panel ──agent.start──▶ background: agent-runner ──▶ agent/loop �
   doesn't take focus. While the run lasts its tabs aren't auto-discardable
   (Memory Saver), and the debugger turns on focus emulation, so pages behave
   as if focused while hidden.
+- **Several tasks at once:** each tab's panel can run its own task. A tab
+  belongs to at most one run, agent task or bridge (`src/browser/tab-claims.ts`):
+  starting a task in a tab another one is working in is refused, and so is a
+  bridge call there. Each run's group is named after its request (filler like
+  "can you please" dropped, cut to 28 characters) in a colour no other running
+  task uses. The page's Stop button stops the run that drew the indicator on
+  that page, and only it. When a run ends it detaches the debugger and hides
+  the indicator on its own tabs; a Cancel on Chrome's debugging bar is
+  forgotten only when a new task starts in that tab. `session:runningTasks`
+  lists running tasks, and the panel shows the ones from other tabs with
+  their state and a Show button (which brings the tab forward with its
+  panel). **Tasks at once** in the settings (default 3) limits how many run
+  together; one more is refused with a message. Their model calls go to the
+  server in parallel, and the server decides how to serve them.
 - **Run state** (`src/browser/attention.ts`): the run's group title reads
   "Eves" while working, "Eves · needs you" while it waits for an approval,
   and "· done", "· failed" or "· stopped" at the end. The toolbar badge shows
@@ -357,8 +371,10 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   another id). `session.ts` runs calls with the same tools, permission gate
   and on-page indicator as the agent, in a tab group named "Eves bridge";
   approvals go through `askUser` with a notification and the 10-minute limit.
-  After a minute without calls it detaches the debugger, unless an agent run
-  is using it. The page's Stop button stops bridge calls too.
+  It never shares a tab with a task from the panel: a call in a tab a task
+  is working in is refused.
+  After a minute without calls it detaches the debugger from its own tabs.
+  The Stop button on a page the bridge drew on stops bridge calls.
 - **MCP server** (`bridge/mcp.ts`): registers the tools Eves lists (JSON
   schemas through the SDK's `fromJsonSchema`), re-checks every 5 seconds
   while Eves is away and every minute while present, and updates its list

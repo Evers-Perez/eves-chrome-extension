@@ -34,6 +34,7 @@ import { DemoDraft } from './DemoDraft.tsx';
 import { History } from './History.tsx';
 import { Message } from './Message.tsx';
 import { PanelView } from './PanelView.tsx';
+import { RunningTasks } from './RunningTasks.tsx';
 import { useChat } from './useChat.ts';
 import { panelTabId } from '../../storage/tab-sessions.ts';
 import './sidepanel.css';
@@ -395,6 +396,7 @@ export function App() {
 
       <div className="panel-body">
         <div className="chat" inert={view !== null}>
+          {configured && <RunningTasks sessionKey={chat.sessionKey.current} />}
           <div className="messages" ref={listRef} aria-live="polite">
             {demoSteps && (
               <DemoDraft
@@ -427,7 +429,7 @@ export function App() {
                 {browse ? (
                   <p className="muted">
                     Give <strong>{settings.server.model}</strong> a task. It works in this tab and
-                    any tabs it opens, in a group named Eves, and{' '}
+                    any tabs it opens, in a tab group named after the task, and{' '}
                     {settings.permissions.defaultPolicy === 'allow'
                       ? 'acts without asking on sites you have not set (Auto).'
                       : 'asks before acting on sites you have not allowed.'}

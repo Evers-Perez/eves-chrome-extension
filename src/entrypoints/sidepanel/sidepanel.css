@@ -861,3 +861,60 @@ button.icon[aria-pressed='true']:hover:not(:disabled) {
 .files-view {
   padding: 12px;
 }
+
+/* Tasks running in other tabs. */
+.running-tasks {
+  border-bottom: 1px solid var(--border);
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.running-tasks ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.running-tasks li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.running-tasks .task-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.running-tasks .task-status {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.running-tasks .needs-you .task-status {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.task-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: rec 1.6s ease-in-out infinite;
+}
+
+.needs-you .task-dot {
+  background: var(--danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .task-dot {
+    animation: none;
+  }
+}

@@ -2,7 +2,7 @@
 // tab group title (working, needs you, done, failed), the toolbar badge while
 // any run waits for an answer, and whether the user is watching a run at all
 // (to decide whether to send a notification).
-import { browser } from 'wxt/browser';
+import { browser, type Browser } from 'wxt/browser';
 
 export type RunStatus = 'working' | 'needs-you' | 'done' | 'failed' | 'stopped';
 
@@ -18,6 +18,52 @@ const STATUS_LABELS: Record<RunStatus, string> = {
 export function groupTitle(base: string, status: RunStatus): string {
   const label = STATUS_LABELS[status];
   return label ? `${base} · ${label}` : base;
+}
+
+const NAME_LENGTH = 28;
+
+// Openings that say nothing about the task.
+const FILLER =
+  /^(?:(?:hey|hi|ok(?:ay)?|so),?\s+)?(?:eves[,:]?\s+)?(?:(?:can|could|would|will) you\s+|please\s+|i(?:'d| would) like you to\s+|i want you to\s+|i need you to\s+)*(?:please\s+)?/i;
+
+/**
+ * The name of a task's tab group: the request itself, without filler such as
+ * "Can you please", cut to fit: "Fix the signup form on…".
+ */
+export function taskGroupTitle(prompt: string): string {
+  const line = prompt.replace(/\s+/g, ' ').trim();
+  const core = line.replace(FILLER, '').replace(/[?.!\s]+$/, '');
+  const text = core || line;
+  if (!text) return 'Eves';
+  const name = text.charAt(0).toUpperCase() + text.slice(1);
+  if (name.length <= NAME_LENGTH) return name;
+  const cut = name.slice(0, NAME_LENGTH);
+  const space = cut.lastIndexOf(' ');
+  return `${(space > NAME_LENGTH / 2 ? cut.slice(0, space) : cut).replace(/[,;:\s]+$/, '')}…`;
+}
+
+/** A tab group colour, as Chrome names it. */
+export type GroupColor = `${Browser.tabGroups.Color}`;
+
+const GROUP_COLORS: GroupColor[] = [
+  'green',
+  'blue',
+  'purple',
+  'cyan',
+  'orange',
+  'pink',
+  'yellow',
+  'red',
+  'grey',
+];
+
+/** A group colour that no other running task uses, so runs look different. */
+export function pickGroupColor(used: readonly string[]): GroupColor {
+  return (
+    GROUP_COLORS.find((c) => !used.includes(c)) ??
+    GROUP_COLORS[used.length % GROUP_COLORS.length] ??
+    'green'
+  );
 }
 
 /** The tab the user is looking at: the active tab of the last focused window. */

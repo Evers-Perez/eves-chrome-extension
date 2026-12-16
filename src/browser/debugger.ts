@@ -96,9 +96,18 @@ export async function detach(tabIds?: number[]): Promise<void> {
   );
 }
 
-/** Forgets a Cancel on the debugging bar, when the user starts a new task. */
-export function resetCanceled(): void {
-  canceled.clear();
+/**
+ * Forgets a Cancel on the debugging bar for these tabs, when the user starts
+ * a new task there. Other tabs keep theirs, so a task starting elsewhere
+ * doesn't let the agent back into a tab the user cancelled it in.
+ */
+export function resetCanceled(tabIds: readonly number[]): void {
+  for (const id of tabIds) canceled.delete(id);
+}
+
+/** Whether the user pressed Cancel on the debugging bar for this tab. */
+export function isCanceled(tabId: number): boolean {
+  return canceled.has(tabId);
 }
 
 export type MouseButton = 'left' | 'right' | 'middle';

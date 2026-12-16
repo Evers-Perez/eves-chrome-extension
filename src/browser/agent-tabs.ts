@@ -1,4 +1,4 @@
-// The agent works in a tab group named "Eves": the tab the user started in,
+// The agent works in a tab group named after the task: the tab the user started in,
 // plus any tabs the agent opens. Tools act only on tabs in the group, so the
 // rest of the user's tabs stay out of reach.
 //
@@ -9,7 +9,8 @@
 // is exactly where the work happens.
 import { browser } from 'wxt/browser';
 import { ToolError, type AgentTabs } from '../tools/types.ts';
-import { groupTitle, userTabId, type RunStatus } from './attention.ts';
+import { groupTitle, userTabId, type GroupColor, type RunStatus } from './attention.ts';
+import { claimTab } from './tab-claims.ts';
 
 export const GROUP_TITLE = 'Eves';
 
@@ -59,6 +60,10 @@ export interface AgentTabsOptions {
   background?: boolean;
   /** The tab group's title (default "Eves"). */
   title?: string;
+  /** The tab group's colour (default green). */
+  color?: GroupColor;
+  /** The run the tabs belong to; a tab another run holds is refused. */
+  owner?: string;
   /** Called with each tab the run opens. */
   onTab?: (tabId: number) => void | Promise<void>;
 }
@@ -79,9 +84,15 @@ export class TabGroupAgentTabs implements AgentTabs {
   /** Puts the starting tab into a new group for this run. */
   static async start(tabId: number, options: AgentTabsOptions = {}): Promise<TabGroupAgentTabs> {
     const tabs = new TabGroupAgentTabs(tabId, options);
+    tabs.claim(tabId);
     await tabs.addToGroup(tabId);
     await tabs.keep(tabId);
     return tabs;
+  }
+
+  /** Takes a tab for the run; throws if another run is working in it. */
+  private claim(tabId: number): void {
+    if (this.options.owner) claimTab(this.options.owner, tabId);
   }
 
   /** Keeps Chrome from discarding a tab while the run uses it. */
@@ -127,7 +138,7 @@ export class TabGroupAgentTabs implements AgentTabs {
       if (existing === undefined) {
         await browser.tabGroups.update(groupId, {
           title: this.options.title ?? GROUP_TITLE,
-          color: 'green',
+          color: this.options.color ?? 'green',
           // Background runs stay out of the way until the user looks.
           collapsed: this.options.background === true,
         });
@@ -175,6 +186,7 @@ export class TabGroupAgentTabs implements AgentTabs {
       ...(current ? { windowId: current.windowId, index: current.index + 1 } : {}),
     });
     if (tab.id === undefined) throw new ToolError('Could not open a tab.');
+    this.claim(tab.id);
     await this.addToGroup(tab.id);
     await this.keep(tab.id);
     await this.options.onTab?.(tab.id);
@@ -190,6 +202,7 @@ export class TabGroupAgentTabs implements AgentTabs {
         `Tab ${String(tabId)} is not one of the agent's tabs. Use tabs_context to list them.`,
       );
     }
+    this.claim(tabId);
     if (await this.mayActivate()) await browser.tabs.update(tabId, { active: true });
     await this.keep(tabId);
     this.current = tabId;

@@ -33,7 +33,16 @@ import { TabGroupAgentTabs, waitForLoad } from './agent-tabs.ts';
 import { detach, resetCanceled } from './debugger.ts';
 import { hideIndicators, showIndicator } from './indicator.ts';
 import { clearApprovalNotice, notifyApproval, notifyFinished } from '../workflows/notify.ts';
-import { isWatched, setWaiting, type RunStatus } from './attention.ts';
+import {
+  isWatched,
+  pickGroupColor,
+  setWaiting,
+  taskGroupTitle,
+  type GroupColor,
+  type RunStatus,
+} from './attention.ts';
+import { releaseTabs } from './tab-claims.ts';
+import { addRunningTask, removeRunningTask, updateRunningTask } from '../storage/running.ts';
 import { holdWorker } from './keep-alive.ts';
 import { GifRecorder } from './recorder.ts';
 import { getTargetTab } from './page-text.ts';
@@ -52,6 +61,20 @@ interface ActiveRun {
 }
 
 const active = new Map<string, ActiveRun>();
+
+/** Runs past the limit check, with their group colours. */
+const admitted = new Map<string, GroupColor>();
+
+/** The text of the last user message, without attached pages, files or skills. */
+export function taskText(messages: ChatMessage[]): string {
+  const last = messages.findLast((m) => m.role === 'user');
+  if (!last) return '';
+  const text =
+    typeof last.content === 'string'
+      ? last.content
+      : last.content.map((p) => (p.type === 'text' ? p.text : '')).join(' ');
+  return text.replace(/<([a-z_-]+)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ').trim();
+}
 
 /** Approval prompts waiting for the user, keyed by run and approval id. */
 const pendingApprovals = new Map<string, (decision: ApprovalDecision) => void>();
@@ -196,6 +219,20 @@ export async function startAgentRun(
       });
       return run.turn;
     }
+    // Each task makes its own model calls; a local server may serve one at a time.
+    // (An empty or zero field in the settings still allows one.)
+    const n = Math.max(1, Math.floor(settings.agent.maxRuns) || 1);
+    if (admitted.size >= n) {
+      emit({
+        type: 'chat.error',
+        id,
+        kind: 'unknown',
+        message: `Eves is already running ${String(n)} ${n === 1 ? 'task' : 'tasks'}, the most at once (Settings, Browse mode). Stop one, or wait for one to finish.`,
+      });
+      return run.turn;
+    }
+    const color = pickGroupColor([...admitted.values()]);
+    admitted.set(id, color);
     await ensureServerOriginRule(settings.server.baseUrl);
     const target = options.startUrl
       ? await openStartPage(options.startUrl, settings.permissions, options.background ?? false)
@@ -222,23 +259,41 @@ export async function startAgentRun(
       // again could reload it.
       if (tabId !== options.tabId) await enablePanelOn(tabId);
     };
-    await joinSession(target.id);
+    // A tab another task is working in is refused here.
+    const title = options.groupTitle ?? taskGroupTitle(taskText(messages));
     const runTabs = await TabGroupAgentTabs.start(target.id, {
       ...(options.background ? { background: true } : {}),
-      ...(options.groupTitle ? { title: options.groupTitle } : {}),
+      title,
+      color,
+      owner: id,
       onTab: joinSession,
     });
     tabs = runTabs;
+    await joinSession(target.id);
+    await addRunningTask({
+      id,
+      title,
+      tabId: target.id,
+      status: 'working',
+      ...(session ? { sessionKey: session } : {}),
+      ...(options.conversationId ? { conversationId: options.conversationId } : {}),
+      startedAt: Date.now(),
+    });
     watched = async () => isWatched(await runTabs.tabIds());
     const ask: AskOptions | undefined = options.conversationId
       ? {
           conversationId: options.conversationId,
           tabId: notifyTab,
-          onWaiting: (waiting) => void runTabs.setStatus(waiting ? 'needs-you' : 'working'),
+          onWaiting: (waiting) => {
+            void runTabs.setStatus(waiting ? 'needs-you' : 'working');
+            void updateRunningTask(id, { status: waiting ? 'needs-you' : 'working' });
+          },
           ...(options.unattended ? { unattended: true } : { watched }),
         }
       : undefined;
-    resetCanceled();
+    // A new task in this tab: a Cancel on the debugging bar from an earlier
+    // task here no longer applies. Other tabs keep theirs.
+    resetCanceled([target.id]);
     const caps = await getOllamaCapabilities(settings.server, settings.server.model).catch(
       () => null,
     );
@@ -294,8 +349,10 @@ export async function startAgentRun(
       ...tool,
       run: async (args, ctx) => {
         await showIndicator(ctx.tabs.currentTabId, {
+          owner: id,
           auto: permissions.defaultPolicy === 'allow',
         });
+        void updateRunningTask(id, { tabId: ctx.tabs.currentTabId });
         const result = await tool.run(args, ctx);
         if (recorder.recording && tool.name !== 'gif_recording') {
           const caption = result.summary ? `${tool.name}: ${result.summary}` : tool.name;
@@ -406,8 +463,11 @@ export async function startAgentRun(
       );
     }
     active.delete(id);
-    // Release the tabs (and Chrome's debugging bar) once no run needs them.
-    if (active.size === 0) await Promise.all([detach(), hideIndicators()]);
+    admitted.delete(id);
+    await removeRunningTask(id);
+    // Release this run's tabs (and Chrome's debugging bar on them).
+    const released = releaseTabs(id);
+    await Promise.all([detach(released), hideIndicators(released)]);
   }
   return run.turn;
 }
@@ -448,15 +508,6 @@ async function openStartPage(
   const tab = await browser.tabs.create({ url, active: !background });
   if (tab.id !== undefined) await waitForLoad(tab.id);
   return tab;
-}
-
-/** Whether an agent run is using the browser (so the debugger must stay attached). */
-export function agentRunsActive(): boolean {
-  return active.size > 0;
-}
-
-export function stopAllAgentRuns(): void {
-  for (const run of active.values()) run.controller.abort();
 }
 
 export function stopAgentRun(id: string): boolean {
