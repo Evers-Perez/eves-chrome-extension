@@ -9,25 +9,23 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license"></a>
 </p>
 
-Eves is an open-source Chrome extension that puts an AI agent in Chrome's side
-panel, powered by a model you run yourself: **Ollama, LM Studio, llama.cpp,
-vLLM** or any OpenAI-compatible server that serves `/v1/chat/completions`. It
-chats about the page you are on, and with your permission it can browse,
-click, type and fill forms for you. Your chats and pages go to your server and
-nowhere else.
+Eves is a Chrome extension that puts an AI agent in the side panel, running on
+a model you host yourself: Ollama, LM Studio, llama.cpp, vLLM, or anything else
+that serves an OpenAI-compatible `/v1/chat/completions`. Ask it about the page
+you're on, or let it browse, click, type and fill in forms for you once you've
+given it permission. Your chats and pages only ever go to your own server.
 
-It does what browser agents like Claude in Chrome, Gemini in Chrome and
-ChatGPT's agent do, but with local models and no cloud account. It is more
-than a chat sidebar: Browse mode carries out multi-step tasks across tabs,
-asks before risky actions, and can run saved tasks on a schedule.
+Think Claude in Chrome, Gemini in Chrome or ChatGPT's agent, but with a local
+model and no cloud account. Browse mode handles multi-step tasks across tabs,
+checks with you before anything risky, and can run saved tasks on a schedule.
 
 **[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/eves/cgabbkmblnfjjbepnljlkcmhenljcgpe)**
 · [Set up a model server](docs/servers/README.md) · [Tested models](docs/compatibility.md)
 
-Part of the Eves tooling family. MIT licensed.
+It's open source under the MIT license, and part of the Eves tooling family.
 
-> **Status:** early development. See the [roadmap](docs/ROADMAP.md) for what
-> exists and what is planned.
+> Eves is still early. The [roadmap](docs/ROADMAP.md) shows what works today
+> and what's planned.
 
 ## Screenshots
 
@@ -62,145 +60,144 @@ Part of the Eves tooling family. MIT licensed.
   </tr>
 </table>
 
-The screenshots come from scripted runs against a mock model server
-(`npm run store:screenshots`), so they stay in step with the interface.
+`npm run store:screenshots` generates these by driving the extension against a
+mock model server, so they always match the current interface.
 
 ## What it does
 
-- Chat with your local model in the side panel, with streaming and visible
-  thinking.
-- **One conversation per tab:** open Eves on a tab and the conversation
-  belongs to that tab. Other tabs have their own, or no panel at all, and
-  switching back finds it where you left it, even mid-task.
-- Ask about the page you are on: the page's text goes with your question.
-- **Attach files** with the paperclip, by dropping them on the panel or by
-  pasting: images, PDFs, and text files such as Markdown, CSV, JSON or code.
-  Text and PDFs are read in the browser; images go only to models that accept
-  them. Each file shows roughly how much of the context it takes, and long
-  files are cut to fit. In browse mode the model can upload an attached file
-  to a form on the page, with your approval.
-- **Browse mode:** give it a task and the model works through it in your tab:
-  it reads the page as a labelled outline, finds elements, reads text, takes
-  screenshots (for models that accept images), navigates and opens tabs, in a
-  tab group named after your request. Runs continue if you close the panel or move to
-  another tab: they don't pull you back to their tab, even for screenshots.
-  The group's title says when a task is working, needs you, or is done, and
-  you get a notification when one needs your approval or finishes while you
-  are elsewhere.
-- **Several tasks at once:** start a task in one tab and another in a second
-  tab; each runs in its own coloured group, and the Stop button on a page stops
-  only the task working there. The panel lists tasks running in other tabs,
-  with a button to go to each. Settings limit how many run together (3 by
-  default).
-- It can also act: click, type, press keys, scroll, hover, drag and fill
-  forms, with real input events.
-- **Permissions:** every site is allow, ask or block. On "ask" sites (the
-  default) you approve each action, for this task, or always. Purchases,
-  deletions, sending and entering passwords are confirmed even on allowed
-  sites. Banking, payment and account security sites are blocked unless you
-  allow them. Optionally, the model proposes a plan for you to approve first.
-  An **Ask / Auto** switch in the panel lets a task run without asking on
-  sites you haven't set; blocked sites and risky-action confirmations still
-  apply.
-- A frame and a Stop button on the page show when the agent is working there.
-- Debugging and more: reads console messages and network requests, resizes
-  the window, uploads files (written by the model, downloaded, or a
-  screenshot), records its work as a GIF in your Downloads folder, and runs
-  several actions in one step. Running JavaScript in pages is available but
-  off until you turn it on.
-- **Workflows:** conversations are kept in a history. Save any prompt as a
-  shortcut and run it with `/name`, or show Eves a task once by recording
-  your own clicks and typing, and save that. Shortcuts can run on a schedule
-  (daily, on chosen days, or every few hours) in background tabs; you get a
-  notification when one needs approval or is done.
-- **Saved files:** keep files in the browser to use again: a resume, a style
-  guide, a price list. Type `@` to send one with a message, or pin it so the
-  model sees its name and description in every conversation and reads it when
-  it is relevant. In browse mode the model can upload a saved file to a page,
-  with your approval.
-- **Skills:** save instructions for tasks you do often (how to fill in your
-  expense form, the tone you write in) with optional reference files. Type
-  `/` to pick one, in the same menu as shortcuts, or let the model load one
-  by itself when it fits: it sees only names and descriptions until then.
-  Ask the chat to create a skill and it saves it, ready to run with `/name`.
-  Import and export skills as a folder or zip with a `SKILL.md`, so skills
-  written for other agents work too. Skills are instructions only; Eves never
-  runs scripts that come with them.
-- **Bridge for other apps:** turn it on and AI apps on your computer that
-  speak MCP can use Eves's browser tools, under the same permissions. See
+- Chat with your local model in the side panel. Replies stream in, and you can
+  watch the model think.
+- Each tab gets its own conversation. Open Eves on a tab and the chat belongs
+  to that tab; other tabs have their own chat or no panel at all. Switch back
+  and it's where you left it, even halfway through a task.
+- Ask about the page you're on, and Eves sends the page's text along with your
+  question.
+- Attach files with the paperclip, by dropping them on the panel, or by
+  pasting: images, PDFs, and text files like Markdown, CSV, JSON or code. Text
+  and PDFs are read in the browser, and images only go to models that can take
+  them. Each file shows roughly how much of the context it uses, and long files
+  get trimmed to fit. In Browse mode the model can upload an attached file to a
+  form on the page if you approve it.
+- In Browse mode you give it a task and the model works through it in your
+  tab. It reads the page as a labelled outline, finds elements, reads text,
+  takes screenshots (if the model accepts images), navigates and opens tabs,
+  all inside a tab group named after your request. Closing the panel or
+  switching tabs doesn't stop the run, and it won't pull you back to its tab,
+  not even for a screenshot. The group's title shows whether the task is
+  working, waiting on you, or done, and you get a notification if it needs
+  your approval or finishes while you're somewhere else.
+- You can run several tasks at once, each in its own tab and its own coloured
+  tab group. The Stop button on a page stops only the task working there. The
+  panel lists tasks running in other tabs with a button to jump to each, and a
+  setting caps how many run at the same time (3 by default).
+- It can act on the page too: click, type, press keys, scroll, hover, drag and
+  fill in forms, using real input events.
+- Every site is set to allow, ask or block. On "ask" sites, which is the
+  default, you approve each action once, for the whole task, or always.
+  Purchases, deletions, sending and typing passwords need your confirmation
+  even on allowed sites. Banking, payment and account security sites stay
+  blocked unless you allow them. If you like, the model can propose a plan for
+  you to approve before it starts. The Ask / Auto switch in the panel lets a
+  task run without asking on sites you haven't set; blocked sites and
+  confirmations for risky actions still apply.
+- While the agent is working on a page, you'll see a frame around it and a
+  Stop button.
+- For debugging and odd jobs, it can read console messages and network
+  requests, resize the window, upload files (ones the model wrote, downloads,
+  or a screenshot), record what it does as a GIF in your Downloads folder, and
+  run several actions in one step. It can also run JavaScript in pages, but
+  that's off until you turn it on.
+- Conversations are saved in a history. Save any prompt as a shortcut and run
+  it with `/name`, or show Eves a task once by recording your own clicks and
+  typing, and save that instead. Shortcuts can run on a schedule (daily, on
+  days you pick, or every few hours) in background tabs, and you get a
+  notification when one needs approval or finishes.
+- Keep files you reuse in the browser, like a resume, a style guide or a price
+  list. Type `@` to send one with a message, or pin it so the model sees its
+  name and description in every conversation and reads it when it's relevant.
+  In Browse mode the model can upload a saved file to a page if you approve it.
+- Skills are saved instructions for things you do often, like how to fill in
+  your expense form or the tone you write in, with optional reference files.
+  Pick one from the `/` menu (the same one shortcuts use), or let the model
+  load one on its own when it fits; until then it only sees names and
+  descriptions. Ask the chat to make a skill and it saves it, ready to run with
+  `/name`. Skills import and export as a folder or zip with a `SKILL.md`, so
+  skills written for other agents work too. Eves only reads a skill's
+  instructions and never runs scripts that come with it.
+- Turn on the bridge and AI apps on your computer that speak MCP can use
+  Eves's browser tools, with the same permissions. See
   [the bridge](docs/bridge.md).
-- Works with models that lack tool calling, by describing the tools in the
-  prompt.
-- Light and dark themes: follows your system by default, or pick one in the
+- Models without tool calling still work: Eves describes the tools in the
+  prompt instead.
+- Light and dark themes follow your system by default, or you can pick one in
   settings.
 
-See the [roadmap](docs/ROADMAP.md) for how it was built, phase by phase.
+The [roadmap](docs/ROADMAP.md) walks through how it was built, phase by phase.
 
 ## Requirements
 
 - Chrome 120 or newer.
-- An OpenAI-compatible LLM server. The default is Ollama at
+- An OpenAI-compatible LLM server. Out of the box Eves points at Ollama on
   `http://localhost:11434`. See [server setup](docs/servers/README.md) and the
-  [models that were tested](docs/compatibility.md).
+  [models that have been tested](docs/compatibility.md).
 
 ## Install
 
 1. Add Eves from the
    [Chrome Web Store](https://chromewebstore.google.com/detail/eves/cgabbkmblnfjjbepnljlkcmhenljcgpe).
 2. A welcome page opens. It looks for a model server on your computer,
-   connects to it and helps you choose a model.
-3. Click the Eves icon in the toolbar to open the side panel on the tab you
-   are on. Each tab you open it on gets its own conversation.
+   connects to it and helps you pick a model.
+3. Click the Eves icon in the toolbar to open the side panel on the current
+   tab. Every tab you open it on gets its own conversation.
 
-The [setup guides](docs/servers/README.md) cover each server, and the
-[compatibility table](docs/compatibility.md) lists models that were tested.
+The [setup guides](docs/servers/README.md) walk through each server, and the
+[compatibility table](docs/compatibility.md) lists the models tested so far.
 
 ### From a build
 
-To run a version that is not in the store yet:
+To run a version that isn't in the store yet:
 
 1. Download the zip from the latest
    [release](../../releases) and unzip it, or build it yourself with
-   `npm install && npm run build` (the output is in `.output/chrome-mv3`).
+   `npm install && npm run build` (the output lands in `.output/chrome-mv3`).
 2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Choose **Load unpacked** and pick the unzipped folder.
+3. Click **Load unpacked** and pick the unzipped folder.
 
 ## FAQ
 
 **Can I use Ollama (or LM Studio) in Chrome's side panel?**
-Yes. Install Eves, start your server, and the welcome page finds it. Ollama at
-`http://localhost:11434` is the default; LM Studio, llama.cpp and vLLM work
-through their OpenAI-compatible endpoints. See the
-[setup guides](docs/servers/README.md).
+Yes. Install Eves, start your server, and the welcome page will find it. Ollama
+on `http://localhost:11434` is the default; LM Studio, llama.cpp and vLLM work
+through their OpenAI-compatible endpoints. The
+[setup guides](docs/servers/README.md) have the details.
 
 **Is there a browser agent that keeps my data off the cloud?**
-That is what Eves is for. It talks only to the server you configure, has no
-analytics, and calls no other service. A model on your own computer or home
-server keeps everything local.
+That's why Eves exists. It only talks to the server you set up, has no
+analytics, and calls no other service. Run the model on your own computer or
+home server and everything stays local.
 
 **Can a local model actually control the browser?**
-Yes. In Browse mode it reads pages, clicks, types, fills forms and works
-across tabs, asking before each action on sites you have not allowed.
-Results depend on the model; the [compatibility table](docs/compatibility.md)
-shows how tested models did on a set of browsing tasks.
+Yes. In Browse mode it reads pages, clicks, types, fills in forms and works
+across tabs, asking before each action on sites you haven't allowed. How well
+it does depends on the model. The [compatibility table](docs/compatibility.md)
+shows how the tested models did on a set of browsing tasks.
 
 **My model has no tool calling. Will it work?**
-Yes. For models without native tool calling, Eves describes the tools in the
-prompt instead.
+Yes. Eves describes the tools in the prompt instead.
 
 **Can other AI apps use Eves to control Chrome?**
 Yes. Turn on [the bridge](docs/bridge.md) and MCP apps on your computer can
-use Eves's browser tools, under the same permissions.
+use Eves's browser tools, with the same permissions.
 
 **Is it free?**
-Yes. It is MIT licensed, and you supply the model.
+Yes. It's MIT licensed, and you bring your own model.
 
 ## Privacy
 
-Your chats, the pages you share and your API key go only to the server you
-configure. The extension has no analytics and talks to no other service. See
-the [privacy policy](PRIVACY.md) for what is stored and why each permission is
-needed.
+Your chats, the pages you share and your API key only go to the server you
+configure. The extension has no analytics and doesn't talk to any other
+service. The [privacy policy](PRIVACY.md) explains what's stored and why each
+permission is needed.
 
 ## License
 
