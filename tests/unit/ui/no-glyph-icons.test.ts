@@ -8,9 +8,6 @@ const GLYPHS = /[＋☰⚙←→↑↓■●▤▧✕✓▸▾◌]/gu;
 
 // Files that still use the characters. Do not add to this list.
 const PENDING = [
-  // Header card
-  'src/entrypoints/sidepanel/App.tsx',
-  'src/entrypoints/sidepanel/PanelView.tsx',
   // Keep this line between the two blocks.
   // Panel icons card
   'src/entrypoints/sidepanel/Composer.tsx',
