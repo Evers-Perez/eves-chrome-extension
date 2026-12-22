@@ -7,6 +7,7 @@ import {
   savedFileAttachment,
   type SavedFile,
 } from '../../storage/files.ts';
+import { CloseIcon, ImageIcon, PageIcon } from '../../ui/icons.tsx';
 
 /** Files waiting to go with the next message, and errors from reading them. */
 export function useAttachments() {
@@ -97,7 +98,7 @@ export function AttachmentChips(props: {
         ];
         return (
           <li key={f.id} className={`attachment${blind || f.truncated ? ' warn' : ''}`}>
-            <span aria-hidden="true">{f.kind === 'image' ? '▧' : '▤'}</span>
+            {f.kind === 'image' ? <ImageIcon size={14} /> : <PageIcon size={14} />}
             <span className="attachment-name" title={f.name}>
               {f.name}
             </span>
@@ -131,7 +132,7 @@ export function AttachmentChips(props: {
                 props.onRemove(f.id);
               }}
             >
-              ✕
+              <CloseIcon size={14} />
             </button>
           </li>
         );
@@ -146,7 +147,7 @@ export function SentAttachments({ files }: { files: Attachment[] }) {
     <ul className="sent-attachments" aria-label="Attached files">
       {files.map((f) => (
         <li key={f.id} className="page-chip" title={`${f.name}, ${formatSize(f.size)}`}>
-          <span aria-hidden="true">{f.kind === 'image' ? '▧' : '▤'}</span> {f.name}
+          {f.kind === 'image' ? <ImageIcon size={14} /> : <PageIcon size={14} />} {f.name}
           {f.dropped ? ' · not saved' : f.truncated ? ' · cut to fit' : ''}
         </li>
       ))}

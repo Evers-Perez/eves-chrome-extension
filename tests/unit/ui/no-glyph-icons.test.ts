@@ -12,12 +12,6 @@ const PENDING = [
   'src/entrypoints/sidepanel/App.tsx',
   'src/entrypoints/sidepanel/PanelView.tsx',
   // Keep this line between the two blocks.
-  // Panel icons card
-  'src/entrypoints/sidepanel/Composer.tsx',
-  'src/entrypoints/sidepanel/Message.tsx',
-  'src/entrypoints/sidepanel/Attachments.tsx',
-  'src/entrypoints/sidepanel/History.tsx',
-  'src/ui/SavedFiles.tsx',
 ];
 
 const ROOT = join(import.meta.dirname, '../../..');

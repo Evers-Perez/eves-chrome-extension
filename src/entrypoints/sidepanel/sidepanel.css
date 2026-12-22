@@ -114,6 +114,10 @@ button.icon {
   white-space: nowrap;
 }
 
+.page-chip svg {
+  vertical-align: -3px;
+}
+
 .message.assistant {
   display: flex;
   flex-direction: column;
@@ -128,6 +132,7 @@ button.icon {
 
 .thinking-toggle {
   display: inline-flex;
+  align-items: center;
   gap: 6px;
   padding: 2px 6px;
   margin-left: -6px;
@@ -162,6 +167,13 @@ button.icon {
   background: radial-gradient(circle closest-side, var(--text-muted) 90%, transparent) 0 50% / 33%
     100% repeat-x;
   animation: pulse 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse,
+  .typing {
+    animation: none;
+  }
 }
 
 .notice.error p {
@@ -253,6 +265,8 @@ button.icon {
 }
 
 .composer .send {
+  display: grid;
+  place-items: center;
   width: 32px;
   height: 32px;
   padding: 0;
@@ -336,6 +350,8 @@ button.icon {
 }
 
 .step-icon {
+  display: flex;
+  align-self: center;
   width: 14px;
   flex-shrink: 0;
   color: var(--text-muted);
@@ -348,6 +364,23 @@ button.icon {
 .step.error .step-icon,
 .step-error {
   color: var(--danger);
+}
+
+/* Only while the reply streams: a stopped task leaves its last step running. */
+.message[aria-busy='true'] .step.running .step-icon {
+  animation: step-spin 1s linear infinite;
+}
+
+@keyframes step-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message[aria-busy='true'] .step.running .step-icon {
+    animation: none;
+  }
 }
 
 .step-title {
@@ -781,6 +814,10 @@ button.icon[aria-pressed='true']:hover:not(:disabled) {
   min-width: 0;
 }
 
+.attachment > svg {
+  flex: none;
+}
+
 .attachment.warn {
   border-color: var(--danger);
 }
@@ -801,6 +838,8 @@ button.icon[aria-pressed='true']:hover:not(:disabled) {
 }
 
 .attachment-remove {
+  display: grid;
+  place-items: center;
   width: 24px;
   height: 24px;
   padding: 0;

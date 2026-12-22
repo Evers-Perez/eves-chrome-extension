@@ -16,6 +16,7 @@ import {
   type SavedFile,
   type SavedFileContent,
 } from '../storage/files.ts';
+import { ImageIcon, PageIcon } from './icons.tsx';
 
 function errorText(err: unknown): string {
   if (err instanceof AttachmentError || err instanceof SavedFileError) return err.message;
@@ -93,8 +94,8 @@ function FileRow({ file }: { file: SavedFile }) {
   return (
     <li className={`saved-file${file.pinned ? ' pinned' : ''}`}>
       <div className="saved-file-main">
-        <span aria-hidden="true" className="saved-file-icon">
-          {file.kind === 'image' ? '▧' : '▤'}
+        <span className="saved-file-icon">
+          {file.kind === 'image' ? <ImageIcon size={14} /> : <PageIcon size={14} />}
         </span>
         <div className="saved-file-info">
           {renaming ? (

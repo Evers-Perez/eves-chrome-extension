@@ -56,6 +56,7 @@
 }
 
 .saved-file-icon {
+  display: flex;
   color: var(--text-muted);
 }
 

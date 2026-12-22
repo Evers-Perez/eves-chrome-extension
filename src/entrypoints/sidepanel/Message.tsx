@@ -3,6 +3,14 @@ import type { AgentStep, AssistantTurn, Turn } from '../../agent/conversation.ts
 import type { ApprovalDecision, ApprovalRequest } from '../../permissions/gate.ts';
 import type { PanelMode } from '../../storage/settings.ts';
 import { saveShortcut, ShortcutError } from '../../storage/shortcuts.ts';
+import {
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  CloseIcon,
+  PageIcon,
+  SpinnerIcon,
+} from '../../ui/icons.tsx';
 import { SentAttachments } from './Attachments.tsx';
 import { Markdown } from './Markdown.tsx';
 
@@ -35,7 +43,7 @@ function Thinking({ turn }: { turn: AssistantTurn }) {
         }}
       >
         <span className={thinkingNow ? 'pulse' : undefined}>{label}</span>
-        <span aria-hidden="true">{open ? '▾' : '▸'}</span>
+        {open ? <ChevronDownIcon size={14} /> : <ChevronRightIcon size={14} />}
       </button>
       {open && <div className="thinking-text">{turn.reasoning}</div>}
     </div>
@@ -89,10 +97,12 @@ function stepTitle(step: Extract<AgentStep, { kind: 'tool' }>): string {
   return detail ? `${label} ${detail}` : label;
 }
 
+const STEP_ICONS = { running: SpinnerIcon, done: CheckIcon, error: CloseIcon };
+
 function Step({ step }: { step: AgentStep }) {
   const [open, setOpen] = useState(false);
   if (step.kind === 'note') return <p className="step-note">{step.text}</p>;
-  const icon = step.status === 'running' ? '◌' : step.status === 'done' ? '✓' : '✕';
+  const Icon = STEP_ICONS[step.status];
   return (
     <li className={`step ${step.status}`}>
       <button
@@ -103,11 +113,8 @@ function Step({ step }: { step: AgentStep }) {
           setOpen(!open);
         }}
       >
-        <span
-          className={`step-icon${step.status === 'running' ? ' pulse' : ''}`}
-          aria-hidden="true"
-        >
-          {icon}
+        <span className="step-icon">
+          <Icon size={14} />
         </span>
         <span className="step-title">{stepTitle(step)}</span>
         {step.summary && <span className="step-summary">{step.summary}</span>}
@@ -302,7 +309,7 @@ export function Message(props: {
       <div className="message user">
         {turn.page && (
           <div className="page-chip" title={turn.page.url}>
-            <span aria-hidden="true">▤</span> {turn.page.title || turn.page.url}
+            <PageIcon size={14} /> {turn.page.title || turn.page.url}
           </div>
         )}
         {turn.shortcut && <div className="page-chip">/{turn.shortcut}</div>}
