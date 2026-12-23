@@ -252,12 +252,12 @@ Zero reads "No matches", as the code already does.
 
 Show an example value or say what to type. Don't repeat the label, and use no full stop.
 
-| Now                                                  | Proposed            |
-| ---------------------------------------------------- | ------------------- |
-| `standup`, `weekly-order`, `example.com`             | keep                |
-| `Test the connection to list models, or type a name` | `Type a model name` |
-| `Ask anything`                                       | `Ask Eves`          |
-| `What should Eves do?`                               | keep                |
+| Now                                                  | Proposed                              |
+| ---------------------------------------------------- | ------------------------------------- |
+| `standup`, `weekly-order`, `example.com`             | keep                                  |
+| `Test the connection to list models, or type a name` | `Test the connection, or type a name` |
+| `Ask anything`                                       | `Ask Eves`                            |
+| `What should Eves do?`                               | keep                                  |
 
 ### Step text
 
