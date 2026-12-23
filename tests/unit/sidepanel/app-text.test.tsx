@@ -27,6 +27,14 @@ function openTabs(...tabs: Browser.tabs.Tab[]) {
 beforeEach(() => {
   fakeBrowser.reset();
   vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+  // jsdom has no layout, so nothing in it changes size.
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe = vi.fn();
+      disconnect = vi.fn();
+    },
+  );
 });
 afterEach(() => {
   cleanup();

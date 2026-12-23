@@ -42,6 +42,7 @@ import { Composer } from './Composer.tsx';
 import { DemoDraft } from './DemoDraft.tsx';
 import { History } from './History.tsx';
 import { Message } from './Message.tsx';
+import { MessageList } from './MessageList.tsx';
 import { PanelView } from './PanelView.tsx';
 import { RunningTasks } from './RunningTasks.tsx';
 import { useChat } from './useChat.ts';
@@ -165,7 +166,6 @@ export function App() {
   const chat = useChat({ vision, tabId: PANEL_TAB });
   const attachments = useAttachments();
   const [dragging, setDragging] = useState(false);
-  const listRef = useRef<HTMLDivElement>(null);
   // "Ask about this page": attach the current tab's text to the next message.
   const [attachPage, setAttachPage] = useState(false);
   const [pageTitle, setPageTitle] = useState('');
@@ -223,17 +223,6 @@ export function App() {
     void loadSettings().then(setSettings);
     return watchSettings(setSettings);
   }, []);
-
-  // Follow the reply as it streams, unless the user has scrolled up.
-  const lastTurn = chat.turns.at(-1);
-  const lastLength =
-    lastTurn?.role === 'assistant' ? lastTurn.content.length + lastTurn.reasoning.length : 0;
-  useEffect(() => {
-    const el = listRef.current;
-    if (!el) return;
-    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
-    if (nearBottom) el.scrollTop = el.scrollHeight;
-  }, [chat.turns.length, lastLength]);
 
   useEffect(() => {
     if (view !== null) return;
@@ -407,7 +396,7 @@ export function App() {
       <div className="panel-body">
         <div className="chat" inert={view !== null}>
           {configured && <RunningTasks sessionKey={chat.sessionKey.current} />}
-          <div className="messages" ref={listRef} aria-live="polite">
+          <MessageList turns={chat.turns}>
             {demoSteps && (
               <DemoDraft
                 steps={demoSteps}
@@ -473,7 +462,7 @@ export function App() {
                 {...(i === lastIndex ? { onRetry: chat.retry } : {})}
               />
             ))}
-          </div>
+          </MessageList>
 
           <Composer
             disabled={!configured}
