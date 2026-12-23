@@ -26,7 +26,7 @@ Chat with your model, ask about the page you're on, or attach images, PDFs and t
 
 In Browse mode you give Eves a task and it works through it in a tab group you can watch. It reads pages, follows links, clicks, types, fills in forms and works across tabs. It can also take screenshots if your model accepts images, read the console and network requests to debug a page, upload files, and record a GIF of what it did.
 
-By default, Eves asks before it clicks or types on sites you haven't allowed. By default, it also asks on every site before it enters a password, uploads a file or clicks a button or link that says buy, delete or send. It also blocks a built-in list of banking and payment sites until you allow them. You can have Eves show you a plan to approve before it starts, and you can stop it at any time from the panel or the page.
+By default, Eves asks before it clicks or types on sites you haven't allowed. By default, it also asks on every site when it notices a password field, an upload, or a button or link that says buy, delete or send. It can miss some. It also blocks a built-in list of banking and payment sites until you allow them. You can have Eves show you a plan to approve before it starts, and you can stop it at any time from the panel or the page.
 
 Save a prompt as a shortcut and run it with /name. Or show Eves a task once by doing it yourself, and save that. Shortcuts can run on a schedule in background tabs, and you get a notification when one needs you.
 

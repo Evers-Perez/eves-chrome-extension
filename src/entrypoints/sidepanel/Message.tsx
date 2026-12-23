@@ -105,7 +105,7 @@ function Approval(props: {
         </ol>
         <p className="muted small">
           {approval.plan.sites.length > 0
-            ? `Eves may act on ${approval.plan.sites.join(', ')} without asking each time.${approval.plan.confirmRisky ? ' It still asks about passwords, uploads and buttons that say buy, delete or send.' : ''}`
+            ? `Eves may act on ${approval.plan.sites.join(', ')} without asking each time.${approval.plan.confirmRisky ? ' It still asks when it notices a password field, an upload or a button that says buy, delete or send.' : ''}`
             : 'No sites to act on.'}
         </p>
         <div className="approval-buttons">

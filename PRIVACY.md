@@ -24,9 +24,11 @@ server it sends:
   full instructions and reference files of a skill when you choose it or the
   model loads it;
 - when you ask about a page or start a browse task, the content Eves reads
-  from pages for the model: page text, element labels, form values (never
-  password values), screenshots, and, if you use those tools, the page's
-  console messages and network requests;
+  from pages for the model: page text, page titles and addresses, element
+  labels, form values (the value of a password field is left out while the
+  page hides it), screenshots, and, if you use those tools, the page's console
+  messages and network requests. A browse task sends the title and address of
+  the page it starts on, even when that site is blocked;
 - your API key, if you entered one, so the server accepts the request.
 
 If you turn on the setting that lets the model run JavaScript (off by
@@ -62,7 +64,8 @@ In the browser's extension storage, on this device only (it is not synced):
 - your saved files (up to 10 MB each and 200 MB in all), until you delete
   them. Clearing the conversation history does not delete them;
 - while you record a shortcut, the steps you take in that tab (cleared when
-  you stop, and never including password values).
+  you stop, and leaving out the value of a password field while the page
+  hides it).
 
 Console and network messages are kept in memory only while a task runs.
 GIF recordings are saved to your Downloads folder when you ask for one.
@@ -89,26 +92,30 @@ Uninstalling Eves deletes everything it stored.
 Off by default. When you turn it on, Eves talks to a small program on your
 computer (`eves-bridge`) that you installed yourself. Apps on this computer
 that you configure to use it (MCP clients) can then ask Eves to read pages and
-act in your browser. What they read (page content, screenshots, console and
-network messages) goes to those apps, and from there to whatever model they
-use, which may be a cloud service. Their actions follow your site permissions,
-and Eves asks you with a notification in the cases listed under
-[Your control](#your-control). The bridge accepts only connections that
+act in your browser. What they read (page content, page titles and addresses,
+screenshots, console and network messages) goes to those apps, and from there
+to whatever model they use, which may be a cloud service. Reading a page and
+acting on it follow your site permissions, and Eves asks you with a
+notification in the cases listed under [Your control](#your-control). A
+connected app can also see the titles and addresses of the tabs it works in,
+even on a blocked site. The bridge accepts only connections that
 present the token in its folder. On macOS and Linux, only your user account
 can read that folder. On Windows, it has the permissions of the folder it's in,
 which is your user folder unless you chose another.
 
 ## Your control
 
-- Eves clicks and types only on sites you allow, or after you approve it. One
-  approval can cover a single action or the whole task. If you switch browse
-  mode to Auto, it also clicks and types without asking on sites you haven't
-  set; you can switch back to Ask at any time. By default, Eves also asks on
-  every site before it enters a password, uploads a file or clicks a button or
-  link that says buy, delete or send, and a setting turns that off. It reads the
-  English words on a button, link or field label and in the page's address, so
-  it can miss a button on a page in another language. By default, a built-in
-  list of banking and payment sites is blocked until you allow them.
+- Eves goes by the site in the tab's address bar when it checks your site
+  permissions. It clicks and types only on sites you allow, or after you
+  approve it. One approval can cover a single action or the whole task. If you
+  switch browse mode to Auto, it also clicks and types without asking on sites
+  you haven't set; you can switch back to Ask at any time. By default, Eves
+  also asks on every site when it notices a password field, an upload, or a
+  button or link that says buy, delete or send, and a setting turns that off.
+  It reads the English words on a button, link or field label and in the
+  page's address, so it can miss a password field or a button, for example on a
+  page in another language. By default, a built-in list of banking and payment
+  sites is blocked until you allow them.
 - You can stop any task from the panel or from the bar Eves shows on the page.
 - You can delete your history at any time.
 

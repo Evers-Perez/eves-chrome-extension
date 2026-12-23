@@ -330,7 +330,7 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   `demo-recorder.ts`, `demo.ts`): a script in the recorded tab (re-injected
   after each page load) reports trusted clicks, typing, selections,
   checkboxes and Enter presses, described by role and label; URL changes
-  are recorded too. Password values are never recorded. Steps are kept in
+  are recorded too. The value of a password field is left out while the page hides it. Steps are kept in
   session storage, through a queue so quick bursts are not lost. On stop
   they become an editable prompt and start page, saved as a browse shortcut.
 
