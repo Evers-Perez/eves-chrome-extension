@@ -37,7 +37,7 @@ export function watchSkills(callback: (list: Skill[]) => void): () => void {
   });
 }
 
-/** Skills the model may pick by itself: enabled, and not "only when I type it". */
+/** Skills the model may pick by itself: enabled, and not "only when you type /name". */
 export function pickableSkills(list: Skill[]): Skill[] {
   return list.filter((s) => s.enabled && !s.manualOnly);
 }

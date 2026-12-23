@@ -47,7 +47,7 @@ describe('shortcuts', () => {
   it('rejects bad input with messages for the user', async () => {
     await saveShortcut({ name: 'a', prompt: 'x', mode: 'chat' });
     await expect(saveShortcut({ name: 'A', prompt: 'y', mode: 'chat' })).rejects.toThrow(
-      /already a shortcut named \/a/,
+      "There's already a shortcut named /a.",
     );
     await expect(saveShortcut({ name: '', prompt: 'y', mode: 'chat' })).rejects.toThrow(/name/);
     await expect(saveShortcut({ name: 'b', prompt: ' ', mode: 'chat' })).rejects.toThrow(/prompt/);

@@ -86,8 +86,8 @@ describe('importing a skill folder', () => {
     expect(skill.name).toBe('rates');
     expect(skill.files).toEqual([{ path: 'reference/rates.csv', content: 'a,b\n1,2' }]);
     expect(skipped).toEqual([
-      { path: 'scripts/update.py', reason: 'Eves does not run scripts' },
-      { path: 'run.sh', reason: 'Eves does not run scripts' },
+      { path: 'scripts/update.py', reason: "Eves doesn't run scripts" },
+      { path: 'run.sh', reason: "Eves doesn't run scripts" },
       { path: 'logo.png', reason: 'not a text file' },
     ]);
   });

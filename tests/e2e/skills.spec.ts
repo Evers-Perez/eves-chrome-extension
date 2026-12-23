@@ -35,10 +35,10 @@ test('settings: starter skills, create, edit, switch off, import and export', as
     buffer: Buffer.from('- travel\n- meals'),
   });
   await expect(page.getByText('reference/categories.md')).toBeVisible();
-  await page.getByRole('checkbox', { name: /Only when I type it/ }).check();
+  await page.getByRole('checkbox', { name: 'Only when you type /name' }).check();
   await section.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(list).toContainText('Only when you type it · 1 reference file');
-  await page.getByRole('checkbox', { name: 'Use /expense-form' }).uncheck();
+  await expect(list).toContainText('Only when you type /name · 1 reference file');
+  await page.getByRole('checkbox', { name: 'Turn on /expense-form' }).uncheck();
 
   const stored = await page.evaluate(async () => {
     const { skills } = await chrome.storage.local.get<{
@@ -81,7 +81,7 @@ test('settings: starter skills, create, edit, switch off, import and export', as
   });
   const review = page.getByRole('region', { name: 'Review the imported skill' });
   await expect(review).toContainText('This skill comes from someone else');
-  await expect(review).toContainText('scripts/fetch.py: Eves does not run scripts');
+  await expect(review).toContainText("scripts/fetch.py: Eves doesn't run scripts");
   await expect(review.getByLabel('Instructions')).toHaveValue('Read rates.csv.');
   await expect(review.getByText('zone,price')).toBeVisible();
   await review.getByRole('button', { name: 'Add skill' }).click();
