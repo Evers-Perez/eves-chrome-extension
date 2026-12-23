@@ -221,7 +221,7 @@ A 404 from `/v1/chat/completions` usually means the server doesn't have the mode
 
 ### Status text
 
-A word or a short phrase with no full stop. A task's state is lowercase where it follows a name or a title, as in `Eves · needs you`. Status text that stands alone starts with a capital, as in `Saving…` and `Thinking…`. Use the same five words everywhere a task shows its state: working, needs you, done, failed and stopped. A step in a conversation uses the same words, except needs you, and a screen reader hears one after the title, as in `Click "Send message", stopped`. A job in progress ends with an ellipsis.
+A word or a short phrase with no full stop. A task's state is lowercase where it follows a name or a title, as in `Eves · needs you`. Status text that stands alone starts with a capital, as in `Saving…` and `Thinking…`. Use the same five words everywhere a task shows its state: working, needs you, done, failed and stopped. A step in a conversation uses the same words, except needs you, and a screen reader hears one after the title, as in `Click, stopped`. A job in progress ends with an ellipsis.
 
 | Now                                       | Proposed                 |
 | ----------------------------------------- | ------------------------ |
