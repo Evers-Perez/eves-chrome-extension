@@ -1,7 +1,7 @@
 import { browser } from 'wxt/browser';
 import { viewportInfo } from '../browser/page-actions.ts';
 import { runInTab } from '../browser/scripting.ts';
-import { defineTool, numberArg, ToolError } from './types.ts';
+import { defineTool, numberArg, TAB_CLOSED, ToolError } from './types.ts';
 
 export const resizeWindow = defineTool<{ width: number; height: number }>({
   name: 'resize_window',
@@ -20,7 +20,7 @@ export const resizeWindow = defineTool<{ width: number; height: number }>({
       throw new ToolError('Use a size between 320x240 and 4000x3000.');
     }
     const tab = await browser.tabs.get(ctx.tabs.currentTabId).catch(() => undefined);
-    if (!tab) throw new ToolError('The tab no longer exists.');
+    if (!tab) throw new ToolError('The tab no longer exists.', TAB_CLOSED);
     await browser.windows.update(tab.windowId, { state: 'normal', width, height });
     await new Promise((r) => setTimeout(r, 300));
     const vp = await runInTab(ctx.tabs.currentTabId, viewportInfo, []).catch(() => null);

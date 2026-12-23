@@ -22,6 +22,7 @@ import { getOllamaCapabilities } from '../providers/ollama.ts';
 import type { ChatMessage } from '../providers/types.ts';
 import {
   PermissionGate,
+  type ApprovalAnswer,
   type ApprovalDecision,
   type ApprovalRequest,
 } from '../permissions/gate.ts';
@@ -79,7 +80,7 @@ export function taskText(messages: ChatMessage[]): string {
 }
 
 /** Approval prompts waiting for the user, keyed by run and approval id. */
-const pendingApprovals = new Map<string, (decision: ApprovalDecision) => void>();
+const pendingApprovals = new Map<string, (answer: ApprovalAnswer) => void>();
 
 /** Called when the panel answers an approval prompt. */
 export function resolveApproval(runId: string, approvalId: string, decision: ApprovalDecision) {
@@ -114,7 +115,7 @@ export function askUser(
   emit: (event: BackgroundEvent) => void,
   signal: AbortSignal,
   options?: AskOptions,
-): Promise<ApprovalDecision> {
+): Promise<ApprovalAnswer> {
   const key = `${runId}:${request.approvalId}`;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let notified = false;
@@ -125,9 +126,9 @@ export function askUser(
   };
   void setWaiting(runId, true);
   options?.onWaiting?.(true);
-  return new Promise<ApprovalDecision>((resolve, reject) => {
+  return new Promise<ApprovalAnswer>((resolve, reject) => {
     const onAbort = () => {
-      reject(new ToolError('Stopped by the user.'));
+      reject(new ToolError('Stopped by the user.', 'You stopped this task.'));
     };
     pendingApprovals.set(key, (decision) => {
       signal.removeEventListener('abort', onAbort);
@@ -140,7 +141,7 @@ export function askUser(
       // give up after a while.
       notify();
       timer = setTimeout(() => {
-        pendingApprovals.get(key)?.('deny');
+        pendingApprovals.get(key)?.('unanswered');
       }, UNATTENDED_APPROVAL_MS);
     } else if (options?.watched) {
       // The user may be on another tab: tell them, and wait as long as it takes.
@@ -414,9 +415,10 @@ export async function startAgentRun(
               controller.signal,
               ask,
             );
-            if (decision === 'deny') {
+            if (decision === 'deny' || decision === 'unanswered') {
               throw new ToolError(
                 'The user rejected the plan. Ask them what to change before trying again.',
+                decision === 'deny' ? 'You denied this plan.' : undefined,
               );
             }
             gate.approvePlan(plan.sites);

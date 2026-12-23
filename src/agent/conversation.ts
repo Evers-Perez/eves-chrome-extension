@@ -38,7 +38,10 @@ export type AgentStep =
       args: Record<string, unknown>;
       status: 'running' | 'done' | 'error';
       summary?: string;
+      /** Why the step failed, as the model was told. */
       error?: string;
+      /** The same for the person. Only some errors have it, and older conversations have none. */
+      errorShown?: string;
       hasImage?: boolean;
     }
   /** Text the model wrote before calling tools, or a notice from the loop. */

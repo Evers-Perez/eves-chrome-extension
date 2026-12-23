@@ -227,13 +227,24 @@ export async function runAgent(input: AgentRunInput, deps: AgentDeps): Promise<A
           },
         });
       } catch (err) {
-        if (aborted()) break;
+        const shown = err instanceof ToolError ? err.shown : undefined;
+        // A step cut off by Stop stays unfinished, unless its error tells the person why.
+        if (aborted() && !shown) break;
         const message = err instanceof Error ? err.message : String(err);
         resultText =
           toolMode === 'native'
             ? `Error: ${message}`
             : formatTextToolResult(name, { error: message });
-        emit({ type: 'agent.step', id, step: { ...base, status: 'error', error: message } });
+        emit({
+          type: 'agent.step',
+          id,
+          step: {
+            ...base,
+            status: 'error',
+            error: message,
+            ...(shown ? { errorShown: shown } : {}),
+          },
+        });
       }
 
       if (toolMode === 'native') {

@@ -6,7 +6,7 @@
 // so the user can keep working in another tab. If that fails, the tab is
 // brought forward for a moment and the user's tab is given back.
 import { browser } from 'wxt/browser';
-import { ToolError } from '../tools/types.ts';
+import { TAB_CLOSED, ToolError } from '../tools/types.ts';
 import { cdp } from './debugger.ts';
 
 /** How long to wait for the debugger's screenshot of a hidden tab. */
@@ -55,7 +55,7 @@ async function captureHidden(tabId: number): Promise<string | null> {
 
 export async function captureBitmap(tabId: number): Promise<ImageBitmap> {
   const tab = await browser.tabs.get(tabId).catch(() => undefined);
-  if (!tab) throw new ToolError(`Tab ${String(tabId)} no longer exists.`);
+  if (!tab) throw new ToolError(`Tab ${String(tabId)} no longer exists.`, TAB_CLOSED);
   if (!tab.active) {
     const hidden = await captureHidden(tabId);
     if (hidden) return createImageBitmap(await (await fetch(hidden)).blob());

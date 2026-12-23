@@ -2,7 +2,7 @@ import { insertText } from '../browser/debugger.ts';
 import { focusedElement, focusElement, type ElementInfo } from '../browser/page-actions.ts';
 import { runInTab } from '../browser/scripting.ts';
 import { authorizeCurrentTab } from './authorize.ts';
-import { describeForPerson, settle } from './targets.ts';
+import { describeForPerson, pageError, settle } from './targets.ts';
 import { defineTool, stringArg, ToolError } from './types.ts';
 
 export const type = defineTool<{ text: string; ref?: string; clear?: boolean }>({
@@ -28,7 +28,7 @@ export const type = defineTool<{ text: string; ref?: string; clear?: boolean }>(
     if (typeof args.ref === 'string' && args.ref.trim()) {
       const ref = args.ref.trim().replace(/^\[|\]$/g, '');
       const focused = await runInTab(tabId, focusElement, [ref, args.clear === true]);
-      if (!focused.ok) throw new ToolError(focused.error);
+      if (!focused.ok) throw pageError(focused);
       info = focused.info;
       label = `[${ref}] ${info.name ? `"${info.name}"` : info.role}`;
     } else {

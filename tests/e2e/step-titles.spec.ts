@@ -21,7 +21,7 @@ test('a step tells a screen reader how it went', async ({ context, extensionId, 
   await expect(steps).toHaveCount(3);
   // The browser puts a space between the parts of a row, the comma's included.
   await expect(steps.nth(0)).toHaveAccessibleName(/^Read the page .+, done$/);
-  await expect(steps.nth(1)).toHaveAccessibleName(/^Click ?, failed$/);
+  await expect(steps.nth(1)).toHaveAccessibleName(/^Click ?, failed\b/);
   await expect(steps.nth(2)).toHaveAccessibleName(/^Click ?, working$/);
 });
 

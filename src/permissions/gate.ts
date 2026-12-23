@@ -21,6 +21,9 @@ export interface AccessRequest {
 /** once: this action. task: this site, until the task ends. always: save. */
 export type ApprovalDecision = 'once' | 'task' | 'always' | 'deny';
 
+/** What asking gives: the person's decision, or a denial because nobody answered in time. */
+export type ApprovalAnswer = ApprovalDecision | 'unanswered';
+
 export interface ApprovalRequest {
   approvalId: string;
   tool: string;
@@ -40,7 +43,7 @@ export interface ApprovalRequest {
 
 export interface GateDeps {
   settings: () => PermissionSettings;
-  ask: (request: ApprovalRequest) => Promise<ApprovalDecision>;
+  ask: (request: ApprovalRequest) => Promise<ApprovalAnswer>;
   /** Saves "always allow" for a site. */
   allowSite: (site: string) => Promise<void>;
   newId?: () => string;
@@ -68,6 +71,10 @@ export class PermissionGate {
     if (decision.policy === 'block') {
       throw new ToolError(
         `Not allowed on ${decision.site}: ${decision.reason ?? 'the user blocked this site'}. Do not try to work around this; tell the user.`,
+        // A tab that has not started to load has no address, so no site to name.
+        decision.site
+          ? `Eves isn't allowed on ${decision.site}. ${decision.reason ?? 'You blocked this site.'}`
+          : undefined,
       );
     }
     if (req.kind !== 'act') return;
@@ -75,6 +82,7 @@ export class PermissionGate {
     if (settings.requirePlan && !this.planSites) {
       throw new ToolError(
         'Before acting, call propose_plan with your plan and wait for the user to approve it.',
+        'Eves needs you to approve a plan first.',
       );
     }
 
@@ -102,8 +110,10 @@ export class PermissionGate {
     });
     switch (answer) {
       case 'deny':
+      case 'unanswered':
         throw new ToolError(
           'The user declined this action. Do not retry it; ask the user how to proceed.',
+          answer === 'deny' ? 'You denied this action.' : undefined,
         );
       case 'task':
         if (!risk) this.allowedForTask.add(decision.site);

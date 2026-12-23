@@ -1,7 +1,7 @@
 // Runs a self-contained function in a tab and returns its result, with errors
 // worded for the model.
 import { browser } from 'wxt/browser';
-import { ToolError } from '../tools/types.ts';
+import { TAB_CLOSED, ToolError } from '../tools/types.ts';
 
 export async function runInTab<Args extends unknown[], Result>(
   tabId: number,
@@ -9,7 +9,7 @@ export async function runInTab<Args extends unknown[], Result>(
   args: Args,
 ): Promise<Awaited<Result>> {
   const tab = await browser.tabs.get(tabId).catch(() => undefined);
-  if (!tab) throw new ToolError(`Tab ${String(tabId)} no longer exists.`);
+  if (!tab) throw new ToolError(`Tab ${String(tabId)} no longer exists.`, TAB_CLOSED);
   if (!tab.url || !/^https?:|^file:/.test(tab.url)) {
     throw new ToolError(
       `This page (${tab.url ?? 'unknown'}) is a browser page that extensions cannot read. Navigate to a website first.`,

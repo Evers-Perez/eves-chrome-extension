@@ -8,6 +8,8 @@ import {
   locateElement,
   viewportInfo,
   type ElementInfo,
+  type PageFailure,
+  type PageProblem,
 } from '../browser/page-actions.ts';
 import { runInTab } from '../browser/scripting.ts';
 import type { ActionTarget } from '../permissions/risk.ts';
@@ -91,6 +93,17 @@ export function describeForPerson(
   return words ? `the ${words}` : 'an item with no name';
 }
 
+const PROBLEM_WORDS: Record<PageProblem, string> = {
+  missing: "Eves couldn't find that on the page.",
+  hidden: "That part of the page isn't visible.",
+  'not-a-field': "That isn't a form field.",
+};
+
+/** The error to throw when a page script could not use an element. */
+export function pageError(failure: PageFailure): ToolError {
+  return new ToolError(failure.error, failure.problem && PROBLEM_WORDS[failure.problem]);
+}
+
 export function toActionTarget(target: Target): ActionTarget | undefined {
   if (!target.info) return undefined;
   return {
@@ -108,7 +121,7 @@ export async function resolveTarget(
   if (typeof args.ref === 'string' && args.ref.trim()) {
     const ref = args.ref.trim().replace(/^\[|\]$/g, '');
     const found = await runInTab(tabId, locateElement, [ref]);
-    if (!found.ok) throw new ToolError(found.error);
+    if (!found.ok) throw pageError(found);
     const { x, y, ok: _ok, inViewport: _v, ...info } = found;
     return { x, y, info, label: `[${ref}] ${describe(info)}`, shown: describeForPerson(info) };
   }

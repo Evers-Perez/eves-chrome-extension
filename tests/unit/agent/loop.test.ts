@@ -27,7 +27,10 @@ const lookup = defineTool<{ word: string }>({
   readOnly: true,
   run(args) {
     calls.push({ name: 'lookup', args });
-    if (args.word === 'bad') return Promise.reject(new ToolError('No such word.'));
+    if (args.word === 'bad') {
+      // The second text is for the person. The model must never get it.
+      return Promise.reject(new ToolError('No such word.', "Eves couldn't find that word."));
+    }
     return Promise.resolve({ text: `definition of ${args.word}`, summary: args.word });
   },
 });

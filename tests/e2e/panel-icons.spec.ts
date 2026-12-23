@@ -1,5 +1,7 @@
 // What the icons do in a real browser: which marks move, and where the icons
 // sit. The rules are in docs/design/icons.md.
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import type { Locator, Page } from '@playwright/test';
 import { send, setUpAgent } from './agent-helpers.ts';
 import { expect, test } from './fixtures.ts';
@@ -34,14 +36,20 @@ test('the mark of a running step turns only while the reply streams', async ({
   llm.setPage('/page', PAGE);
   const { panel } = await setUpAgent(context, extensionId, llm, { path: '/page' });
   await panel.emulateMedia({ reducedMotion: 'no-preference' });
+  // A file that never arrives, so the step that downloads it stays running.
+  const silent = createServer(() => undefined);
+  await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve));
+  const { port } = silent.address() as AddressInfo;
   llm.enqueue(
     { toolCalls: [{ name: 'read_page', arguments: {} }] },
-    { toolCalls: [{ name: 'click', arguments: { ref: 'e1' } }] },
+    {
+      toolCalls: [
+        { name: 'upload_file', arguments: { ref: 'e1', url: `http://127.0.0.1:${port}/a.csv` } },
+      ],
+    },
   );
-  await send(panel, 'Save it.');
-
-  // The click waits for approval, so its step stays running.
-  await expect(panel.getByRole('alertdialog', { name: 'Approve this action?' })).toBeVisible();
+  await send(panel, 'Upload the report.');
+  await expect(panel.locator('.step.running', { hasText: 'Upload' })).toBeVisible();
   await expect.poll(() => moving(panel)).toContain('step-spin');
 
   await panel.emulateMedia({ reducedMotion: 'reduce' });
@@ -54,6 +62,8 @@ test('the mark of a running step turns only while the reply streams', async ({
   await expect(panel.getByText('Stopped.')).toBeVisible();
   await expect(panel.locator('.step.running')).toHaveCount(1);
   await expect.poll(() => moving(panel)).toEqual([]);
+  silent.closeAllConnections();
+  silent.close();
 });
 
 test('the waiting dots and the thinking label stand still under reduced motion', async ({
