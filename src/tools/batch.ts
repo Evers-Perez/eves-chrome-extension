@@ -1,3 +1,4 @@
+import { plural } from './plural.ts';
 import { defineTool, ToolError, type ToolResult } from './types.ts';
 
 const MAX_ACTIONS = 20;
@@ -56,7 +57,9 @@ export const batch = defineTool<{ actions: BatchAction[] }>({
         const message = err instanceof Error ? err.message : String(err);
         lines.push(`${n} ${action.tool} failed: ${message}`);
         lines.push(`Stopped; ${String(actions.length - i - 1)} action(s) not run.`);
-        if (err instanceof ToolError) return { text: lines.join('\n'), summary: `stopped at ${n}` };
+        if (err instanceof ToolError) {
+          return { text: lines.join('\n'), summary: `stopped at action ${String(i + 1)}` };
+        }
         throw err;
       }
       lines.push(`${n} ${action.tool}: ${result.text}`);
@@ -65,7 +68,7 @@ export const batch = defineTool<{ actions: BatchAction[] }>({
     return {
       text: lines.join('\n'),
       ...(image ? { image } : {}),
-      summary: `${String(lines.length)} action(s)`,
+      summary: plural(lines.length, 'action', 'actions'),
     };
   },
 });

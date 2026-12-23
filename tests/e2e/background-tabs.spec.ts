@@ -90,6 +90,11 @@ test('a task works in its tab while the user stays on another one', async ({
   await send(panel, 'Look at this page and another one.');
   await expect(panel.getByText('Looked at both tabs.')).toBeVisible();
   await expect(panel.locator('.step.error')).toHaveCount(0);
+  // Beside its title, Switch tab names the tab. Screenshot and Open a tab add nothing.
+  await expect(panel.locator('.step-summary')).toHaveText([
+    'Order form',
+    /^\d+ characters from Order form$/,
+  ]);
   expect(toolResults(llm)[0]).toMatch(/Screenshot of the visible area/);
   expect(toolResults(llm).at(-1)).toContain('Order form');
 
