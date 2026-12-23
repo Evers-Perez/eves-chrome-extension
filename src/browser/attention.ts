@@ -83,7 +83,7 @@ export async function setWaiting(runId: string, on: boolean): Promise<void> {
     browser.action.setBadgeText({ text: any ? '!' : '' }),
     browser.action.setBadgeBackgroundColor({ color: '#d97706' }),
     browser.action.setTitle({
-      title: any ? 'Eves: a task needs your answer' : 'Open Eves',
+      title: any ? 'Eves: a task needs you' : 'Open Eves',
     }),
   ]).catch(() => undefined);
 }
