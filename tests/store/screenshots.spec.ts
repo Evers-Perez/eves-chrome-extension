@@ -121,10 +121,12 @@ test('3: welcome page', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`chrome-extension://${extensionId}/welcome.html`);
-    await page.getByRole('button', { name: 'Find servers on this computer' }).click();
+    await page.getByRole('button', { name: 'Find servers' }).click();
     await page.getByRole('button', { name: 'Use this' }).click();
     await page.getByLabel('Model', { exact: true }).selectOption('qwen3:27b');
-    await expect(page.getByText('Supports tools and images')).toBeVisible();
+    await expect(
+      page.getByText('Works in Chat and Browse, and can see screenshots.'),
+    ).toBeVisible();
     await page.screenshot({ path: `${OUT}/3-welcome.png` });
   } finally {
     await local.close();

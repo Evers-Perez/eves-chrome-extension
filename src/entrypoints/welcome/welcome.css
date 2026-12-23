@@ -78,6 +78,10 @@
   gap: 8px;
 }
 
+.welcome footer a {
+  color: var(--accent);
+}
+
 .welcome .error {
   color: var(--danger);
   margin: 0;
