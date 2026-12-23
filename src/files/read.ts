@@ -49,7 +49,7 @@ async function imageDataUrl(file: File): Promise<string> {
     Math.max(1, Math.round(height * scale)),
   );
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new AttachmentError(`Could not prepare ${file.name}.`);
+  if (!ctx) throw new AttachmentError(`Eves couldn't prepare ${file.name}. Try again.`);
   // JPEG has no transparency: paint it white rather than black.
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -102,7 +102,7 @@ export async function readAttachment(file: File): Promise<Attachment> {
   }
   if (file.size > MAX_ATTACHMENT_BYTES) {
     throw new AttachmentError(
-      `${file.name} is ${formatSize(file.size)}; files can be up to ${formatSize(MAX_ATTACHMENT_BYTES)}.`,
+      `${file.name} is ${formatSize(file.size)}. Files can be up to ${formatSize(MAX_ATTACHMENT_BYTES)}.`,
     );
   }
   const bytes = await file.arrayBuffer();
@@ -122,7 +122,7 @@ export async function readAttachment(file: File): Promise<Attachment> {
     case 'text': {
       const text = new TextDecoder().decode(bytes);
       if (looksBinary(text)) {
-        throw new AttachmentError(`${file.name} does not look like a text file.`);
+        throw new AttachmentError(`${file.name} doesn't look like a text file.`);
       }
       return { ...base, text };
     }
@@ -131,13 +131,12 @@ export async function readAttachment(file: File): Promise<Attachment> {
       try {
         text = await pdfText(bytes);
       } catch (err) {
-        const why =
-          err instanceof Error && err.name === 'PasswordException' ? ' It is locked.' : '';
-        throw new AttachmentError(`Could not read ${file.name}.${why}`);
+        const why = err instanceof Error && err.name === 'PasswordException' ? " It's locked." : '';
+        throw new AttachmentError(`Eves couldn't read ${file.name}.${why}`);
       }
       if (!text.replace(/\[Page \d+\]/g, '').trim()) {
         throw new AttachmentError(
-          `${file.name} has no text to read; it may be scanned pages, which Eves can't read yet.`,
+          `${file.name} has no text to read. It may be scanned pages, which Eves can't read yet.`,
         );
       }
       return { ...base, text };

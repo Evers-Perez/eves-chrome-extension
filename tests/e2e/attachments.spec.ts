@@ -44,7 +44,7 @@ test('attaches text, PDF and image files to a chat message', async ({
   await expect(panel.getByRole('status').filter({ hasText: "can't see images" })).toHaveText(
     "mock-text can't see images, so photo.png won't be sent. Pick a model that accepts images, or set Screenshots to Always in the settings if this one does.",
   );
-  await expect(chips.getByRole('listitem').nth(2)).toContainText("won't be sent");
+  await expect(chips.getByRole('listitem').nth(2)).toContainText("Won't be sent · 70 B");
 
   llm.enqueue({ content: 'The invoice total is 42.50 EUR.' });
   await send(panel, 'What do I owe?');
@@ -115,7 +115,7 @@ test('cuts a file that does not fit the context budget and warns', async ({
     .locator('.composer')
     .getByRole('list', { name: 'Attached files' })
     .getByRole('listitem');
-  await expect(chip).toContainText('cut to fit');
+  await expect(chip).toContainText('Cut to fit · 5 KB · ~520 tokens');
   await panel.getByRole('button', { name: 'Remove long.txt' }).click();
   await expect(chip).toHaveCount(0);
 
@@ -130,6 +130,38 @@ test('cuts a file that does not fit the context budget and warns', async ({
   const content = String(lastUserContent(llm));
   expect(content).toContain('truncated="true"');
   expect(content).toContain('[Cut to fit the context budget: this is the first 1,750 of 5,000');
+});
+
+test('the hidden kind words of many files do not make the panel scroll', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  llm.setPage('/shop', shop);
+  const { panel } = await setUpAgent(context, extensionId, llm, { path: '/shop', mode: 'chat' });
+  await panel.setViewportSize({ width: 360, height: 400 });
+  const list = panel.locator('.message.user').getByRole('list', { name: 'Attached files' });
+  for (const round of [1, 2, 3, 4]) {
+    await attach(
+      panel,
+      [1, 2, 3, 4].map((n) => ({
+        name: `quarterly-planning-notes-${String(round)}-${String(n)}.md`,
+        mimeType: 'text/markdown',
+        buffer: Buffer.from('# Notes'),
+      })),
+    );
+    await expect(panel.locator('.composer').getByRole('listitem')).toHaveCount(4);
+    llm.enqueue({ content: `Read round ${String(round)}.` });
+    await send(panel, 'Read these.');
+    await expect(panel.getByText(`Read round ${String(round)}.`)).toBeVisible();
+  }
+  await expect(list.getByRole('listitem')).toHaveCount(16);
+
+  const overflow = (selector: string) =>
+    panel.locator(selector).evaluate((el) => el.scrollHeight - el.clientHeight);
+  // The conversation scrolls inside the panel. The panel itself never does.
+  expect(await overflow('.messages')).toBeGreaterThan(0);
+  expect(await overflow('html')).toBe(0);
 });
 
 test('a browse task uploads an attached file to the page', async ({

@@ -1,5 +1,10 @@
 import { useCallback, useState } from 'react';
-import { attachmentTokens, formatSize, type Attachment } from '../../files/attachments.ts';
+import {
+  attachmentTokens,
+  formatSize,
+  type Attachment,
+  type AttachmentKind,
+} from '../../files/attachments.ts';
 import { AttachmentError, readAttachment } from '../../files/read.ts';
 import {
   saveFile,
@@ -8,6 +13,16 @@ import {
   type SavedFile,
 } from '../../storage/files.ts';
 import { CloseIcon, ImageIcon, PageIcon } from '../../ui/icons.tsx';
+
+/**
+ * What to show when a file can't be used. An `AttachmentError` or a
+ * `SavedFileError` is written for the person; anything else is wrapped.
+ */
+function errorText(err: unknown, problem: string): string {
+  if (err instanceof AttachmentError || err instanceof SavedFileError) return err.message;
+  const detail = err instanceof Error ? err.message : String(err);
+  return `${problem} (${detail})`;
+}
 
 /** Files waiting to go with the next message, and errors from reading them. */
 export function useAttachments() {
@@ -23,9 +38,7 @@ export function useAttachments() {
     setReading((n) => n - list.length);
     const read = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
     const failed = results.flatMap((r) =>
-      r.status === 'rejected'
-        ? [r.reason instanceof AttachmentError ? r.reason.message : String(r.reason)]
-        : [],
+      r.status === 'rejected' ? [errorText(r.reason, "Eves couldn't read the file.")] : [],
     );
     setFiles((cur) => [...cur, ...read]);
     setErrors(failed);
@@ -38,7 +51,7 @@ export function useAttachments() {
       const attachment = await savedFileAttachment(file);
       setFiles((cur) => (cur.some((f) => f.savedId === file.id) ? cur : [...cur, attachment]));
     } catch (err) {
-      setErrors([err instanceof Error ? err.message : String(err)]);
+      setErrors([errorText(err, "Eves couldn't attach the saved file. Try again.")]);
     }
   }, []);
 
@@ -49,7 +62,7 @@ export function useAttachments() {
       const saved = await saveFile(attachment);
       setFiles((cur) => cur.map((f) => (f.id === attachment.id ? { ...f, savedId: saved.id } : f)));
     } catch (err) {
-      setErrors([err instanceof SavedFileError ? err.message : String(err)]);
+      setErrors([errorText(err, "Eves couldn't save the file. Try again.")]);
     }
   }, []);
 
@@ -74,6 +87,13 @@ function tokens(n: number): string {
   return n < 1000 ? String(n) : `${(n / 1000).toFixed(n < 10_000 ? 1 : 0)}K`;
 }
 
+const KIND_WORD: Record<AttachmentKind, string> = { image: 'Image', pdf: 'PDF', text: 'Text' };
+
+/** Tells a screen reader what the icon shows: the kind of file. */
+function HiddenKind({ kind }: { kind: AttachmentKind }) {
+  return <span className="sr-only">{KIND_WORD[kind]}: </span>;
+}
+
 /** Chips for the files about to be sent, with what each costs in context. */
 export function AttachmentChips(props: {
   files: Attachment[];
@@ -89,20 +109,30 @@ export function AttachmentChips(props: {
       {props.files.map((f) => {
         const blind = f.kind === 'image' && !props.vision;
         const cost = attachmentTokens(f, props.vision);
-        const details = [
-          formatSize(f.size),
-          blind
-            ? "won't be sent"
-            : `~${tokens(cost)} tokens, ${percent(cost, props.contextBudget)} of context`,
-          ...(f.truncated ? ['cut to fit'] : []),
-        ];
+        const size = formatSize(f.size);
+        const warning = blind ? "Won't be sent" : f.truncated ? 'Cut to fit' : '';
+        const rest = blind
+          ? size
+          : f.truncated
+            ? `${size} · ~${tokens(cost)} tokens`
+            : `${size} · ~${tokens(cost)} tokens, ${percent(cost, props.contextBudget)} of context`;
         return (
-          <li key={f.id} className={`attachment${blind || f.truncated ? ' warn' : ''}`}>
+          <li key={f.id} className={`attachment${warning ? ' warn' : ''}`}>
             {f.kind === 'image' ? <ImageIcon size={14} /> : <PageIcon size={14} />}
+            <HiddenKind kind={f.kind} />
             <span className="attachment-name" title={f.name}>
               {f.name}
             </span>
-            <span className="attachment-meta">{details.join(' · ')}</span>
+            {warning ? (
+              <span className="attachment-meta" title={`${warning} · ${rest}`}>
+                <span>{warning}</span>
+                <span className="attachment-meta-rest">{` · ${rest}`}</span>
+              </span>
+            ) : (
+              <span className="attachment-meta" title={rest}>
+                {rest}
+              </span>
+            )}
             {props.onKeep &&
               (f.savedId ? (
                 <span className="attachment-saved" title="In your saved files">
@@ -113,8 +143,8 @@ export function AttachmentChips(props: {
                   <button
                     type="button"
                     className="ghost attachment-keep"
-                    aria-label={`Save ${f.name} to my files`}
-                    title="Save to my files, to use it again later"
+                    aria-label={`Save ${f.name} to Saved files`}
+                    title="Save to Saved files"
                     onClick={() => {
                       props.onKeep?.(f);
                     }}
@@ -146,10 +176,11 @@ export function SentAttachments({ files }: { files: Attachment[] }) {
   return (
     <ul className="sent-attachments" aria-label="Attached files">
       {files.map((f) => {
-        const note = f.dropped ? ' · not saved' : f.truncated ? ' · cut to fit' : '';
+        const note = f.dropped ? ' · too large to store' : f.truncated ? ' · cut to fit' : '';
         return (
           <li key={f.id} className="page-chip" title={`${f.name}, ${formatSize(f.size)}`}>
             {f.kind === 'image' ? <ImageIcon size={14} /> : <PageIcon size={14} />}{' '}
+            <HiddenKind kind={f.kind} />
             <span className="sent-attachment-name">{f.name}</span>
             {note && <span className="sent-attachment-note">{note}</span>}
           </li>
