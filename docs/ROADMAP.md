@@ -1,7 +1,7 @@
 # Roadmap
 
 An open-source Chrome extension that does for local AI what Claude in Chrome
-does for Claude: a side-panel browser agent pointed at your own LLM server.
+does for Claude: a side-panel browser agent pointed at your own model server.
 Part of the Eves tooling family. MIT licensed.
 
 Eight phases, from repository setup to a 1.0 that matches the tools, side

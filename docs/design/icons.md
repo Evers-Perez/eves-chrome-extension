@@ -192,7 +192,7 @@ The step mark no longer uses `pulse`. It turns, and only while its message is st
 ```
 
 - **Reduced motion:** the ring stays still, at full strength, open at the top right. It does not fade or pulse instead.
-- **Stopped tasks:** when a person stops a task in the middle of a step, that step keeps the status `running` in the conversation. The `aria-busy` condition is there so that its ring stands still under "Stopped." and does not turn forever.
+- **Stopped tasks:** when a person stops a task in the middle of a step, that step keeps the status `running` in the data, and a screen reader hears it as `stopped` (#95). The one exception is a step where Eves was waiting for an approval: it fails, and its row says `You stopped this task.` (#91). The `aria-busy` condition is there so that its ring stands still under "Stopped." and does not turn forever.
 
 ### Thinking toggle
 

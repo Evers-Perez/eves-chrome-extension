@@ -248,7 +248,7 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   file with what the model reads (text, or a downscaled image) and the
   original bytes, for uploads and downloads. Up to 10 MB per file and 200 MB
   in all. Clearing the history leaves them alone.
-- **Files view** (`src/ui/SavedFiles.tsx`): the same component in the side
+- **Saved files** (`src/ui/SavedFiles.tsx`): the same component in the side
   panel (a `PanelView`, like History) and on the settings page. Files are
   read with the same code as attachments; an attached file can also be saved
   from its chip.
