@@ -35,7 +35,7 @@ async function addShortcut(
   if (fields.mode) await group.getByLabel('Mode').selectOption(fields.mode);
   await group.getByLabel('Prompt').fill(fields.prompt);
   if (fields.startUrl) await group.getByLabel('Start page (optional)').fill(fields.startUrl);
-  if (fields.schedule) await group.getByLabel('Run on its own').selectOption(fields.schedule);
+  if (fields.schedule) await group.getByLabel('Schedule').selectOption(fields.schedule);
   await group.getByRole('button', { name: 'Add shortcut' }).click();
   return options.getByRole('group', { name: `Shortcut /${fields.name}` });
 }
@@ -69,7 +69,7 @@ test('a scheduled shortcut gets an alarm at its next run time', async ({
   expect([1, 2, 3, 4, 5]).toContain(when.getDay());
   expect(when.getTime()).toBeGreaterThan(Date.now());
 
-  await saved.getByLabel('Run on its own').selectOption('off');
+  await saved.getByLabel('Schedule').selectOption('off');
   await saved.getByRole('button', { name: 'Save', exact: true }).click();
   await expect.poll(() => options.evaluate(() => chrome.alarms.getAll())).toHaveLength(0);
 });
@@ -87,7 +87,7 @@ test('run now: a chat shortcut runs unattended and lands in the history', async 
   });
   llm.enqueue({ content: 'Grey stone in the stream' });
   await saved.getByRole('button', { name: 'Run now' }).click();
-  await expect(saved).toContainText('you will get a notification');
+  await expect(saved).toContainText("You'll get a notification when it's done.");
 
   await expect.poll(async () => (await scheduleState(options))?.lastStatus).toBe('done');
   const notifications = await options.evaluate(() => chrome.notifications.getAll());

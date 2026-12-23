@@ -207,7 +207,7 @@ export function skillFromFiles(files: { path: string; content: string | null }[]
     if (/(^|\/)\.[^/]*$/.test(path)) continue; // .DS_Store and other hidden files
     const verdict = classifySkillPath(path);
     if (verdict === 'script') {
-      skipped.push({ path, reason: 'Eves does not run scripts' });
+      skipped.push({ path, reason: "Eves doesn't run scripts" });
     } else if (verdict === 'unsupported' || f.content === null) {
       skipped.push({ path, reason: 'not a text file' });
     } else if (f.content.length > MAX_FILE_CHARS) {

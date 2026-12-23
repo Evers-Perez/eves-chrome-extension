@@ -72,8 +72,12 @@ export function describeSchedule(schedule: Schedule): string {
     case 'weekly': {
       const days = [...schedule.days].sort((a, b) => a - b);
       const names =
-        days.join() === '1,2,3,4,5' ? 'weekdays' : days.map((d) => DAY_NAMES[d]).join(', ');
-      return `${names.charAt(0).toUpperCase()}${names.slice(1)} at ${schedule.time}`;
+        days.join() === '0,1,2,3,4,5,6'
+          ? 'Every day'
+          : days.join() === '1,2,3,4,5'
+            ? 'Weekdays'
+            : days.map((d) => DAY_NAMES[d]).join(', ');
+      return `${names} at ${schedule.time}`;
     }
     case 'interval':
       return schedule.everyHours === 1

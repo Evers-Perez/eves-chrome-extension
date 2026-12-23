@@ -87,7 +87,7 @@ export async function saveShortcut(
     storage.getItem<{ name: string }[]>('local:skills', { fallback: [] }),
   ]);
   if (list.some((s) => s.name === name && s.id !== input.id)) {
-    throw new ShortcutError(`There is already a shortcut named /${name}.`);
+    throw new ShortcutError(`There's already a shortcut named /${name}.`);
   }
   if (skills.some((s) => s.name === name)) {
     throw new ShortcutError(`/${name} is already a skill. Shortcuts and skills share names.`);

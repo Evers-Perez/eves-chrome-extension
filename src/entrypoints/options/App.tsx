@@ -483,8 +483,7 @@ export function App() {
       <section className="standalone" aria-labelledby="shortcuts-heading">
         <h2 id="shortcuts-heading">Shortcuts</h2>
         <p className="muted">
-          Saved prompts. Type <code>/name</code> in the side panel to run one. Each shortcut is
-          saved on its own.
+          Prompts you save and run by typing <code>/name</code> in the side panel.
         </p>
         <Shortcuts />
       </section>
@@ -492,10 +491,8 @@ export function App() {
       <section className="standalone" aria-labelledby="skills-heading">
         <h2 id="skills-heading">Skills</h2>
         <p className="muted">
-          Instructions for tasks you do often, like how to fill in a form or the tone you write in.
-          Type <code>/name</code> in the side panel to use one. Unless a skill is set to &ldquo;only
-          when I type it&rdquo;, the model also sees its name and description and loads it when it
-          fits. Skills are instructions only: Eves never runs scripts from them.
+          Instructions you save and use by typing <code>/name</code> in the side panel. Eves never
+          runs scripts from them.
         </p>
         <Skills />
       </section>

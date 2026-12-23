@@ -28,11 +28,16 @@ const EMPTY: SkillDraft = {
   files: [],
 };
 
-function message(err: unknown): string {
+/**
+ * Why saving or importing failed. The skill and zip errors are written for the
+ * person; anything else is wrapped.
+ */
+function errorText(err: unknown, doing: 'save' | 'import'): string {
   if (err instanceof SkillError || err instanceof SkillFormatError || err instanceof ZipError) {
     return err.message;
   }
-  return `Something went wrong: ${err instanceof Error ? err.message : String(err)}`;
+  const detail = err instanceof Error ? err.message : String(err);
+  return `Eves couldn't ${doing} the skill. Try again. (${detail})`;
 }
 
 /** Reads text, or null for files that are not UTF-8 text. */
@@ -108,7 +113,7 @@ function SkillForm(props: {
       await saveSkill(draft);
       props.onDone();
     } catch (err) {
-      setError(message(err));
+      setError(errorText(err, 'save'));
     }
   }
 
@@ -117,7 +122,7 @@ function SkillForm(props: {
     for (const f of list) {
       const content = decodeText(new Uint8Array(await f.arrayBuffer()));
       if (content === null || classifySkillPath(f.name) !== 'reference') {
-        setError(`${f.name} is not a text file a skill can use (Markdown, text, CSV, JSON…).`);
+        setError(`A skill can't use ${f.name}. Add a text file, such as Markdown, CSV or JSON.`);
         continue;
       }
       added.push({ path: `reference/${f.name}`, content });
@@ -170,7 +175,7 @@ function SkillForm(props: {
         <textarea
           id={ids.instructions}
           rows={8}
-          placeholder="What to do, step by step, in Markdown."
+          placeholder="What to do, step by step, in Markdown"
           value={draft.instructions}
           onChange={(e) => {
             set({ instructions: e.target.value });
@@ -234,7 +239,7 @@ function SkillForm(props: {
             set({ manualOnly: e.target.checked });
           }}
         />
-        <span>Only when I type it (the model won&apos;t pick it on its own)</span>
+        <span>Only when you type /name</span>
       </label>
       <div className="row">
         <button type="button" className="primary" onClick={() => void save()}>
@@ -280,7 +285,7 @@ export function Skills() {
       setImported(await importFiles(files));
       setEditing('import');
     } catch (err) {
-      setError(message(err));
+      setError(errorText(err, 'import'));
     }
   }
 
@@ -304,7 +309,7 @@ export function Skills() {
                   <span className="skill-name">/{s.name}</span>
                   <span className="muted small">{s.description}</span>
                   <span className="muted small">
-                    {s.manualOnly ? 'Only when you type it' : 'You or the model can use it'}
+                    {s.manualOnly ? 'Only when you type /name' : 'You or the model can use it'}
                     {s.files.length > 0
                       ? ` · ${String(s.files.length)} reference ${s.files.length === 1 ? 'file' : 'files'}`
                       : ''}
@@ -313,7 +318,7 @@ export function Skills() {
                 <label className="check">
                   <input
                     type="checkbox"
-                    aria-label={`Use /${s.name}`}
+                    aria-label={`Turn on /${s.name}`}
                     checked={s.enabled}
                     onChange={(e) => {
                       const enabled = e.target.checked;
@@ -365,9 +370,9 @@ export function Skills() {
       {editing === 'import' && imported && (
         <section className="skill-import" aria-label="Review the imported skill">
           <p className="notice small">
-            This skill comes from someone else. Read its instructions and files before you add it:
-            they go to the model whenever the skill is used. Eves never runs scripts from a skill,
-            and a skill can&apos;t change your site permissions or skip approvals.
+            This skill comes from someone else, so read its instructions and files before you add
+            it. Eves never runs its scripts, and it can&apos;t change your site permissions or skip
+            approvals.
           </p>
           <SkillForm
             initial={imported.skill}
@@ -388,8 +393,13 @@ export function Skills() {
           >
             New skill
           </button>
-          <button type="button" className="ghost" onClick={() => zipInput.current?.click()}>
-            Import zip or {SKILL_FILE}
+          <button
+            type="button"
+            className="ghost"
+            title={`Import a zip or ${SKILL_FILE}`}
+            onClick={() => zipInput.current?.click()}
+          >
+            Import file
           </button>
           <button type="button" className="ghost" onClick={() => folderInput.current?.click()}>
             Import folder

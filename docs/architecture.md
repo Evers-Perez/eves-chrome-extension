@@ -266,7 +266,7 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
 
 - **Format** (`src/skills/format.ts`): a `SKILL.md` with a front matter
   header (`name`, `description`, and `disable-model-invocation` for "only
-  when I type it"), then Markdown instructions, plus text reference files
+  when you type /name"), then Markdown instructions, plus text reference files
   beside it. Other header keys are ignored, so skills written for other
   agents import as they are. Imports keep only text files; scripts and
   binaries are listed as left out. `src/skills/zip.ts` reads stored and
@@ -274,7 +274,7 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   ones.
 - **Storage** (`src/storage/skills.ts`): one `chrome.storage.local` item,
   sorted by name. Skills and shortcuts share names, so `/name` is never
-  ambiguous. Three example skills are added once, as "only when I type it",
+  ambiguous. Three example skills are added once, as "only when you type /name",
   so they show the format without changing any conversation.
 - **Chosen with `/`**: the composer offers shortcuts and skills in one menu.
   Choosing a skill puts `/name ` in the box; on send, the skill's
@@ -293,7 +293,7 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   files or a skill they chose), the panel sends `saveSkill` with
   `chat.start` and chat offers `save_skill`. It adds a new skill through
   `saveSkill`, with the same checks as the settings page, and never
-  replaces one. It is saved as "only when I type it", so text the model
+  replaces one. It is saved as "only when you type /name", so text the model
   read can't make it run by itself. The panel watches the skills item, so
   the new skill is in the `/` menu at once; the reply shows "Saved skill:
   /name". Browse mode doesn't offer it.

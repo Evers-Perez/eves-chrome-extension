@@ -54,4 +54,14 @@ describe('describeSchedule', () => {
     );
     expect(describeSchedule({ kind: 'interval', everyHours: 1 })).toBe('Every hour');
   });
+
+  it('calls all seven days every day', () => {
+    expect(describeSchedule({ kind: 'weekly', time: '09:00', days: [6, 0, 1, 2, 3, 4, 5] })).toBe(
+      'Every day at 09:00',
+    );
+    // Six days are still listed.
+    expect(describeSchedule({ kind: 'weekly', time: '09:00', days: [1, 2, 3, 4, 5, 6] })).toBe(
+      'Mon, Tue, Wed, Thu, Fri, Sat at 09:00',
+    );
+  });
 });
