@@ -1,5 +1,5 @@
 // The user's saved files: upload, preview, rename, pin, download and delete.
-// Shown in the side panel's Files view and on the settings page.
+// Shown in the side panel's Saved files view and on the settings page.
 import { useEffect, useId, useRef, useState } from 'react';
 import { formatSize } from '../files/attachments.ts';
 import { AttachmentError, readAttachment } from '../files/read.ts';
@@ -18,9 +18,14 @@ import {
 } from '../storage/files.ts';
 import { ImageIcon, PageIcon } from './icons.tsx';
 
-function errorText(err: unknown): string {
+/**
+ * What to show when `problem` happened. An `AttachmentError` or a
+ * `SavedFileError` is written for the person; anything else is wrapped.
+ */
+function errorText(err: unknown, problem: string): string {
   if (err instanceof AttachmentError || err instanceof SavedFileError) return err.message;
-  return err instanceof Error ? err.message : String(err);
+  const detail = err instanceof Error ? err.message : String(err);
+  return `${problem} Try again. (${detail})`;
 }
 
 /** Reads files from disk and saves them; returns the messages for any that failed. */
@@ -30,7 +35,7 @@ export async function saveFilesFromDisk(files: File[]): Promise<string[]> {
     try {
       await saveFile(await readAttachment(file));
     } catch (err) {
-      errors.push(errorText(err));
+      errors.push(errorText(err, "Eves couldn't add the file."));
     }
   }
   return errors;
@@ -82,7 +87,7 @@ function FileRow({ file }: { file: SavedFile }) {
       setRenaming(false);
       setError(null);
     } catch (err) {
-      setError(errorText(err));
+      setError(errorText(err, "Eves couldn't rename the file."));
     }
   }
 
@@ -91,6 +96,7 @@ function FileRow({ file }: { file: SavedFile }) {
     day: 'numeric',
     year: 'numeric',
   });
+  const pinAction = file.pinned ? 'Unpin' : 'Pin';
   return (
     <li className={`saved-file${file.pinned ? ' pinned' : ''}`}>
       <div className="saved-file-main">
@@ -122,21 +128,17 @@ function FileRow({ file }: { file: SavedFile }) {
           <span className="muted small">
             {file.kind === 'pdf' ? 'PDF' : file.kind === 'image' ? 'Image' : 'Text'} ·{' '}
             {formatSize(file.size)} · added {added}
+            {file.pinned && ' · pinned'}
           </span>
         </div>
         <button
           type="button"
           className="ghost pin"
-          aria-pressed={file.pinned}
-          aria-label={`Pin ${file.name}`}
-          title={
-            file.pinned
-              ? 'Pinned: the model sees its name and description and can read it'
-              : 'Pin it, so the model can read it when it is relevant'
-          }
+          aria-label={`${pinAction} ${file.name}`}
+          title={`${pinAction} file`}
           onClick={() => void updateFile(file.id, { pinned: !file.pinned })}
         >
-          {file.pinned ? 'Pinned' : 'Pin'}
+          {pinAction}
         </button>
       </div>
       {file.pinned && (
@@ -255,14 +257,14 @@ export function SavedFiles() {
     >
       <div className="saved-files-bar">
         <button type="button" onClick={() => input.current?.click()} disabled={busy}>
-          Upload files
+          Add files
         </button>
         <input
           ref={input}
           type="file"
           multiple
           hidden
-          aria-label="Files to save"
+          aria-label="Files to add"
           onChange={(e) => {
             const files = [...(e.target.files ?? [])];
             e.target.value = '';
@@ -275,6 +277,10 @@ export function SavedFiles() {
             : `${String(list.length)} ${list.length === 1 ? 'file' : 'files'}, ${formatSize(total)} of ${formatSize(MAX_LIBRARY_BYTES)}`}
         </span>
       </div>
+      <p className="muted small saved-files-hint">
+        Type <code>@</code> in a message to attach a file, or pin it so the model can read it when
+        it&apos;s relevant.
+      </p>
       {errors.map((message) => (
         <p key={message} className="notice error small" role="alert">
           {message}
@@ -282,8 +288,7 @@ export function SavedFiles() {
       ))}
       {list.length === 0 ? (
         <p className="muted small saved-files-empty">
-          Files you save here stay in this browser. Type <code>@</code> in a message to send one, or
-          pin one so the model can read it when it is relevant. Drop files here or use Upload.
+          Files you save here stay in this browser. Drop files here or use Add files.
         </p>
       ) : (
         <ul className="saved-file-list" aria-label="Saved files">

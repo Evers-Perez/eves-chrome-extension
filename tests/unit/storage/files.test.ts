@@ -58,7 +58,9 @@ describe('saved files', () => {
       saveFile(textFile('big.txt', 'x', { size: MAX_SAVED_FILE_BYTES + 1 })),
     ).rejects.toThrow(/larger than 10 MB/);
     const { data: _data, ...noBytes } = textFile('a.txt', 'x');
-    await expect(saveFile(noBytes)).rejects.toThrow(SavedFileError);
+    await expect(saveFile(noBytes)).rejects.toThrow(
+      new SavedFileError("a.txt can't be saved. Its contents aren't available."),
+    );
   });
 
   it('turns a saved file back into an attachment', async () => {
