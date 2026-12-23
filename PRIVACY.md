@@ -92,23 +92,23 @@ that you configure to use it (MCP clients) can then ask Eves to read pages and
 act in your browser. What they read (page content, screenshots, console and
 network messages) goes to those apps, and from there to whatever model they
 use, which may be a cloud service. Their actions follow your site permissions,
-and risky ones are confirmed by notification unless you've turned that check off
-in settings. The bridge accepts only connections that present the token in its
-folder. On macOS and Linux, only your user account can read that folder. On
-Windows, it has the permissions of the folder it's in, which is your user folder
-unless you chose another.
+and Eves asks you with a notification in the cases listed under
+[Your control](#your-control). The bridge accepts only connections that
+present the token in its folder. On macOS and Linux, only your user account
+can read that folder. On Windows, it has the permissions of the folder it's in,
+which is your user folder unless you chose another.
 
 ## Your control
 
-- Eves clicks and types only on sites you allow, or after you approve the
-  action. If you switch browse mode to Auto, it also clicks and types without
-  asking on sites you haven't set; you can switch back to Ask at any time.
-  By default, Eves also asks on every site before it clicks a button or link
-  that says buy, delete or send, enters a password or uploads a file, and a
-  setting turns that off. It reads the English words on a button, link or field
-  label and in the page's address, so it can miss a button on a page in another
-  language. By default,
-  a built-in list of banking and payment sites is blocked until you allow them.
+- Eves clicks and types only on sites you allow, or after you approve it. One
+  approval can cover a single action or the whole task. If you switch browse
+  mode to Auto, it also clicks and types without asking on sites you haven't
+  set; you can switch back to Ask at any time. By default, Eves also asks on
+  every site before it enters a password, uploads a file or clicks a button or
+  link that says buy, delete or send, and a setting turns that off. It reads the
+  English words on a button, link or field label and in the page's address, so
+  it can miss a button on a page in another language. By default, a built-in
+  list of banking and payment sites is blocked until you allow them.
 - You can stop any task from the panel or from the bar Eves shows on the page.
 - You can delete your history at any time.
 

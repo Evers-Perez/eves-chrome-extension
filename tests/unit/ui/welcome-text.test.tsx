@@ -146,7 +146,7 @@ describe('step 3, start', () => {
     expect(tips.map((tip) => tip.textContent)).toEqual([
       "Chat with your model, or ask about the page you're on.",
       'Browse gives Eves a task. It opens pages, reads them, clicks and types in a tab group named after the task.',
-      "By default, Eves asks before it clicks or types on sites you haven't allowed. Also by default, it asks on every site before it clicks a button or link that says buy, delete or send, enters a password or uploads a file. You can change both in settings.",
+      "By default, Eves asks before it clicks or types on sites you haven't allowed. By default, it also asks on every site before it enters a password, uploads a file or clicks a button or link that says buy, delete or send. You can change both in settings.",
       'Eves blocks a built-in list of banking and payment sites until you allow them.',
       "Chrome shows a debugging bar while Eves clicks and types, because that's how it sends real input. Press Cancel on the bar to stop Eves clicking and typing in that tab.",
       'Pin Eves to the toolbar (the puzzle piece icon) and click it to open the side panel.',
