@@ -863,9 +863,15 @@ button.icon[aria-pressed='true']:hover:not(:disabled) {
   flex-shrink: 1;
 }
 
+/* The details give way before the name: they start at 64px and grow into the
+   space the name leaves, up to the width of their text. */
 .attachment-meta {
   color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+  flex: 1 0 64px;
+  max-width: max-content;
   margin-left: auto;
 }
 
