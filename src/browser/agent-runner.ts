@@ -408,7 +408,7 @@ export async function startAgentRun(
                 site: plan.sites.join(', '),
                 url: '',
                 description: plan.steps.map((s, i) => `${String(i + 1)}. ${s}`).join('\n'),
-                plan,
+                plan: { ...plan, confirmRisky: permissions.confirmRisky },
               },
               emit,
               controller.signal,

@@ -194,7 +194,7 @@ test('shows a plan for approval and passes the answer to the model', async ({
 
   const dialog = panel.getByRole('alertdialog', { name: 'Approve this plan?' });
   await expect(dialog.getByText('Add the cheapest to the cart')).toBeVisible();
-  await dialog.getByRole('button', { name: 'Reject' }).click();
+  await dialog.getByRole('button', { name: 'Deny' }).click();
   // The rejection shows as a failed step; the model then proposes again.
   await expect(panel.locator('.step.error')).toHaveCount(1);
   await expect(dialog).toBeVisible();

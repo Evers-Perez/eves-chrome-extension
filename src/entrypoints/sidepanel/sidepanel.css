@@ -125,6 +125,11 @@ button.icon {
   vertical-align: -3px;
 }
 
+.message.user > .page-chip {
+  /* Holds the hidden "Page:", which would otherwise make the panel scroll. */
+  position: relative;
+}
+
 .message.assistant {
   display: flex;
   flex-direction: column;

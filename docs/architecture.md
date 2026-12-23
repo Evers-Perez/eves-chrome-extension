@@ -258,8 +258,8 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   only names and descriptions, and `read_saved_file` returns a file's text
   (cut to the file budget) or, for models that can see, its image. Chat
   offers the tool only when something is pinned; each file read shows as
-  "Used file" above the reply. `upload_file` can also take `saved_file`, so
-  a browse task can upload any saved file, with approval.
+  "Used saved file" above the reply. `upload_file` can also take
+  `saved_file`, so a browse task can upload any saved file, with approval.
 
 ## Skills
 
@@ -318,7 +318,7 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   tab. Its tab gets a session holding its conversation, so opening the panel
   there shows the run.
 - **Notifications** (`src/workflows/notify.ts`): unattended runs ask for
-  approval with a notification (Allow once / Deny, or Approve plan / Reject)
+  approval with a notification (Allow once / Deny, or Approve plan / Deny)
   as well as in any panel showing the conversation. Unanswered requests are
   denied after 10 minutes. A notification also reports the result; clicking
   it opens the conversation in a tab (`sidepanel.html?conversation=<id>`).

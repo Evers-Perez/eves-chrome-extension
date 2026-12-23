@@ -128,7 +128,7 @@ test('the model reads a pinned file when it is relevant', async ({ context, exte
   await send(panel, 'When is my rent due?');
   await expect(panel.getByText('Your rent is due on the 1st.')).toBeVisible();
   await expect(panel.getByRole('list', { name: 'Used for this reply' })).toHaveText(
-    'Used file: lease.txt',
+    'Used saved file: lease.txt',
   );
   const [first, second] = chatBodies(llm);
   expect(first?.messages[0]?.content).toContain('- lease.txt (23 B): Rent is due on the 1st.');
