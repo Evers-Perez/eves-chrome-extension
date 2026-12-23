@@ -79,7 +79,7 @@ mock server, so they always match the current interface.
   and PDFs are read in the browser, and images only go to models that can take
   them. Each file shows roughly how much of the context it uses, and long files
   get trimmed to fit. In Browse mode Eves can upload an attached file to a form
-  on the page if you approve it.
+  on the page, and by default it asks you first.
 - In Browse mode you give Eves a task and it works through it in your tab. It
   reads the page as a labelled outline, finds elements, reads text, takes
   screenshots (if the model accepts images), navigates and opens tabs, all
@@ -118,15 +118,15 @@ mock server, so they always match the current interface.
 - Save files you reuse in the browser, like a resume, a style guide or a price
   list. Type `@` to send one with a message, or pin it so the model sees its
   name and description in every chat and reads it when it's relevant. In Browse
-  mode Eves can upload a saved file to a page if you approve it.
+  mode Eves can upload a saved file to a page, and by default it asks you first.
 - Skills are saved instructions for things you do often, like how to fill in
   your expense form or the tone you write in, with optional reference files.
   Pick one from the `/` menu (the same one shortcuts use), or let the model
   load one on its own when it fits; until then it only sees names and
   descriptions. Ask Eves to make a skill and it saves it, ready to run with
   `/name`. Skills import and export as a folder or zip with a `SKILL.md`, so
-  skills written for other agents work too. Eves only reads a skill's
-  instructions and never runs scripts that come with it.
+  skills written for other agents work too. Eves reads a skill's instructions and
+  reference files, and never runs scripts that come with it.
 - Turn on the bridge and AI apps on your computer that speak MCP can use
   Eves's browser tools, with the same permissions. See
   [the bridge](docs/bridge.md).
@@ -182,9 +182,10 @@ home server and everything stays local.
 
 **Can a local model actually control the browser?**
 Yes. In Browse mode Eves reads pages, clicks, types, fills in forms and works
-across tabs, asking before each action on sites you haven't allowed. How well
-it does depends on the model. The [compatibility table](docs/compatibility.md)
-shows how the tested models did on a set of browsing tasks.
+across tabs. By default, it asks before each action on sites you haven't
+allowed. How well it does depends on the model. The
+[compatibility table](docs/compatibility.md) shows how the tested models did on
+a set of browsing tasks.
 
 **My model has no tool calling. Will it work?**
 Yes. Eves describes the tools in the prompt instead.
