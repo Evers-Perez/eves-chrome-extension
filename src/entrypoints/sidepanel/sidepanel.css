@@ -560,6 +560,13 @@ button.icon[aria-pressed='true']:hover:not(:disabled) {
   outline: none;
 }
 
+/* The view starts its entrance 12px low. Clipped here, that can't make the
+   page taller and scroll it. Clipping .panel-body would cut the view's shadow
+   over the header. With no view open, a short panel still has to scroll. */
+.panel:has(.panel-view) {
+  overflow: clip;
+}
+
 @keyframes panel-view-in {
   from {
     transform: translateY(12px);
