@@ -32,7 +32,11 @@ test('uploads written and downloaded files, after confirmation', async ({
   await send(panel, 'Upload a note, then the report.');
 
   const dialog = panel.getByRole('alertdialog', { name: 'Approve this action?' });
-  await expect(dialog.getByText(/Upload "notes\.txt" \(10 B, from text you wrote\)/)).toBeVisible();
+  await expect(
+    dialog.getByText('Upload "notes.txt" (10 B, from text Eves wrote) to "Attachment"', {
+      exact: true,
+    }),
+  ).toBeVisible();
   await expect(dialog.getByText(/sends a file to the site/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Allow once' }).click();
   await expect(site.locator('#out')).toHaveText('input: notes.txt text/plain 10 hello file');

@@ -24,14 +24,14 @@ export const click = defineTool<{
   async run(args, ctx) {
     const target = await resolveTarget(ctx, args);
     const target_ = toActionTarget(target);
-    await authorizeCurrentTab(ctx, 'act', 'click', `Click ${target.label}`, {
+    await authorizeCurrentTab(ctx, 'act', 'click', `Click ${target.shown}`, {
       ...(target_ ? { target: target_ } : {}),
     });
     const button = args.button === 'right' || args.button === 'middle' ? args.button : 'left';
     await mouseClick(ctx.tabs.currentTabId, target.x, target.y, button, args.double ? 2 : 1);
     return {
       text: `Clicked ${target.label}. ${await settle(ctx)}`,
-      summary: target.label,
+      summary: target.shown,
     };
   },
 });

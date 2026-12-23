@@ -47,7 +47,7 @@ export function riskOf(action: ActionInfo): string | null {
   const target = action.target;
   if (target && (action.tool === 'type' || action.tool === 'form_input')) {
     if (target.inputType === 'password' || SENSITIVE_FIELDS.test(target.name)) {
-      return `enters sensitive information into "${target.name || 'a password field'}"`;
+      return `enters sensitive information into ${target.name ? `"${target.name}"` : 'a password field'}`;
     }
   }
   if (target && (action.tool === 'click' || action.tool === 'key')) {

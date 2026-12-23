@@ -5,6 +5,11 @@
 export interface ElementInfo {
   role: string;
   name: string;
+  /**
+   * The name for the person, set when `name` is only what is in the field: a
+   * checkbox's "on", typed text, or the options of a menu. Empty when it has no other name.
+   */
+  shownName?: string;
   inputType?: string;
   tag: string;
 }
@@ -58,12 +63,16 @@ export function locateElement(ref: string): LocateResult {
     (field && 'placeholder' in field ? field.placeholder : '');
   const text = (el as HTMLElement).innerText || (el instanceof HTMLInputElement ? el.value : '');
   const title = el.getAttribute('title') ?? '';
-  const name =
-    [label, text, title]
+  const firstOf = (names: string[]) =>
+    names
       .find((s) => s.trim() !== '')
       ?.replace(/\s+/g, ' ')
       .trim()
       .slice(0, 80) ?? '';
+  const name = firstOf([label, text, title]);
+  // Only a button shows its value as its name. A menu's text is its options.
+  const holdsValue = field !== null && !['button', 'submit', 'reset'].includes(field.type);
+  const shownName = holdsValue ? firstOf([label, title]) : name;
   const tag = el.tagName.toLowerCase();
   const role =
     el.getAttribute('role') ??
@@ -86,6 +95,7 @@ export function locateElement(ref: string): LocateResult {
     inViewport: !covered,
     role,
     name,
+    ...(shownName !== name ? { shownName } : {}),
     tag,
     ...(el instanceof HTMLInputElement ? { inputType: el.type } : {}),
   };
@@ -108,6 +118,10 @@ export function elementAtPoint(x: number, y: number): ElementInfo | null {
   return {
     role: target.getAttribute('role') ?? tag,
     name,
+    // A menu's text is its options.
+    ...(target instanceof HTMLSelectElement && !target.hasAttribute('aria-label')
+      ? { shownName: '' }
+      : {}),
     tag,
     ...(target instanceof HTMLInputElement ? { inputType: target.type } : {}),
   };
@@ -165,6 +179,10 @@ export function focusElement(
       role:
         el.getAttribute('role') ?? (el.isContentEditable ? 'textbox' : el.tagName.toLowerCase()),
       name,
+      // A menu's text is its options.
+      ...(el instanceof HTMLSelectElement && !el.hasAttribute('aria-label')
+        ? { shownName: (ownLabel(el.labels[0]) ?? '').replace(/\s+/g, ' ').trim().slice(0, 80) }
+        : {}),
       tag: el.tagName.toLowerCase(),
       ...(el instanceof HTMLInputElement ? { inputType: el.type } : {}),
     },
@@ -194,6 +212,10 @@ export function focusedElement(): ElementInfo | null {
   return {
     role: el.getAttribute('role') ?? (field || el.isContentEditable ? 'textbox' : tag),
     name,
+    // A menu's text is its options.
+    ...(el instanceof HTMLSelectElement && !el.hasAttribute('aria-label')
+      ? { shownName: (ownLabel(el.labels[0]) ?? '').replace(/\s+/g, ' ').trim().slice(0, 80) }
+      : {}),
     tag,
     ...(el instanceof HTMLInputElement ? { inputType: el.type } : {}),
   };

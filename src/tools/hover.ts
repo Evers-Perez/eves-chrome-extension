@@ -14,6 +14,6 @@ export const hover = defineTool<{ ref?: string; coordinate?: [number, number] }>
     const target = await resolveTarget(ctx, args);
     await mouseMove(ctx.tabs.currentTabId, target.x, target.y);
     await new Promise((r) => setTimeout(r, 300));
-    return { text: `Hovering over ${target.label}.`, summary: target.label };
+    return { text: `Hovering over ${target.label}.`, summary: target.shown };
   },
 });
