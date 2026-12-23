@@ -5,10 +5,7 @@
 export interface ElementInfo {
   role: string;
   name: string;
-  /**
-   * The name for the person, set when `name` is only what is in the field: a
-   * checkbox's "on", typed text, or the options of a menu. Empty when it has no other name.
-   */
+  /** The name for the person, when it is not `name`. Empty when there is none to show. */
   shownName?: string;
   inputType?: string;
   tag: string;

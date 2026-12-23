@@ -13,7 +13,7 @@ describe('describeForPerson', () => {
     );
   });
 
-  it('does not take what is in a field for its name', () => {
+  it('uses the name meant for the person when there is one', () => {
     const box = { role: 'textbox', name: 'on', inputType: 'checkbox' };
     expect(describeForPerson({ ...box, shownName: '' })).toBe('the checkbox');
     expect(describeForPerson({ ...box, shownName: 'Gift wrap' })).toBe('"Gift wrap"');
