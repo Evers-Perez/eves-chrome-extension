@@ -110,12 +110,12 @@ which is your user folder unless you chose another.
   approve it. One approval can cover a single action or the whole task. If you
   switch browse mode to Auto, it also clicks and types without asking on sites
   you haven't set; you can switch back to Ask at any time. By default, Eves
-  also asks on every site when it notices a password field, an upload, or a
-  button or link that says buy, delete or send, and a setting turns that off.
-  It reads the English words on a button, link or field label and in the
-  page's address, so it can miss a password field or a button, for example on a
-  page in another language. By default, a built-in list of banking and payment
-  sites is blocked until you allow them.
+  also asks on every site when it notices a step that enters a password,
+  uploads a file, or clicks a button or link that says buy, delete or send, and
+  a setting turns that off. It reads the English words on a button, link or
+  field label and in the page's address, so it can miss one of these, for
+  example on a page in another language. By default, a built-in list of
+  banking and payment sites is blocked until you allow them.
 - You can stop any task from the panel or from the bar Eves shows on the page.
 - You can delete your history at any time.
 

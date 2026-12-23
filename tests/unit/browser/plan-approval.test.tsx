@@ -80,7 +80,7 @@ const buy = (ctx: ToolContext) =>
 
 const FIRST = 'Eves may act on shop.test without asking each time.';
 const PROMISE =
-  'It still asks when it notices a password field, an upload or a button that says buy, delete or send.';
+  'It still asks when it notices a step that enters a password, uploads a file or clicks a button that says buy, delete or send.';
 
 describe('a plan approval', () => {
   it('says what it still asks about when the setting is on, and Eves asks', async () => {

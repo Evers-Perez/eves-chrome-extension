@@ -76,9 +76,9 @@ Source: the status after Run now, in `src/entrypoints/options/Shortcuts.tsx`.
 
 Name who acts, and use the plain verb.
 
-| Before                                                                                     | After                                                                                                                                                        |
-| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Eves may act on example.com without asking each time. Risky actions are still confirmed.` | `Eves may act on example.com without asking each time. It still asks when it notices a password field, an upload or a button that says buy, delete or send.` |
+| Before                                                                                     | After                                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Eves may act on example.com without asking each time. Risky actions are still confirmed.` | `Eves may act on example.com without asking each time. It still asks when it notices a step that enters a password, uploads a file or clicks a button that says buy, delete or send.` |
 
 Source: the plan approval in `src/entrypoints/sidepanel/Message.tsx`. The second sentence stays because it tells the person what the plan doesn't skip.
 
@@ -86,9 +86,9 @@ Source: the plan approval in `src/entrypoints/sidepanel/Message.tsx`. The second
 
 Say "you" and "your", never "I" or "my". Use contractions in sentences. Labels and buttons aren't sentences, so they have none. The README shows how, for example "Switch back and it's where you left it, even halfway through a task."
 
-| Before                                                          | After                                                                                                                                                                                                                                                                     |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `On sites you have not allowed, Eves asks before every action.` | `By default, Eves asks before it clicks or types on sites you haven't allowed. By default, it also asks on every site when it notices a password field, an upload, or a button or link that says buy, delete or send. It can miss some. You can change both in settings.` |
+| Before                                                          | After                                                                                                                                                                                                                                                                                              |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `On sites you have not allowed, Eves asks before every action.` | `By default, Eves asks before it clicks or types on sites you haven't allowed. By default, it also asks on every site when it notices a step that enters a password, uploads a file, or clicks a button or link that says buy, delete or send. It can miss some. You can change both in settings.` |
 
 Source: the welcome page, step 3, in `src/entrypoints/welcome/App.tsx`. The same first-person slip shows in `Save to my files` and `Only when I type it`.
 

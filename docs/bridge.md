@@ -13,12 +13,12 @@ MCP client ⇄ eves-bridge mcp ⇄ socket ⇄ eves-bridge host ⇄ native messag
   permissions, and Eves goes by the site in the tab's address bar. Blocked
   sites stay blocked. A connected app can also see the titles and addresses of
   the tabs it works in. On sites set to "ask", Eves asks before it clicks or
-  types. By default, it also asks on every site when it notices a password
-  field, an upload, or a button or link that says buy, delete or send. It can
-  miss some. Since you may not be looking at the side panel, Eves asks with a
-  notification (Allow once / Deny); no answer in 10 minutes means no. The side
-  panel's Ask / Auto switch applies here too: in Auto, sites you haven't set
-  don't ask.
+  types. By default, it also asks on every site when it notices a step that
+  enters a password, uploads a file, or clicks a button or link that says buy,
+  delete or send. It can miss some. Since you may not be looking at the side
+  panel, Eves asks with a notification (Allow once / Deny); no answer in 10
+  minutes means no. The side panel's Ask / Auto switch applies here too: in
+  Auto, sites you haven't set don't ask.
 - **Off by default.** Nothing listens until you turn it on in Eves's settings.
 - **Only you.** The bridge's socket and token live in a folder (`~/.eves`), and
   every connection must present the token. On macOS and Linux, only your user
