@@ -142,6 +142,30 @@ test('asks before it clicks a risky block that cannot be edited inside an editab
   ]);
 });
 
+test('asks before it clicks a risky submit button by its position', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  llm.setPage(
+    '/account',
+    `<title>Account</title>
+    <input type="submit" value="Delete account" style="position: fixed; inset: 0"
+      onclick="document.title = 'Deleted'" />`,
+  );
+  const { site, panel } = await setUpAgent(context, extensionId, llm, {
+    path: '/account',
+    permissions: { sites: { '127.0.0.1': 'allow' } },
+  });
+  llm.enqueue({ toolCalls: [{ name: 'click', arguments: { coordinate: [20, 10] } }] });
+  await send(panel, 'Click the button.');
+
+  const dialog = panel.getByRole('alertdialog', { name: 'Approve this action?' });
+  await expect(dialog.getByText('Click "Delete account"', { exact: true })).toBeVisible();
+  await expect(dialog).toContainText('This deletes or cancels something.');
+  await expect(site).toHaveTitle('Account');
+});
+
 test('records a key pressed in an unlabelled editable area without what is typed there', async ({
   context,
   extensionId,

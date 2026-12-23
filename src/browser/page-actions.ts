@@ -128,9 +128,14 @@ export function elementAtPoint(x: number, y: number): ElementInfo | null {
     (target as HTMLElement).isContentEditable && target.hasAttribute('contenteditable');
   const named = (isEditor ? el : target) as HTMLElement;
   const text = isEditor && isTyped ? '' : named.innerText;
+  // What is typed in a field is not its name. A button's value is the text on it.
+  const isButton =
+    target instanceof HTMLInputElement && ['button', 'submit', 'reset'].includes(target.type);
+  const label = target.getAttribute('aria-label');
   const name = (
-    target.getAttribute('aria-label') ??
-    (text || (target instanceof HTMLInputElement ? target.placeholder : ''))
+    isButton && !label?.trim()
+      ? target.value
+      : (label ?? (text || (target instanceof HTMLInputElement ? target.placeholder : '')))
   )
     .replace(/\s+/g, ' ')
     .trim()

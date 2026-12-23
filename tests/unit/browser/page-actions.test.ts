@@ -160,4 +160,27 @@ describe('elementAtPoint', () => {
     show(`<div contenteditable="true" role="textbox">half a draft ${block}</div>`);
     expect(elementAtPoint(50, 10)).toMatchObject({ role: 'textbox', name: 'Delete' });
   });
+
+  it.each(['submit', 'button', 'reset'])('names a %s input by its value', (type) => {
+    show(`<input type="${type}" value="Delete account" />`);
+    expect(elementAtPoint(50, 10)).toMatchObject({ tag: 'input', name: 'Delete account' });
+  });
+
+  it('names a button input by its label before its value', () => {
+    show('<input type="submit" value="Go" aria-label="Search the shop" />');
+    expect(elementAtPoint(50, 10)).toMatchObject({ name: 'Search the shop' });
+  });
+
+  it('names a button input with an empty label by its value', () => {
+    show('<input type="submit" value="Delete account" aria-label="" />');
+    expect(elementAtPoint(50, 10)).toMatchObject({ name: 'Delete account' });
+  });
+
+  it.each(['text', 'password', 'email', 'number', 'checkbox', 'image'])(
+    'does not name a %s input by its value',
+    (type) => {
+      show(`<input type="${type}" value="42" />`);
+      expect(elementAtPoint(50, 10)).toMatchObject({ tag: 'input', name: '' });
+    },
+  );
 });
