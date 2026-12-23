@@ -79,20 +79,22 @@ const buy = (ctx: ToolContext) =>
   });
 
 const FIRST = 'Eves may act on shop.test without asking each time.';
-const PROMISE = 'It still asks before risky actions.';
+const PROMISE = 'It still asks about passwords, uploads and buttons that say buy, delete or send.';
 
 describe('a plan approval', () => {
-  it('promises to ask before risky actions when the setting is on, and Eves asks', async () => {
+  it('says what it still asks about when the setting is on, and Eves asks', async () => {
     await allow({ confirmRisky: true });
     const [plan, risky] = await asked(async (ctx) => {
       await propose(ctx);
       await buy(ctx);
     });
-    expect(shown(plan)).toContain(`${FIRST} ${PROMISE}`);
+    const text = shown(plan);
+    expect(text).toContain(`${FIRST} ${PROMISE}`);
+    expect(text).not.toMatch(/risky|each action/i);
     expect(risky?.risk).toMatch(/spends money/);
   });
 
-  it('makes no such promise when the setting is off, and Eves does not ask', async () => {
+  it('leaves that sentence out when the setting is off, and Eves does not ask', async () => {
     await allow({ confirmRisky: false });
     const [plan, ...later] = await asked(async (ctx) => {
       await propose(ctx);
@@ -100,6 +102,7 @@ describe('a plan approval', () => {
     });
     const text = shown(plan);
     expect(text).toContain(FIRST);
+    expect(text).not.toContain(PROMISE);
     expect(text).not.toMatch(/risky/i);
     expect(later).toEqual([]);
   });
@@ -110,14 +113,16 @@ describe('a plan approval', () => {
       await allow({ confirmRisky: false });
       await propose(ctx);
     });
-    expect(shown(plan)).not.toMatch(/risky/i);
+    const text = shown(plan);
+    expect(text).toContain(FIRST);
+    expect(text).not.toContain(PROMISE);
   });
 
-  it('promises nothing when the plan names no site', async () => {
+  it('says nothing about what it asks when the plan names no site', async () => {
     const [plan] = await asked((ctx) => propose(ctx, []));
     const text = shown(plan);
     expect(text).toContain('No sites to act on.');
-    expect(text).not.toMatch(/risky/i);
+    expect(text).not.toContain(PROMISE);
   });
 
   it('is approved or denied', async () => {
