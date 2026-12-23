@@ -21,6 +21,13 @@ const shortcutsItem = storage.defineItem<Shortcut[]>('local:shortcuts', { fallba
 
 export class ShortcutError extends Error {}
 
+/** Why saving failed. A `ShortcutError` is written for the person; anything else is wrapped. */
+export function saveErrorText(err: unknown): string {
+  if (err instanceof ShortcutError) return err.message;
+  const detail = err instanceof Error ? err.message : String(err);
+  return `Eves couldn't save the shortcut. Try again. (${detail})`;
+}
+
 /** "Daily Standup!" → "daily-standup". */
 export function toShortcutName(input: string): string {
   return input

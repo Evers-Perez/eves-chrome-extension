@@ -104,7 +104,7 @@ test('asks before acting on an ask site, and confirms risky clicks', async ({
 
   await expect(dialog.getByText('This deletes or cancels something.')).toBeVisible();
   // The model is not thinking while it waits for the user.
-  await expect(panel.getByRole('button', { name: /Thought for|Thoughts/ })).toBeVisible();
+  await expect(panel.getByRole('button', { name: /^Thinking( · \d+ s)?$/ })).toBeVisible();
   await expect(panel.getByText('Thinking…')).toHaveCount(0);
   // Risky actions can only be allowed once.
   await expect(dialog.getByRole('button', { name: 'Always allow on this site' })).toHaveCount(0);

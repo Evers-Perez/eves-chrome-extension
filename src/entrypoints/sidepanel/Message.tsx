@@ -3,7 +3,7 @@ import type { AgentStep, AssistantTurn, Turn } from '../../agent/conversation.ts
 import { stepTitle } from '../../agent/step-titles.ts';
 import type { ApprovalDecision, ApprovalRequest } from '../../permissions/gate.ts';
 import type { PanelMode } from '../../storage/settings.ts';
-import { saveShortcut, ShortcutError } from '../../storage/shortcuts.ts';
+import { saveErrorText, saveShortcut } from '../../storage/shortcuts.ts';
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -30,8 +30,8 @@ function Thinking({ turn }: { turn: AssistantTurn }) {
   const label = thinkingNow
     ? 'Thinking…'
     : seconds !== null
-      ? `Thought for ${seconds} s`
-      : 'Thoughts';
+      ? `Thinking · ${seconds} s`
+      : 'Thinking';
 
   return (
     <div className={`thinking${open ? ' open' : ''}`}>
@@ -102,7 +102,7 @@ function Approval(props: {
         </ol>
         <p className="muted small">
           {approval.plan.sites.length > 0
-            ? `Eves may act on ${approval.plan.sites.join(', ')} without asking each time. Risky actions are still confirmed.`
+            ? `Eves may act on ${approval.plan.sites.join(', ')} without asking each time.${approval.plan.confirmRisky ? ' It still asks before risky actions.' : ''}`
             : 'No sites to act on.'}
         </p>
         <div className="approval-buttons">
@@ -121,7 +121,7 @@ function Approval(props: {
               props.onAnswer('deny');
             }}
           >
-            Reject
+            Deny
           </button>
         </div>
       </div>
@@ -207,7 +207,7 @@ function SaveAsShortcut(props: { prompt: string; mode: PanelMode }) {
       const shortcut = await saveShortcut({ name, prompt: props.prompt, mode: props.mode });
       setSaved(shortcut.name);
     } catch (err) {
-      setError(err instanceof ShortcutError ? err.message : String(err));
+      setError(saveErrorText(err));
     }
   }
   return (
@@ -266,7 +266,8 @@ export function Message(props: {
       <div className="message user">
         {turn.page && (
           <div className="page-chip" title={turn.page.url}>
-            <PageIcon size={14} /> {turn.page.title || turn.page.url}
+            <PageIcon size={14} /> <span className="sr-only">Page: </span>
+            {turn.page.title || turn.page.url}
           </div>
         )}
         {turn.shortcut && <div className="page-chip">/{turn.shortcut}</div>}
@@ -298,7 +299,7 @@ export function Message(props: {
             <li key={`${u.kind}:${u.name}`} className="page-chip">
               {u.kind === 'saved-skill'
                 ? `Saved skill: /${u.name}`
-                : `${u.kind === 'skill' ? 'Used skill' : 'Used file'}: ${u.name}`}
+                : `${u.kind === 'skill' ? 'Used skill' : 'Used saved file'}: ${u.name}`}
             </li>
           ))}
         </ul>

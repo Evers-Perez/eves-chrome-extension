@@ -1,13 +1,6 @@
 import { useId, useState } from 'react';
-import { saveShortcut, ShortcutError } from '../../storage/shortcuts.ts';
+import { saveErrorText, saveShortcut } from '../../storage/shortcuts.ts';
 import { demoToPrompt, startPageOf, type DemoStep } from '../../workflows/demo.ts';
-
-/** Why saving failed. A `ShortcutError` is written for the person; anything else is wrapped. */
-function saveErrorText(err: unknown): string {
-  if (err instanceof ShortcutError) return err.message;
-  const detail = err instanceof Error ? err.message : String(err);
-  return `Eves couldn't save the shortcut. Try again. (${detail})`;
-}
 
 /** Turns a recorded demonstration into a shortcut the user can edit and save. */
 export function DemoDraft(props: {

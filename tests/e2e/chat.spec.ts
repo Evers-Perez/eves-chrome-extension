@@ -47,8 +47,8 @@ test('streams a reply with its thinking, then continues the conversation', async
 
   await expect(page.getByText('Hi there')).toBeVisible();
   await expect(page.getByRole('listitem').filter({ hasText: 'one' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /Thought for/ })).toBeVisible();
-  await page.getByRole('button', { name: /Thought for/ }).click();
+  await expect(page.getByRole('button', { name: /^Thinking · \d+ s$/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Thinking · \d+ s$/ }).click();
   await expect(page.getByText('The user greets me.')).toBeVisible();
 
   llm.enqueue({ content: 'Second answer' });

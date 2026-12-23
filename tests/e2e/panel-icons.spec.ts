@@ -97,7 +97,7 @@ test('icons sit on the centre of their button or row', async ({ context, extensi
   expect(stop.x).toBeLessThanOrEqual(0.5);
   expect(stop.y).toBeLessThanOrEqual(0.5);
 
-  const toggle = panel.getByRole('button', { name: /^Thought/ });
+  const toggle = panel.getByRole('button', { name: /^Thinking( · \d+ s)?$/ });
   await expect(toggle).toBeVisible();
   expect((await offCentre(toggle.locator('svg'), toggle)).y).toBeLessThanOrEqual(1);
   await button('Stop').click();

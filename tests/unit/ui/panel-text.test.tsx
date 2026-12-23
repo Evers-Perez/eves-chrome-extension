@@ -66,22 +66,91 @@ describe('the composer', () => {
   });
 });
 
-describe('a reply that reached the step limit', () => {
-  it('says so, and what to do', () => {
-    const turn: AssistantTurn = {
-      id: 'a1',
-      role: 'assistant',
-      content: '',
-      reasoning: '',
-      status: 'done',
-      finishReason: 'max_steps',
-      startedAt: 0,
-      steps: [],
-    };
-    render(<Message showThinking turn={turn} />);
+describe('a sent message', () => {
+  const page = { title: 'Otters', url: 'https://example.com/', text: '', truncated: false };
+
+  it.each([
+    ['title', page, 'Page: Otters'],
+    ['address when it has no title', { ...page, title: '' }, 'Page: https://example.com/'],
+  ])('tells a screen reader its chip is a page, by its %s', (_by, sent, text) => {
+    render(<Message showThinking turn={{ id: 'u1', role: 'user', text: 'Hi', page: sent }} />);
+    expect(screen.getByTitle(page.url).textContent.trim()).toBe(text);
+  });
+
+  describe('saved as a shortcut', () => {
+    function save(name: string) {
+      render(<Message showThinking mode="chat" turn={{ id: 'u1', role: 'user', text: 'Hi' }} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Save as shortcut' }));
+      fireEvent.change(screen.getByLabelText('Shortcut name'), { target: { value: name } });
+      fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    }
+
+    it('says what Eves could not do when saving throws an unknown error', async () => {
+      vi.spyOn(fakeBrowser.storage.local, 'set').mockRejectedValue(new Error('Quota exceeded.'));
+      save('order');
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        "Eves couldn't save the shortcut. Try again. (Quota exceeded.)",
+      );
+    });
+
+    it('shows a shortcut error as it was written', async () => {
+      await saveShortcut({ name: 'order', prompt: 'Order rocks.', mode: 'chat' });
+      save('order');
+      const alert = await screen.findByRole('alert');
+      expect(alert.textContent).toMatch(/\/order/);
+      expect(alert.textContent).not.toMatch(/Eves couldn't/);
+    });
+  });
+});
+
+describe('a reply', () => {
+  const show = (turn: Partial<AssistantTurn>) =>
+    render(
+      <Message
+        showThinking
+        turn={{
+          id: 'a1',
+          role: 'assistant',
+          content: '',
+          reasoning: '',
+          status: 'done',
+          startedAt: 0,
+          ...turn,
+        }}
+      />,
+    );
+
+  it('says when it reached the step limit, and what to do', () => {
+    show({ finishReason: 'max_steps', steps: [] });
     expect(screen.getByText(/step limit/).textContent).toBe(
       'Reached the step limit before finishing. Raise it in the settings, or ask again to continue.',
     );
+  });
+
+  it.each<[string, string, Partial<AssistantTurn>]>([
+    ['while the model thinks', 'Thinking…', { status: 'streaming' }],
+    ['with the time it took', 'Thinking · 12 s', { content: 'Yes.', thinkingMs: 12_000 }],
+    ['when the time is not known', 'Thinking', { content: 'Yes.' }],
+  ])('names its thinking %s', (_when, name, turn) => {
+    show({ reasoning: 'Otters.', ...turn });
+    expect(screen.getByRole('button').textContent).toBe(name);
+  });
+
+  it('tells a saved file it used from a skill', () => {
+    show({
+      content: 'Yes.',
+      used: [
+        { kind: 'file', name: 'lease.txt' },
+        { kind: 'skill', name: 'letters' },
+        { kind: 'saved-skill', name: 'bug-report' },
+      ],
+    });
+    const used = within(screen.getByRole('list', { name: 'Used for this reply' }));
+    expect(used.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Used saved file: lease.txt',
+      'Used skill: letters',
+      'Saved skill: /bug-report',
+    ]);
   });
 });
 

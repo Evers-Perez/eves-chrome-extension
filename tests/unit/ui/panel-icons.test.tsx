@@ -102,11 +102,11 @@ describe('the thinking toggle', () => {
     const right = drawn(<ChevronRightIcon size={14} />);
     const down = drawn(<ChevronDownIcon size={14} />);
     render(reply({ reasoning: 'Otters.', content: 'Yes.', status: 'done', thinkingMs: 3000 }));
-    const toggle = screen.getByRole('button', { name: 'Thought for 3 s' });
+    const toggle = screen.getByRole('button', { name: 'Thinking · 3 s' });
     expect(iconIn(toggle)).toBe(right);
     fireEvent.click(toggle);
     expect(iconIn(toggle)).toBe(down);
-    expect(toggle.textContent).toBe('Thought for 3 s');
+    expect(toggle.textContent).toBe('Thinking · 3 s');
   });
 });
 
@@ -117,8 +117,8 @@ describe('the page chip on a sent message', () => {
     render(<Message showThinking turn={{ id: 'u1', role: 'user', text: 'Hi', page }} />);
     const chip = screen.getByTitle(page.url);
     expect(iconIn(chip)).toBe(icon);
-    // The space is the gap between the icon and the title.
-    expect(chip.textContent).toBe(' Otters');
+    // The space is the gap between the icon and the title. "Page: " is hidden.
+    expect(chip.textContent).toBe(' Page: Otters');
   });
 });
 
