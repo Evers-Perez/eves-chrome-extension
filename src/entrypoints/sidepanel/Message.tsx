@@ -53,12 +53,14 @@ function Thinking({ turn }: { turn: AssistantTurn }) {
 
 const STEP_ICONS = { running: SpinnerIcon, done: CheckIcon, error: CloseIcon };
 /** How a step went, for a screen reader: the icon is hidden from it. */
-const STEP_STATUS = { running: 'working', done: 'done', error: 'failed' };
+const STEP_STATUS = { running: 'working', stopped: 'stopped', done: 'done', error: 'failed' };
 
-function Step({ step }: { step: AgentStep }) {
+function Step({ step, streaming }: { step: AgentStep; streaming: boolean }) {
   const [open, setOpen] = useState(false);
   if (step.kind === 'note') return <p className="step-note">{step.text}</p>;
   const Icon = STEP_ICONS[step.status];
+  // A step still running when its reply ended was cut off.
+  const outcome = step.status === 'running' && !streaming ? 'stopped' : step.status;
   return (
     <li className={`step ${step.status}`}>
       <button
@@ -74,7 +76,7 @@ function Step({ step }: { step: AgentStep }) {
         </span>
         <span className="step-title">{stepTitle(step.name, step.args)}</span>
         {step.summary && <span className="step-summary">{step.summary}</span>}
-        <span className="sr-only">, {STEP_STATUS[step.status]}</span>
+        <span className="sr-only">, {STEP_STATUS[outcome]}</span>
         {step.errorShown && <span className="step-reason">{step.errorShown}</span>}
       </button>
       {open && (
@@ -311,10 +313,10 @@ export function Message(props: {
           {turn.steps.map((step) =>
             step.kind === 'note' ? (
               <li key={step.id} className="step">
-                <Step step={step} />
+                <Step step={step} streaming={turn.status === 'streaming'} />
               </li>
             ) : (
-              <Step key={step.id} step={step} />
+              <Step key={step.id} step={step} streaming={turn.status === 'streaming'} />
             ),
           )}
         </ol>

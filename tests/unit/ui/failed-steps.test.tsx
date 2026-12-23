@@ -323,7 +323,7 @@ describe('a step with nothing to tell the person', () => {
         },
       },
     );
-    expect(step).toEqual({ closed: 'Upload, working', details: undefined, model: undefined });
+    expect(step).toEqual({ closed: 'Upload, stopped', details: undefined, model: undefined });
   });
 
   it('opens a conversation saved before steps had a text for the person', async () => {

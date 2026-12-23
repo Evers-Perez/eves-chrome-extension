@@ -1,6 +1,8 @@
 // What a step is called, in the step list, to a screen reader and in a GIF.
 import { readFileSync } from 'node:fs';
-import { send, setUpAgent } from './agent-helpers.ts';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { openHistory, send, setUpAgent } from './agent-helpers.ts';
 import { expect, test } from './fixtures.ts';
 
 const form = readFileSync(new URL('../fixtures/form.html', import.meta.url), 'utf8');
@@ -23,6 +25,46 @@ test('a step tells a screen reader how it went', async ({ context, extensionId, 
   await expect(steps.nth(0)).toHaveAccessibleName(/^Read the page .+, done$/);
   await expect(steps.nth(1)).toHaveAccessibleName(/^Click ?, failed\b/);
   await expect(steps.nth(2)).toHaveAccessibleName(/^Click ?, working$/);
+});
+
+test('a step that Stop cut off says so, also after a reload and from the history', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  llm.setPage('/form', form);
+  const { panel } = await setUpAgent(context, extensionId, llm, { path: '/form' });
+  // A file that never arrives, so the step that downloads it is still running at Stop.
+  const silent = createServer(() => undefined);
+  await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve));
+  const { port } = silent.address() as AddressInfo;
+  llm.enqueue(
+    { toolCalls: [{ name: 'read_page', arguments: {} }] },
+    {
+      toolCalls: [
+        { name: 'upload_file', arguments: { ref: 'e1', url: `http://127.0.0.1:${port}/a.csv` } },
+      ],
+    },
+  );
+  await send(panel, 'Upload the report.');
+  const steps = panel.getByRole('list', { name: 'Steps' }).getByRole('button');
+  await expect(steps.nth(1)).toHaveAccessibleName(/^Upload ?, working$/);
+
+  await panel.getByRole('button', { name: 'Stop' }).click();
+  await expect(panel.getByText('Stopped.', { exact: true })).toBeVisible();
+  await expect(steps.nth(0)).toHaveAccessibleName(/^Read the page .+, done$/);
+  await expect(steps.nth(1)).toHaveAccessibleName(/^Upload ?, stopped$/);
+  silent.closeAllConnections();
+  silent.close();
+
+  await panel.reload();
+  await expect(steps.nth(1)).toHaveAccessibleName(/^Upload ?, stopped$/);
+
+  await panel.getByRole('button', { name: 'New chat' }).click();
+  await expect(steps).toHaveCount(0);
+  const history = await openHistory(panel);
+  await history.getByRole('button', { name: /^Upload the report/ }).click();
+  await expect(steps.nth(1)).toHaveAccessibleName(/^Upload ?, stopped$/);
 });
 
 test('the hidden words of a long step list do not make the panel scroll', async ({

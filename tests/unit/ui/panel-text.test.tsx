@@ -136,6 +136,20 @@ describe('a reply', () => {
     expect(screen.getByRole('button').textContent).toBe(name);
   });
 
+  it.each<[string, AssistantTurn['status'], 'running' | 'done' | 'error']>([
+    ['working', 'streaming', 'running'],
+    ['stopped', 'stopped', 'running'],
+    ['stopped', 'error', 'running'],
+    ['stopped', 'done', 'running'],
+    ['done', 'streaming', 'done'],
+    ['done', 'stopped', 'done'],
+    ['failed', 'streaming', 'error'],
+    ['failed', 'stopped', 'error'],
+  ])('tells a screen reader "%s" when the reply is %s and the step is %s', (word, status, step) => {
+    show({ status, steps: [{ id: 's1', kind: 'tool', name: 'click', args: {}, status: step }] });
+    expect(screen.getByRole('button').textContent).toBe(`Click, ${word}`);
+  });
+
   it('tells a saved file it used from a skill', () => {
     show({
       content: 'Yes.',
