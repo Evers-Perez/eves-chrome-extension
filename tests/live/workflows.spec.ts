@@ -75,7 +75,7 @@ test('replays a recorded workflow with new values', async ({ context, extensionI
   await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
 
   // Demonstrate the form once.
-  await panel.getByRole('button', { name: 'Record a workflow' }).click();
+  await panel.getByRole('button', { name: 'Record a shortcut' }).click();
   await tab.bringToFront();
   await tab.getByLabel('Your name').click();
   await tab.keyboard.type('Grace Hopper');

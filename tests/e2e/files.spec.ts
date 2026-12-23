@@ -12,10 +12,10 @@ const file = (name: string, text: string) => ({
   buffer: Buffer.from(text),
 });
 
-/** Opens the Files view and saves files into it. */
+/** Opens the Saved files view and saves files into it. */
 async function saveFiles(panel: Page, files: ReturnType<typeof file>[]) {
-  await panel.getByRole('button', { name: 'Files', exact: true }).click();
-  const view = panel.getByRole('region', { name: 'Files' });
+  await panel.getByRole('button', { name: 'Saved files', exact: true }).click();
+  const view = panel.getByRole('region', { name: 'Saved files', exact: true });
   await view.getByLabel('Files to save').setInputFiles(files);
   await expect(view.getByRole('list', { name: 'Saved files' }).getByRole('listitem')).toHaveCount(
     files.length,
@@ -23,7 +23,7 @@ async function saveFiles(panel: Page, files: ReturnType<typeof file>[]) {
   return view;
 }
 
-test('the Files view keeps files to rename, pin, preview, download and delete', async ({
+test('the Saved files view keeps files to rename, pin, preview, download and delete', async ({
   context,
   extensionId,
   llm,

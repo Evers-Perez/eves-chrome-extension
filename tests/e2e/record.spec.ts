@@ -13,7 +13,7 @@ test('records a demonstrated workflow and saves it as a shortcut', async ({
   llm.setPage('/about', '<!doctype html><title>About</title><h1>About us</h1>');
   const { site, panel } = await setUpAgent(context, extensionId, llm, { path: '/form' });
 
-  await panel.getByRole('button', { name: 'Record a workflow' }).click();
+  await panel.getByRole('button', { name: 'Record a shortcut' }).click();
   const banner = panel.getByRole('status').filter({ hasText: 'Recording your steps' });
   await expect(banner).toContainText('“Order form”');
 
@@ -33,7 +33,7 @@ test('records a demonstrated workflow and saves it as a shortcut', async ({
   await site.goto(`${llm.url}/about`);
 
   await panel.bringToFront();
-  await expect(banner).toContainText('so far');
+  await expect(banner).toContainText(/\d+ steps so far\./);
   await panel.getByRole('button', { name: 'Stop recording' }).click();
 
   const draft = panel.getByRole('region', { name: 'Recorded workflow' });
