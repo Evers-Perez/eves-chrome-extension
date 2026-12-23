@@ -217,7 +217,7 @@ What happened, then what to do, then the code and the server's detail in parenth
 
 For an error Eves can't explain, say what Eves couldn't do, then what to do, then the code's own message in parentheses. A bare exception never stands alone in front of a person. For the skills page, which now shows `Something went wrong: ${message}` (`Skills.tsx:35`), that reads `Eves couldn't save the skill. Try again. (<message>)`.
 
-A 404 from `/v1/chat/completions` usually means the server doesn't have the model. Ollama answers that way, and so does the mock server (`tests/mock-llm/server.ts:114`). That is why the 404 text names the model first.
+A 404 from `/v1/chat/completions` usually means the server doesn't have the model. Ollama answers that way. That is why the 404 text names the model first.
 
 ### Status text
 
