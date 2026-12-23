@@ -36,7 +36,7 @@ test('records a demonstrated workflow and saves it as a shortcut', async ({
   await expect(banner).toContainText(/\d+ steps so far\./);
   await panel.getByRole('button', { name: 'Stop recording' }).click();
 
-  const draft = panel.getByRole('region', { name: 'Recorded workflow' });
+  const draft = panel.getByRole('region', { name: 'New shortcut' });
   await expect(draft.getByLabel('Start page')).toHaveValue(`${llm.url}/form`);
   const prompt = draft.getByLabel('Steps for the model');
   await expect(prompt).toHaveValue(

@@ -122,7 +122,7 @@ test('history opens as its own view over the chat and closes back to it', async 
 
   await expect(view.getByRole('list', { name: 'Today' }).getByRole('listitem')).toHaveCount(5);
   await expect(view.getByRole('list', { name: 'Yesterday' }).getByRole('listitem')).toHaveCount(2);
-  await view.getByRole('searchbox', { name: 'Search conversations' }).fill('er');
+  await view.getByRole('searchbox', { name: 'Search chats' }).fill('er');
   await expect(view.getByRole('listitem')).toHaveText([/Otters/, /Ferns/]);
   // Escape clears the search first, then closes the view.
   await panel.keyboard.press('Escape');
