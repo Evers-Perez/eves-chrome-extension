@@ -18,8 +18,9 @@ else, unless you turn on the bridge for other apps.
 
 Think Claude in Chrome, Gemini in Chrome or ChatGPT's agent, but with a local
 model and no cloud account. Browse mode handles multi-step tasks across tabs,
-asks before it clicks a button that says buy, delete or send unless you turn
-that off, and can run shortcuts on a schedule.
+asks when it notices a step that enters a password, uploads a file, or clicks a
+button or link that says buy, delete or send unless you turn that off, and can
+run shortcuts on a schedule.
 
 **[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/eves/cgabbkmblnfjjbepnljlkcmhenljcgpe)**
 · [Set up a model server](docs/servers/README.md) · [Tested models](docs/compatibility.md)
@@ -41,7 +42,7 @@ It's open source under the MIT license, and part of the Eves tooling family.
     </td>
     <td width="50%">
       <img src="docs/screenshots/2-approval.png" alt="Eves has filled in a contact form and asks before clicking Send message">
-      <p align="center">By default, Eves asks before it clicks a button that says send, buy or delete.</p>
+      <p align="center">By default, Eves asks when it notices a step that clicks a button saying send, buy or delete.</p>
     </td>
   </tr>
   <tr>
@@ -94,18 +95,19 @@ mock server, so they always match the current interface.
   setting caps how many run at the same time (3 by default).
 - It can act on the page too: click, type, press keys, scroll, hover, drag and
   fill in forms, using real input events.
-- Every site is set to allow, ask or block. On "ask" sites, which is the
-  default, Eves asks before it clicks or types, and you approve once, for the
-  whole task, or always. Reading and opening pages needs no approval.
-  By default, Eves also asks on every site, allowed ones too, before it enters
-  a password, uploads a file or clicks a button or link that says buy, delete
-  or send, and a setting turns that off. By default, a built-in list of
+- Every site is set to allow, ask or block, and Eves goes by the site in the
+  tab's address bar. On "ask" sites, which is the default, Eves asks before it
+  clicks or types, and you approve once, for the whole task, or always.
+  Reading and opening pages needs no approval. By default, Eves also asks on
+  every site, allowed ones too, when it notices a step that enters a password,
+  uploads a file, or clicks a button or link that says buy, delete or send, and
+  a setting turns that off. It can miss some. By default, a built-in list of
   banking, payment and account security sites stays blocked unless you allow
   them. If you like, Eves can propose a plan for you to approve before it
   starts. The Ask / Auto switch in the panel lets a task run without asking on
-  sites you haven't set; blocked sites still apply, and Eves still asks about
-  passwords, uploads and buttons that say buy, delete or send, unless you've
-  turned that off.
+  sites you haven't set; blocked sites still apply, and Eves still asks when it
+  notices a step that enters a password, uploads a file or clicks a button that
+  says buy, delete or send, unless you've turned that off.
 - While Eves is working on a page, you'll see a frame around it and a Stop
   button.
 - For debugging and odd jobs, it can read console messages and network

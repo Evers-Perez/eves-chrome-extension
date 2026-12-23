@@ -155,8 +155,9 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   required plan. A run watches the settings, so a switch mid-task applies
   from the next action, and the on-page indicator says when it is acting
   without asking.
-- **Gate** (`src/permissions/gate.ts`): every tool calls `authorize()` before
-  it touches a page. Blocked sites refuse everything, including reading.
+- **Gate** (`src/permissions/gate.ts`): tools call `authorize()` with the
+  tab's address before they read a page or act on it. A blocked site refuses
+  both, though the tab's title and address can still reach the model.
   Reading, scrolling, hovering and navigating need no approval elsewhere;
   clicking, typing, pressing keys, dragging and setting form fields ask on
   `ask` sites. The user can allow once, for the rest of the task, or always
@@ -166,12 +167,12 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
 - **Risky actions** (`src/permissions/risk.ts`): a heuristic on the element's
   label, the field and the URL flags buying, paying, deleting, sending,
   subscribing, agreeing to terms, entering passwords or card details, and
-  acting on checkout pages. These are confirmed even on allowed sites, and
-  only "Allow once" is offered.
+  acting on checkout pages. When it flags a step and the setting is on, Eves
+  asks even on allowed sites, and offers only "Allow once". It can miss some.
 - **Plans** (`src/tools/propose-plan.ts`): with "ask for a plan" on, the
   model must call `propose_plan` (steps and sites) and the user approves it
   before any action; approved sites then skip per-action prompts, though
-  risky actions still ask.
+  Eves still asks about a step the heuristic flags, if that setting is on.
 - **Input** (`src/browser/debugger.ts`, `keys.ts`): clicks, typing, keys,
   scrolling and drags go through `chrome.debugger` (`Input.dispatch*`), so
   pages receive trusted events. The debugger is attached on the first
@@ -209,7 +210,7 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   the task, text the model wrote, a download (up to 10 MB, fetched without
   cookies, and refused from blocked sites), or a screenshot. It is built in the page's isolated world and set on
   a file input with `DataTransfer`, or dropped on a drop zone. Uploads always
-  count as risky, so each one is confirmed.
+  count as risky, so Eves asks about each one while that setting is on.
 - **Recordings** (`src/browser/recorder.ts`, `src/lib/gif.ts`): while the
   model records, a frame of the tab is taken after each step and captioned
   with it, kept as a JPEG. On stop (or when the run ends) the frames are
@@ -330,9 +331,10 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   `demo-recorder.ts`, `demo.ts`): a script in the recorded tab (re-injected
   after each page load) reports trusted clicks, typing, selections,
   checkboxes and Enter presses, described by role and label; URL changes
-  are recorded too. Password values are never recorded. Steps are kept in
-  session storage, through a queue so quick bursts are not lost. On stop
-  they become an editable prompt and start page, saved as a browse shortcut.
+  are recorded too. The value of a password field is left out while the page
+  hides it. Steps are kept in session storage, through a queue so quick bursts
+  are not lost. On stop they become an editable prompt and start page, saved
+  as a browse shortcut.
 
 ## Release (Phase 6)
 

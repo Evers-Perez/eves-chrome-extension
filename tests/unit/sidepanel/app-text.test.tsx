@@ -77,7 +77,7 @@ describe('Browse, before the first task', () => {
     await openPanel('browse');
     expect(emptyState()).toBe("Give Eves a task. It acts without asking on sites you haven't set.");
     expect(screen.getByRole('radio', { name: 'Auto' }).title).toBe(
-      "Act without asking on sites you haven't set. Blocked sites stay blocked, and Eves still asks about passwords, uploads and buttons that say buy, delete or send if that setting is on.",
+      "Act without asking on sites you haven't set. Blocked sites stay blocked, and Eves still asks when it notices a step that enters a password, uploads a file or clicks a button that says buy, delete or send, if that setting is on.",
     );
   });
 });

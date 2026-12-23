@@ -104,8 +104,9 @@ function ModelPicker({ settings }: { settings: Settings }) {
 /**
  * Ask or Auto for browse mode. Auto lets the agent act without asking on
  * sites you haven't set; it is the "Other sites" permission in the settings.
- * Blocked sites stay blocked, and Eves still asks about passwords, uploads and
- * buttons that say buy, delete or send if that setting is on.
+ * Blocked sites stay blocked, and Eves still asks when it notices a step that
+ * enters a password, uploads a file or clicks a button that says buy, delete or
+ * send, if that setting is on.
  */
 function ApprovalSwitch({ settings }: { settings: Settings }) {
   const current = settings.permissions.defaultPolicy;
@@ -121,7 +122,7 @@ function ApprovalSwitch({ settings }: { settings: Settings }) {
           title={
             policy === 'ask'
               ? "Ask before clicking, typing or pressing keys on sites you haven't allowed"
-              : "Act without asking on sites you haven't set. Blocked sites stay blocked, and Eves still asks about passwords, uploads and buttons that say buy, delete or send if that setting is on."
+              : "Act without asking on sites you haven't set. Blocked sites stay blocked, and Eves still asks when it notices a step that enters a password, uploads a file or clicks a button that says buy, delete or send, if that setting is on."
           }
           onClick={() => void updateSettings({ permissions: { defaultPolicy: policy } })}
         >

@@ -135,6 +135,15 @@ test('3: welcome page', async ({ context, extensionId }) => {
     await expect(
       page.getByText('Works in Chat and Browse, and can see screenshots.'),
     ).toBeVisible();
+    // The third tip is four lines long and would end below the image. Scroll just far
+    // enough to show all of it, and keep the page title in view.
+    await page.evaluate(() => {
+      const tip = [...document.querySelectorAll('li')].find((li) =>
+        li.textContent.includes('It can miss some.'),
+      );
+      const bottom = tip ? tip.getBoundingClientRect().bottom : 0;
+      window.scrollBy(0, Math.max(0, Math.ceil(bottom - window.innerHeight + 8)));
+    });
     await page.screenshot({ path: `${OUT}/3-welcome.png` });
   } finally {
     await local.close();

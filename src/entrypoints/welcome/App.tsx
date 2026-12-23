@@ -201,9 +201,9 @@ function UsageStep() {
         </li>
         <li>
           By default, Eves <strong>asks before it clicks or types</strong> on sites you haven&apos;t
-          allowed. By default, it also asks on every site before it enters a password, uploads a
-          file or clicks a button or link that says buy, delete or send. You can change both in
-          settings.
+          allowed. By default, it also asks on every site when it notices a step that enters a
+          password, uploads a file, or clicks a button or link that says buy, delete or send. It can
+          miss some. You can change both in settings.
         </li>
         <li>Eves blocks a built-in list of banking and payment sites until you allow them.</li>
         <li>
