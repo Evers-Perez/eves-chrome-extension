@@ -84,6 +84,26 @@ describe('runChat', () => {
     ]);
   });
 
+  it('puts a bare exception in parentheses after what to do', async () => {
+    const events: BackgroundEvent[] = [];
+    await runChat({
+      id: 'r1',
+      messages: [{ role: 'user', content: 'Hi' }],
+      settings,
+      signal: new AbortController().signal,
+      emit: (e) => events.push(e),
+      complete: () => Promise.reject(new TypeError('network error')),
+    });
+    expect(events).toEqual([
+      {
+        type: 'chat.error',
+        id: 'r1',
+        kind: 'unknown',
+        message: "Eves couldn't finish the reply. Try again. (network error)",
+      },
+    ]);
+  });
+
   describe('with skills', () => {
     const skill = (name: string, extra: Partial<Skill> = {}): Skill => ({
       id: name,
