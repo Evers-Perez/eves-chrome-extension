@@ -73,7 +73,7 @@ The MCP server lists the tools Eves offers, as Eves lists them: `read_page`,
 `tabs_create`, `switch_tab`, `click`, `type`, `form_input`, `key`, `scroll`,
 `hover`, `drag`, `upload_file`, `read_console_messages`,
 `read_network_requests`, `resize_window` and `batch`, plus `javascript` when
-"Let the model run JavaScript" is on. Screenshots come back as images.
+"Let Eves run JavaScript" is on. Screenshots come back as images.
 
 While the browser is closed or the bridge is off, the list is empty; the
 server notices when Eves comes back and tells the client the list changed.
@@ -82,7 +82,7 @@ server notices when Eves comes back and tells the client the list changed.
 
 | Eves's settings say                      | What to do                                                                  |
 | ---------------------------------------- | --------------------------------------------------------------------------- |
-| The bridge is not installed              | Run the install command, then restart the browser                           |
+| The bridge isn't installed               | Run the install command, then restart the browser                           |
 | Installed for a different extension id   | Run the install command again (unpacked builds can change id when moved)    |
 | Another browser profile is serving it    | Only one profile at a time; turn the bridge off in the other one            |
 | Connected, but the client lists no tools | Restart the MCP client, or check it runs the `mcp` command of the same file |

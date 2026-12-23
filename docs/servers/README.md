@@ -51,6 +51,6 @@ default" sends nothing. Not every model accepts every level. For browsing,
 
 Most single-GPU servers run one request at a time, and keep generating after
 the client disconnects. Stopping a reply in the panel frees the panel, not the
-GPU: the server continues until the reply ends or hits **Maximum tokens per
+GPU: the server continues until the reply ends or hits **Max tokens per
 reply**. Keep that cap modest. Scheduled shortcuts share the server with you,
 so avoid scheduling them when you use it most.

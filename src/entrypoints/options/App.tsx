@@ -141,7 +141,7 @@ export function App() {
           <p className="muted">
             Any server with an OpenAI-compatible API: Ollama, LM Studio, llama.cpp, vLLM.
           </p>
-          <Field label="Server URL">
+          <Field label="Server address">
             {(id) => (
               <input
                 id={id}
@@ -218,7 +218,7 @@ export function App() {
                   id={id}
                   type="text"
                   value={settings.server.model}
-                  placeholder="Test the connection to list models, or type a name"
+                  placeholder="Test the connection, or type a name"
                   onChange={(e) => {
                     updateServer({ model: e.target.value });
                   }}
@@ -241,7 +241,7 @@ export function App() {
           <h2>Replies</h2>
           <Field
             label="Reasoning effort"
-            hint="Thinking takes as long as writing the answer. Not every model accepts every level."
+            hint="At higher levels the model thinks longer before it answers. Not every model accepts every level."
           >
             {(id) => (
               <select
@@ -260,8 +260,8 @@ export function App() {
             )}
           </Field>
           <Field
-            label="Maximum tokens per reply"
-            hint="Stopping a reply does not stop the server; it keeps generating up to this cap."
+            label="Max tokens per reply"
+            hint="Stopping a reply doesn't stop the server, so it keeps writing up to this limit."
           >
             {(id) => (
               <input
@@ -287,7 +287,10 @@ export function App() {
             />
             <span>Show the model&apos;s thinking</span>
           </label>
-          <Field label="Page text sent with “Ask about this page” (characters)">
+          <Field
+            label="Page text limit"
+            hint="The most characters Eves sends when you ask about a page."
+          >
             {(id) => (
               <input
                 id={id}
@@ -307,11 +310,11 @@ export function App() {
         <section>
           <h2>Browse mode</h2>
           <p className="muted">
-            In browse mode the model reads pages and navigates to do a task, one step at a time.
+            In Browse mode Eves reads and acts on pages to do a task, one step at a time.
           </p>
           <Field
             label="Reasoning effort per step"
-            hint="Each step is a separate request; low effort keeps runs fast."
+            hint="Each step is a separate request, so low effort keeps tasks fast."
           >
             {(id) => (
               <select
@@ -344,7 +347,7 @@ export function App() {
                 />
               )}
             </Field>
-            <Field label="Maximum tokens per step">
+            <Field label="Max tokens per step">
               {(id) => (
                 <input
                   id={id}
@@ -362,7 +365,7 @@ export function App() {
           </div>
           <Field
             label="Tasks at once"
-            hint="Browse tasks that may run at the same time, each in its own tabs. Each makes its own model calls, and a local server may answer one at a time."
+            hint="How many Browse tasks can run at the same time. A local server may still answer them one by one."
           >
             {(id) => (
               <input
@@ -379,7 +382,7 @@ export function App() {
           </Field>
           <Field
             label="Context budget (tokens)"
-            hint="Keep this below the server's context size minus the step cap. Older page reads and screenshots are trimmed to fit."
+            hint="Eves trims older page reads and screenshots to fit. Keep this below your server's context size minus the max tokens per step."
           >
             {(id) => (
               <input
@@ -407,7 +410,7 @@ export function App() {
                 >
                   <option value="auto">Detect</option>
                   <option value="native">Through the API</option>
-                  <option value="text">Described in the prompt</option>
+                  <option value="text">In the prompt</option>
                 </select>
               )}
             </Field>
@@ -436,8 +439,8 @@ export function App() {
               }}
             />
             <span>
-              Let the model run JavaScript in pages. Scripts can do anything the page can; on sites
-              set to ask, you see and approve each one.
+              Let Eves run JavaScript in pages. Scripts can do anything the page can, and you
+              approve each one on sites set to Ask.
             </span>
           </label>
         </section>
@@ -445,8 +448,8 @@ export function App() {
         <section>
           <h2>Permissions</h2>
           <p className="muted">
-            What the model may do on each site in browse mode. A site&apos;s own setting covers its
-            subdomains.
+            What Eves may do on each site in Browse mode. A site&apos;s setting covers its
+            subdomains too.
           </p>
           <SitePermissions
             value={settings.permissions}
@@ -473,10 +476,7 @@ export function App() {
 
       <section className="standalone" aria-labelledby="appearance-heading">
         <h2 id="appearance-heading">Appearance</h2>
-        <p className="muted">
-          For the side panel and this page. System follows your computer&apos;s light or dark mode.
-          Saved as soon as you pick one.
-        </p>
+        <p className="muted">Changes the side panel and this page as soon as you pick one.</p>
         <Appearance />
       </section>
 
@@ -503,9 +503,8 @@ export function App() {
       <section className="standalone" aria-labelledby="files-heading">
         <h2 id="files-heading">Saved files</h2>
         <p className="muted">
-          Files kept in this browser to use again. Type <code>@</code> in a message to send one. Pin
-          a file, and the model sees its name and description in every conversation and reads it
-          when it is relevant. Files go only to your model server, and only when used.
+          Files you save in this browser and send by typing <code>@</code> in a message. Each one
+          stays on this computer until you or Eves uses it.
         </p>
         <SavedFiles />
       </section>
@@ -513,9 +512,8 @@ export function App() {
       <section className="standalone" aria-labelledby="bridge-heading">
         <h2 id="bridge-heading">Bridge for other apps</h2>
         <p className="muted">
-          Lets AI apps on this computer that speak MCP (desktop assistants, code editors, agent
-          frameworks) use Eves&apos;s browser tools. Their actions follow the same site permissions
-          and confirmations as Eves; approvals come as notifications. Off by default.
+          Lets AI apps on this computer that speak MCP use Eves&apos;s browser tools. They follow
+          your site permissions, and Eves asks for approval with a notification.
         </p>
         <Bridge />
       </section>

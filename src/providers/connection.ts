@@ -16,6 +16,12 @@ export async function testConnection(
     return { ok: true, models, elapsedMs: Math.round(performance.now() - started) };
   } catch (err) {
     if (err instanceof ProviderError) return { ok: false, message: err.message, kind: err.kind };
-    return { ok: false, message: String(err), kind: 'unknown' };
+    // Not what a model server sends, such as a web page.
+    const detail = err instanceof Error ? err.message : String(err);
+    return {
+      ok: false,
+      message: `Eves couldn't read the server's answer. Check the address.${detail ? ` (${detail})` : ''}`,
+      kind: 'unknown',
+    };
   }
 }

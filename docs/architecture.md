@@ -196,8 +196,8 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   debugger detaches. `Runtime.enable` replays console messages logged before
   collection started; requests made before that are missing, and the tool
   says so.
-- **JavaScript** (`src/tools/javascript.ts`): offered only when "Let the model
-  run JavaScript" is on (off by default). Code runs in the page's own context
+- **JavaScript** (`src/tools/javascript.ts`): offered only when "Let Eves run
+  JavaScript" is on (off by default). Code runs in the page's own context
   with `Runtime.evaluate`, with a 10 second limit; results come back as JSON,
   cut at 10,000 characters. It counts as an action, so on sites set to ask,
   the user sees and approves each script.

@@ -127,7 +127,7 @@ test('says what to do when the bridge is not installed', async ({ context, exten
   await settings
     .getByRole('checkbox', { name: 'Let other apps use the browser through Eves' })
     .check();
-  await expect(settings.getByRole('status').filter({ hasText: 'not installed' })).toContainText(
+  await expect(settings.getByRole('status').filter({ hasText: "isn't installed" })).toContainText(
     `eves-bridge install --extension-id ${extensionId}`,
   );
 });
