@@ -4,7 +4,7 @@ import { putFile } from '../browser/page-actions.ts';
 import { runInTab } from '../browser/scripting.ts';
 import { listFiles, loadFileContent } from '../storage/files.ts';
 import { authorizeCurrentTab } from './authorize.ts';
-import { describeForPerson, settle } from './targets.ts';
+import { describeForPerson, pageError, settle } from './targets.ts';
 import { defineTool, stringArg, ToolError, type ToolContext } from './types.ts';
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -197,7 +197,7 @@ export const uploadFile = defineTool<{
       .replace(/^\[|\]$/g, '');
     const tabId = ctx.tabs.currentTabId;
     const preview = await runInTab(tabId, putFile, [ref, '', '', '', true]);
-    if (!preview.ok) throw new ToolError(preview.error);
+    if (!preview.ok) throw pageError(preview);
     const file = await loadFile(args, ctx);
     const where = `[${ref}] ${preview.info.name ? `"${preview.info.name}"` : preview.info.role}`;
     const shown = describeForPerson(preview.info);
@@ -217,7 +217,7 @@ export const uploadFile = defineTool<{
       file.base64,
       false,
     ]);
-    if (!done.ok) throw new ToolError(done.error);
+    if (!done.ok) throw pageError(done);
     return {
       text: `${done.how === 'input' ? 'Attached' : 'Dropped'} "${file.name}" (${formatSize(file.size)}) on ${where}. ${await settle(ctx)}`,
       summary: `${file.name} → ${shown}`,

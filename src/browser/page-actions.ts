@@ -11,9 +11,18 @@ export interface ElementInfo {
   tag: string;
 }
 
+/** Why a script could not use the element, when the person can be told. */
+export type PageProblem = 'missing' | 'hidden' | 'not-a-field';
+
+export interface PageFailure {
+  ok: false;
+  /** For the model. */
+  error: string;
+  problem?: PageProblem;
+}
+
 export type LocateResult =
-  | ({ ok: true; x: number; y: number; inViewport: boolean } & ElementInfo)
-  | { ok: false; error: string };
+  ({ ok: true; x: number; y: number; inViewport: boolean } & ElementInfo) | PageFailure;
 
 export interface ViewportInfo {
   width: number;
@@ -32,12 +41,13 @@ export function locateElement(ref: string): LocateResult {
     return {
       ok: false,
       error: `No element ${ref} on the page now. The page may have changed; call read_page or find again.`,
+      problem: 'missing',
     };
   }
   el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
   const r = el.getBoundingClientRect();
   if (r.width === 0 && r.height === 0) {
-    return { ok: false, error: `Element ${ref} is not visible.` };
+    return { ok: false, error: `Element ${ref} is not visible.`, problem: 'hidden' };
   }
   const x = Math.round(Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 1));
   const y = Math.round(Math.min(Math.max(r.top + r.height / 2, 1), innerHeight - 1));
@@ -145,14 +155,18 @@ export function viewportInfo(): ViewportInfo {
 export function focusElement(
   ref: string,
   clear: boolean,
-): { ok: true; info: ElementInfo } | { ok: false; error: string } {
+): { ok: true; info: ElementInfo } | PageFailure {
   interface RefStore {
     byRef: Map<string, WeakRef<Element>>;
   }
   const store = (globalThis as unknown as { __evesRefs?: RefStore }).__evesRefs;
   const el = store?.byRef.get(ref)?.deref();
   if (!(el instanceof HTMLElement) || !el.isConnected) {
-    return { ok: false, error: `No element ${ref} on the page now. Call read_page or find again.` };
+    return {
+      ok: false,
+      error: `No element ${ref} on the page now. Call read_page or find again.`,
+      problem: 'missing',
+    };
   }
   el.scrollIntoView({ block: 'center', behavior: 'instant' });
   el.focus();
@@ -246,14 +260,18 @@ export function setFormValue(
   ref: string,
   value: string | boolean,
   dryRun = false,
-): { ok: true; info: ElementInfo; result: string } | { ok: false; error: string } {
+): { ok: true; info: ElementInfo; result: string } | PageFailure {
   interface RefStore {
     byRef: Map<string, WeakRef<Element>>;
   }
   const store = (globalThis as unknown as { __evesRefs?: RefStore }).__evesRefs;
   const el = store?.byRef.get(ref)?.deref();
   if (!el?.isConnected) {
-    return { ok: false, error: `No element ${ref} on the page now. Call read_page or find again.` };
+    return {
+      ok: false,
+      error: `No element ${ref} on the page now. Call read_page or find again.`,
+      problem: 'missing',
+    };
   }
   const fire = () => {
     el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -288,7 +306,11 @@ export function setFormValue(
     el instanceof HTMLInputElement ||
     el instanceof HTMLTextAreaElement;
   if (!isField) {
-    return { ok: false, error: `Element ${ref} is not a form field; use click or type instead.` };
+    return {
+      ok: false,
+      error: `Element ${ref} is not a form field; use click or type instead.`,
+      problem: 'not-a-field',
+    };
   }
   if (dryRun) return { ok: true, info, result: 'unchanged' };
 
@@ -321,7 +343,11 @@ export function setFormValue(
     fire();
     return { ok: true, info, result: 'set' };
   }
-  return { ok: false, error: `Element ${ref} is not a form field; use click or type instead.` };
+  return {
+    ok: false,
+    error: `Element ${ref} is not a form field; use click or type instead.`,
+    problem: 'not-a-field',
+  };
 }
 
 /**
@@ -334,14 +360,18 @@ export function putFile(
   mimeType: string,
   base64: string,
   dryRun: boolean,
-): { ok: true; info: ElementInfo; how: 'input' | 'drop' } | { ok: false; error: string } {
+): { ok: true; info: ElementInfo; how: 'input' | 'drop' } | PageFailure {
   interface RefStore {
     byRef: Map<string, WeakRef<Element>>;
   }
   const store = (globalThis as unknown as { __evesRefs?: RefStore }).__evesRefs;
   const el = store?.byRef.get(ref)?.deref();
   if (!el?.isConnected) {
-    return { ok: false, error: `No element ${ref} on the page now. Call read_page or find again.` };
+    return {
+      ok: false,
+      error: `No element ${ref} on the page now. Call read_page or find again.`,
+      problem: 'missing',
+    };
   }
   const input = el instanceof HTMLInputElement ? el : el.querySelector('input[type=file]');
   const fileInput = input instanceof HTMLInputElement && input.type === 'file' ? input : null;

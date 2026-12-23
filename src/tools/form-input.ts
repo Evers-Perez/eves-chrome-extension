@@ -1,7 +1,7 @@
 import { setFormValue } from '../browser/page-actions.ts';
 import { runInTab } from '../browser/scripting.ts';
 import { authorizeCurrentTab } from './authorize.ts';
-import { describeForPerson } from './targets.ts';
+import { describeForPerson, pageError } from './targets.ts';
 import { defineTool, stringArg, ToolError } from './types.ts';
 
 export const formInput = defineTool<{ ref: string; value: string | boolean }>({
@@ -27,7 +27,7 @@ export const formInput = defineTool<{ ref: string; value: string | boolean }>({
     }
     // Describe and authorize first; the value is only set once approved.
     const preview = await runInTab(ctx.tabs.currentTabId, setFormValue, [ref, value, true]);
-    if (!preview.ok) throw new ToolError(preview.error);
+    if (!preview.ok) throw pageError(preview);
     const label = `[${ref}] ${preview.info.name ? `"${preview.info.name}"` : preview.info.role}`;
     const shown = describeForPerson(preview.info);
     const { inputType } = preview.info;
@@ -42,7 +42,7 @@ export const formInput = defineTool<{ ref: string; value: string | boolean }>({
       ...(typeof value === 'string' ? { text: value } : {}),
     });
     const done = await runInTab(ctx.tabs.currentTabId, setFormValue, [ref, toSet, false]);
-    if (!done.ok) throw new ToolError(done.error);
+    if (!done.ok) throw pageError(done);
     return {
       text: `${label}: ${done.result}.`,
       summary: done.result === 'set' ? shown : `${shown} ${done.result}`,

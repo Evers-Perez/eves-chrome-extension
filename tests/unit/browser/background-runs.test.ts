@@ -112,13 +112,13 @@ describe('asking for approval', () => {
     expect(notify.clearApprovalNotice).not.toHaveBeenCalledWith('run2', 'a1', 'c2', undefined);
   });
 
-  it('denies an unattended request after the time limit', async () => {
+  it('gives up on an unattended request after the time limit', async () => {
     const answer = askUser('run3', request, () => undefined, new AbortController().signal, {
       conversationId: 'c3',
       unattended: true,
     });
     expect(notify.notifyApproval).toHaveBeenCalledWith('run3', 'c3', request, undefined);
     await vi.advanceTimersByTimeAsync(UNATTENDED_APPROVAL_MS);
-    await expect(answer).resolves.toBe('deny');
+    await expect(answer).resolves.toBe('unanswered');
   });
 });

@@ -1,11 +1,13 @@
 import { browser } from 'wxt/browser';
 import type { AccessKind, AccessRequest } from '../permissions/gate.ts';
-import { ToolError, type ToolContext } from './types.ts';
+import { TAB_CLOSED, ToolError, type ToolContext } from './types.ts';
 
 /** The URL of the agent's current tab. */
 export async function currentUrl(ctx: ToolContext): Promise<string> {
   const tab = await browser.tabs.get(ctx.tabs.currentTabId).catch(() => undefined);
-  if (!tab) throw new ToolError(`Tab ${String(ctx.tabs.currentTabId)} no longer exists.`);
+  if (!tab) {
+    throw new ToolError(`Tab ${String(ctx.tabs.currentTabId)} no longer exists.`, TAB_CLOSED);
+  }
   return tab.url ?? '';
 }
 

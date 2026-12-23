@@ -161,7 +161,8 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   clicking, typing, pressing keys, dragging and setting form fields ask on
   `ask` sites. The user can allow once, for the rest of the task, or always
   (saved to the site list). A refusal is a tool error the model reads and is
-  told not to work around.
+  told not to work around. A `ToolError` can carry a second text for the
+  person (`shown`), which the failed step shows in the panel.
 - **Risky actions** (`src/permissions/risk.ts`): a heuristic on the element's
   label, the field and the URL flags buying, paying, deleting, sending,
   subscribing, agreeing to terms, entering passwords or card details, and

@@ -75,6 +75,7 @@ function Step({ step }: { step: AgentStep }) {
         <span className="step-title">{stepTitle(step.name, step.args)}</span>
         {step.summary && <span className="step-summary">{step.summary}</span>}
         <span className="sr-only">, {STEP_STATUS[step.status]}</span>
+        {step.errorShown && <span className="step-reason">{step.errorShown}</span>}
       </button>
       {open && (
         <div className="step-detail">
