@@ -145,12 +145,16 @@ export function AttachmentChips(props: {
 export function SentAttachments({ files }: { files: Attachment[] }) {
   return (
     <ul className="sent-attachments" aria-label="Attached files">
-      {files.map((f) => (
-        <li key={f.id} className="page-chip" title={`${f.name}, ${formatSize(f.size)}`}>
-          {f.kind === 'image' ? <ImageIcon size={14} /> : <PageIcon size={14} />} {f.name}
-          {f.dropped ? ' · not saved' : f.truncated ? ' · cut to fit' : ''}
-        </li>
-      ))}
+      {files.map((f) => {
+        const note = f.dropped ? ' · not saved' : f.truncated ? ' · cut to fit' : '';
+        return (
+          <li key={f.id} className="page-chip" title={`${f.name}, ${formatSize(f.size)}`}>
+            {f.kind === 'image' ? <ImageIcon size={14} /> : <PageIcon size={14} />}{' '}
+            <span className="sent-attachment-name">{f.name}</span>
+            {note && <span className="sent-attachment-note">{note}</span>}
+          </li>
+        );
+      })}
     </ul>
   );
 }

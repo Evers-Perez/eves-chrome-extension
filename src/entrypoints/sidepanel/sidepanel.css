@@ -893,6 +893,36 @@ button.icon[aria-pressed='true']:hover:not(:disabled) {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 4px;
+  /* No wider than the message, so a long name is cut. */
+  max-width: 100%;
+}
+
+/* Only the name gives way: the icon and the note keep their width. */
+.sent-attachments .page-chip {
+  display: flex;
+  align-items: center;
+}
+
+.sent-attachments svg {
+  flex: none;
+}
+
+.sent-attachment-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A flex row drops the space between the icon and the name. This puts it back. */
+.sent-attachment-name::before {
+  content: ' ';
+  white-space: pre;
+}
+
+/* Keeps the space in front of the note. */
+.sent-attachment-note {
+  flex: none;
+  white-space: pre;
 }
 
 .composer .notice {
