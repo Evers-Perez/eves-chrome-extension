@@ -847,6 +847,8 @@ button.icon[aria-pressed='true']:hover:not(:disabled) {
 }
 
 .attachment {
+  /* Holds the hidden kind of file. */
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -887,6 +889,20 @@ button.icon[aria-pressed='true']:hover:not(:disabled) {
   margin-left: auto;
 }
 
+/* The warning is never cut. Only the details after it give way. */
+.attachment.warn .attachment-meta {
+  display: grid;
+  grid-template-columns: max-content minmax(0, max-content);
+  min-width: min-content;
+}
+
+.attachment-meta-rest {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  /* Keeps the space in front of the separator. */
+  white-space: pre;
+}
+
 .attachment-remove {
   display: grid;
   place-items: center;
@@ -911,6 +927,8 @@ button.icon[aria-pressed='true']:hover:not(:disabled) {
 
 /* Only the name gives way: the icon and the note keep their width. */
 .sent-attachments .page-chip {
+  /* Holds the hidden kind of file, which would otherwise make the panel scroll. */
+  position: relative;
   display: flex;
   align-items: center;
 }

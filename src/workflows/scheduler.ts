@@ -119,19 +119,21 @@ export async function runShortcut(
     const outcome =
       turn.status === 'done'
         ? turn.content
-        : (turn.error ?? (turn.status === 'stopped' ? 'Stopped.' : 'Did not finish.'));
+        : (turn.error ?? (turn.status === 'stopped' ? 'Stopped.' : "Didn't finish."));
     await notifyFinished(
       conversationId,
-      `/${shortcut.name} ${turn.status === 'done' ? 'finished' : 'did not finish'}`,
+      `/${shortcut.name} ${turn.status === 'done' ? 'finished' : "didn't finish"}`,
       outcome,
     );
     return conversationId;
   } catch (err) {
     await setState(shortcut.id, { lastStatus: 'error', running: false });
+    // The run reports its own errors in the turn; what gets here is a bare exception.
+    const detail = err instanceof Error ? err.message : String(err);
     await notifyFinished(
       conversationId,
-      `/${shortcut.name} did not finish`,
-      err instanceof Error ? err.message : String(err),
+      `/${shortcut.name} didn't finish`,
+      `Eves couldn't run the shortcut.${detail ? ` (${detail})` : ''}`,
     );
     return conversationId;
   } finally {

@@ -104,7 +104,7 @@ test('@ adds a saved file to a message, and attached files can be saved', async 
 
   // An attached file can go to the saved files from its chip.
   await panel.getByLabel('Files to attach').setInputFiles(file('notes.txt', 'Buy slate'));
-  await panel.getByRole('button', { name: 'Save notes.txt to my files' }).click();
+  await panel.getByRole('button', { name: 'Save notes.txt to Saved files' }).click();
   await expect(chips.getByRole('listitem')).toContainText(/notes\.txt.*Saved/);
   const names = await panel.evaluate(async () => {
     const { files } = await chrome.storage.local.get<{ files: { name: string }[] }>('files');

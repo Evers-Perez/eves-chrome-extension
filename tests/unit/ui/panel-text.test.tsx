@@ -4,9 +4,11 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
+import type { AssistantTurn } from '../../../src/agent/conversation.ts';
 import { Composer } from '../../../src/entrypoints/sidepanel/Composer.tsx';
 import { DemoDraft } from '../../../src/entrypoints/sidepanel/DemoDraft.tsx';
 import { History } from '../../../src/entrypoints/sidepanel/History.tsx';
+import { Message } from '../../../src/entrypoints/sidepanel/Message.tsx';
 import type { SavedFile } from '../../../src/storage/files.ts';
 import { saveConversation } from '../../../src/storage/history.ts';
 import { saveShortcut } from '../../../src/storage/shortcuts.ts';
@@ -61,6 +63,25 @@ describe('the composer', () => {
       within(within(menu).getByRole('option', { name })).getByText(kind);
     expect(kindOf(/lease\.txt/, 'Saved file')).toBeDefined();
     expect(kindOf(/cv\.txt/, 'Pinned file')).toBeDefined();
+  });
+});
+
+describe('a reply that reached the step limit', () => {
+  it('says so, and what to do', () => {
+    const turn: AssistantTurn = {
+      id: 'a1',
+      role: 'assistant',
+      content: '',
+      reasoning: '',
+      status: 'done',
+      finishReason: 'max_steps',
+      startedAt: 0,
+      steps: [],
+    };
+    render(<Message showThinking turn={turn} />);
+    expect(screen.getByText(/step limit/).textContent).toBe(
+      'Reached the step limit before finishing. Raise it in the settings, or ask again to continue.',
+    );
   });
 });
 

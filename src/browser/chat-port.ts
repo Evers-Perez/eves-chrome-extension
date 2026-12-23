@@ -7,6 +7,7 @@
 import { browser, type Browser } from 'wxt/browser';
 import { runChat } from '../agent/chat.ts';
 import { applyToTurn, startAssistantTurn, type AssistantTurn } from '../agent/conversation.ts';
+import { replyErrorEvent } from '../agent/reply-errors.ts';
 import { updateTurnInHistory } from '../storage/history.ts';
 import { loadSession, saveSession } from '../storage/tab-sessions.ts';
 import { holdWorker } from './keep-alive.ts';
@@ -108,12 +109,7 @@ function handlePort(port: Browser.runtime.Port): void {
             }),
           )
           .catch((err: unknown) => {
-            emitChat({
-              type: 'chat.error',
-              id: message.id,
-              kind: 'unknown',
-              message: err instanceof Error ? err.message : String(err),
-            });
+            emitChat(replyErrorEvent(message.id, err));
           })
           .finally(async () => {
             chats.delete(message.id);
