@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { ArrowLeftIcon } from '../../ui/icons.tsx';
 
 /**
  * A view that slides over the chat, such as History: its own surface, a title
@@ -42,7 +43,7 @@ export function PanelView(props: {
             props.onClose();
           }}
         >
-          ←
+          <ArrowLeftIcon size={18} />
         </button>
         <h2 id={titleId}>{props.title}</h2>
         {props.actions && <div className="panel-view-actions">{props.actions}</div>}

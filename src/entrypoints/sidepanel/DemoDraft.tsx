@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { saveShortcut, ShortcutError } from '../../storage/shortcuts.ts';
+import { saveErrorText, saveShortcut } from '../../storage/shortcuts.ts';
 import { demoToPrompt, startPageOf, type DemoStep } from '../../workflows/demo.ts';
 
 /** Turns a recorded demonstration into a shortcut the user can edit and save. */
@@ -21,13 +21,13 @@ export function DemoDraft(props: {
       setSaved(shortcut.name);
       setError(null);
     } catch (err) {
-      setError(err instanceof ShortcutError ? err.message : String(err));
+      setError(saveErrorText(err));
     }
   }
 
   return (
-    <section className="demo-draft" aria-label="Recorded workflow">
-      <h2>Recorded workflow</h2>
+    <section className="demo-draft" aria-label="New shortcut">
+      <h2>New shortcut</h2>
       <p className="muted small">
         Check the steps, then save them as a shortcut to run again or on a schedule.
       </p>
@@ -77,7 +77,7 @@ export function DemoDraft(props: {
             props.onRun(prompt, startUrl.trim() || undefined);
           }}
         >
-          Run it now
+          Run now
         </button>
         <button type="button" className="ghost" onClick={props.onClose}>
           {saved ? 'Close' : 'Discard'}

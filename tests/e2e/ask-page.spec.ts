@@ -1,3 +1,4 @@
+import { send, setUpAgent } from './agent-helpers.ts';
 import { expect, test } from './fixtures.ts';
 
 test('asks about the current page, sending its text with the question', async ({
@@ -23,10 +24,9 @@ test('asks about the current page, sending its text with the question', async ({
   await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
 
   await panel.getByRole('button', { name: 'Ask about this page' }).click();
-  await expect(panel.getByRole('button', { name: 'Otters' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(
+    panel.getByRole('button', { name: 'Ask about this page: Otters', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
 
   llm.enqueue({ content: 'They hold hands.' });
   await panel.getByRole('textbox', { name: 'Message' }).fill('What do otters do?');
@@ -34,7 +34,7 @@ test('asks about the current page, sending its text with the question', async ({
   await expect(panel.getByText('They hold hands.')).toBeVisible();
 
   // The question shows which page it was about, and the toggle resets.
-  await expect(panel.locator('.page-chip')).toHaveText(/Otters/);
+  await expect(panel.locator('.page-chip')).toHaveText('Page: Otters');
   await expect(panel.getByRole('button', { name: 'Ask about this page' })).toHaveAttribute(
     'aria-pressed',
     'false',
@@ -48,4 +48,27 @@ test('asks about the current page, sending its text with the question', async ({
   expect(question).toContain('Sea otters hold hands while sleeping.');
   expect(question).not.toContain('Menu Home About');
   expect(question.endsWith('What do otters do?')).toBe(true);
+});
+
+test('the hidden word on a page chip does not make the panel scroll', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  llm.setPage('/article', '<!doctype html><title>Otters</title><p>Sea otters hold hands.</p>');
+  const { panel } = await setUpAgent(context, extensionId, llm, { path: '/article', mode: 'chat' });
+  await panel.setViewportSize({ width: 360, height: 400 });
+  llm.enqueue({ content: 'Otters.\n\n'.repeat(30) }, { content: 'They hold hands.' });
+  await send(panel, 'Write a lot');
+  await expect(panel.getByText('Otters.', { exact: true })).toHaveCount(30);
+  await panel.getByRole('button', { name: 'Ask about this page' }).click();
+  await send(panel, 'What do otters do?');
+  await expect(panel.getByText('They hold hands.')).toBeVisible();
+  await expect(panel.locator('.page-chip')).toHaveText('Page: Otters');
+
+  const overflow = (selector: string) =>
+    panel.locator(selector).evaluate((el) => el.scrollHeight - el.clientHeight);
+  // The conversation scrolls inside the panel. The panel itself never does.
+  expect(await overflow('.messages')).toBeGreaterThan(0);
+  expect(await overflow('html')).toBe(0);
 });

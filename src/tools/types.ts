@@ -54,13 +54,23 @@ export interface Tool<Args = Record<string, unknown>> {
   run(args: Args, ctx: ToolContext): Promise<ToolResult>;
 }
 
-/** An error the model should see and can recover from (bad ref, closed tab). */
+/**
+ * An error the model should see and can recover from (bad ref, closed tab).
+ * `message` is for the model. `shown` is for the person, who reads it on the
+ * failed step: leave it out when there is nothing to tell them.
+ */
 export class ToolError extends Error {
-  constructor(message: string) {
+  constructor(
+    message: string,
+    readonly shown?: string,
+  ) {
     super(message);
     this.name = 'ToolError';
   }
 }
+
+/** What the person reads when the tab a tool works in is gone. */
+export const TAB_CLOSED = 'The tab was closed.';
 
 export function toDefinition(tool: Tool<never>): ToolDefinition {
   return {

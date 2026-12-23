@@ -12,18 +12,18 @@ const file = (name: string, text: string) => ({
   buffer: Buffer.from(text),
 });
 
-/** Opens the Files view and saves files into it. */
+/** Opens the Saved files view and saves files into it. */
 async function saveFiles(panel: Page, files: ReturnType<typeof file>[]) {
-  await panel.getByRole('button', { name: 'Files', exact: true }).click();
-  const view = panel.getByRole('region', { name: 'Files' });
-  await view.getByLabel('Files to save').setInputFiles(files);
+  await panel.getByRole('button', { name: 'Saved files', exact: true }).click();
+  const view = panel.getByRole('region', { name: 'Saved files', exact: true });
+  await view.getByLabel('Files to add').setInputFiles(files);
   await expect(view.getByRole('list', { name: 'Saved files' }).getByRole('listitem')).toHaveCount(
     files.length,
   );
   return view;
 }
 
-test('the Files view keeps files to rename, pin, preview, download and delete', async ({
+test('the Saved files view keeps files to rename, pin, preview, download and delete', async ({
   context,
   extensionId,
   llm,
@@ -43,11 +43,8 @@ test('the Files view keeps files to rename, pin, preview, download and delete', 
   await panel.keyboard.press('Enter');
   await expect(list).toContainText('cv.txt');
 
-  await view.getByRole('button', { name: 'Pin cv.txt' }).click();
-  await expect(view.getByRole('button', { name: 'Pin cv.txt' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await view.getByRole('button', { name: 'Pin cv.txt', exact: true }).click();
+  await expect(view.getByRole('button', { name: 'Unpin cv.txt', exact: true })).toBeVisible();
   const description = view.getByLabel('What the model sees about it');
   await expect(description).toHaveValue('Ada Lovelace');
   await description.fill('My CV, for job applications');
@@ -69,7 +66,10 @@ test('the Files view keeps files to rename, pin, preview, download and delete', 
   const options = await context.newPage();
   await options.goto(`chrome-extension://${extensionId}/options.html`);
   const section = options.getByRole('region', { name: 'Saved files' });
-  await expect(section.getByRole('listitem')).toHaveText([/cv\.txt[\s\S]*Pinned/]);
+  await expect(section.getByRole('listitem')).toHaveText([/cv\.txt.* · pinned\s*Unpin/]);
+  await expect(
+    section.getByText('Type @ in a message to attach a file, or pin it so the model can read it'),
+  ).toBeVisible();
   await expect(section.getByLabel('What the model sees about it')).toHaveValue(
     'My CV, for job applications',
   );
@@ -88,7 +88,7 @@ test('@ adds a saved file to a message, and attached files can be saved', async 
   const box = panel.getByLabel('Message', { exact: true });
   await box.fill('Shorten @res');
   const menu = panel.getByRole('listbox', { name: 'Saved files' });
-  await expect(menu.getByRole('option')).toHaveText([/@resume\.txt\s*File/]);
+  await expect(menu.getByRole('option')).toHaveText([/@resume\.txt\s*Saved file/]);
   await box.press('Enter');
   await expect(box).toHaveValue('Shorten ');
   const chips = panel.locator('.composer').getByRole('list', { name: 'Attached files' });
@@ -104,7 +104,7 @@ test('@ adds a saved file to a message, and attached files can be saved', async 
 
   // An attached file can go to the saved files from its chip.
   await panel.getByLabel('Files to attach').setInputFiles(file('notes.txt', 'Buy slate'));
-  await panel.getByRole('button', { name: 'Save notes.txt to my files' }).click();
+  await panel.getByRole('button', { name: 'Save notes.txt to Saved files' }).click();
   await expect(chips.getByRole('listitem')).toContainText(/notes\.txt.*Saved/);
   const names = await panel.evaluate(async () => {
     const { files } = await chrome.storage.local.get<{ files: { name: string }[] }>('files');
@@ -128,7 +128,7 @@ test('the model reads a pinned file when it is relevant', async ({ context, exte
   await send(panel, 'When is my rent due?');
   await expect(panel.getByText('Your rent is due on the 1st.')).toBeVisible();
   await expect(panel.getByRole('list', { name: 'Used for this reply' })).toHaveText(
-    'Used file: lease.txt',
+    'Used saved file: lease.txt',
   );
   const [first, second] = chatBodies(llm);
   expect(first?.messages[0]?.content).toContain('- lease.txt (23 B): Rent is due on the 1st.');

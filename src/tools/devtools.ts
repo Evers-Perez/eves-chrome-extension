@@ -1,5 +1,6 @@
 import { clearLog, consoleEntries, networkEntries, startCapture } from '../browser/devtools-log.ts';
 import { authorizeCurrentTab } from './authorize.ts';
+import { plural } from './plural.ts';
 import { defineTool, ToolError } from './types.ts';
 
 const NOT_STARTED =
@@ -56,7 +57,7 @@ export const readConsole = defineTool<{
     const header = `${String(entries.length)} message(s)${entries.length > shown.length ? `, showing the last ${String(shown.length)}` : ''}.`;
     return {
       text: [header, ...lines, ...(wasOn || lines.length ? [] : [NOT_STARTED])].join('\n'),
-      summary: `${String(entries.length)} message(s)`,
+      summary: plural(entries.length, 'message', 'messages'),
     };
   },
 });
@@ -99,7 +100,7 @@ export const readNetwork = defineTool<{
     const header = `${String(entries.length)} request(s)${entries.length > shown.length ? `, showing the last ${String(shown.length)}` : ''}.`;
     return {
       text: [header, ...lines, ...(wasOn || lines.length ? [] : [NOT_STARTED])].join('\n'),
-      summary: `${String(entries.length)} request(s)`,
+      summary: plural(entries.length, 'request', 'requests'),
     };
   },
 });

@@ -16,6 +16,7 @@ import { fitToBudget } from './budget.ts';
 import type { AgentStep } from './conversation.ts';
 import type { BackgroundEvent } from './protocol.ts';
 import { agentSystemPrompt } from './prompts.ts';
+import { replyErrorEvent } from './reply-errors.ts';
 import { formatTextToolResult, parseTextToolCalls, textToolsPrompt } from './text-tools.ts';
 
 export interface AgentRunInput {
@@ -147,17 +148,14 @@ export async function runAgent(input: AgentRunInput, deps: AgentDeps): Promise<A
       if (toolMode === 'native' && isToolsUnsupported(err)) {
         toolMode = 'text';
         note(
-          'This model does not accept tools through the API; describing them in the prompt instead.',
+          "This model doesn't accept tools through the API, so Eves describes them in the prompt instead.",
         );
         step--;
         continue;
       }
-      if (err instanceof ProviderError) {
-        emit({ type: 'chat.error', id, kind: err.kind, message: err.message });
-        return err.kind === 'aborted' ? 'stopped' : 'error';
-      }
-      emit({ type: 'chat.error', id, kind: 'unknown', message: String(err) });
-      return 'error';
+      const error = replyErrorEvent(id, err);
+      emit(error);
+      return error.kind === 'aborted' ? 'stopped' : 'error';
     }
 
     // Some models write tool calls as text even when native calling is on.
@@ -229,13 +227,24 @@ export async function runAgent(input: AgentRunInput, deps: AgentDeps): Promise<A
           },
         });
       } catch (err) {
-        if (aborted()) break;
+        const shown = err instanceof ToolError ? err.shown : undefined;
+        // A step cut off by Stop stays unfinished, unless its error tells the person why.
+        if (aborted() && !shown) break;
         const message = err instanceof Error ? err.message : String(err);
         resultText =
           toolMode === 'native'
             ? `Error: ${message}`
             : formatTextToolResult(name, { error: message });
-        emit({ type: 'agent.step', id, step: { ...base, status: 'error', error: message } });
+        emit({
+          type: 'agent.step',
+          id,
+          step: {
+            ...base,
+            status: 'error',
+            error: message,
+            ...(shown ? { errorShown: shown } : {}),
+          },
+        });
       }
 
       if (toolMode === 'native') {
@@ -269,9 +278,7 @@ export async function runAgent(input: AgentRunInput, deps: AgentDeps): Promise<A
     emit({ type: 'chat.error', id, kind: 'aborted', message: 'Stopped.' });
     return 'stopped';
   }
-  note(
-    `Stopped after ${String(deps.settings.maxSteps)} steps without finishing. Raise the step limit in the settings, or ask again to continue.`,
-  );
+  // The reply says that it reached the limit, and what to do.
   emit({ type: 'chat.done', id, finishReason: 'max_steps' });
   return 'max_steps';
 }

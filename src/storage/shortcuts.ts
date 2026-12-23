@@ -21,6 +21,13 @@ const shortcutsItem = storage.defineItem<Shortcut[]>('local:shortcuts', { fallba
 
 export class ShortcutError extends Error {}
 
+/** Why saving failed. A `ShortcutError` is written for the person; anything else is wrapped. */
+export function saveErrorText(err: unknown): string {
+  if (err instanceof ShortcutError) return err.message;
+  const detail = err instanceof Error ? err.message : String(err);
+  return `Eves couldn't save the shortcut. Try again. (${detail})`;
+}
+
 /** "Daily Standup!" → "daily-standup". */
 export function toShortcutName(input: string): string {
   return input
@@ -80,7 +87,7 @@ export async function saveShortcut(
     storage.getItem<{ name: string }[]>('local:skills', { fallback: [] }),
   ]);
   if (list.some((s) => s.name === name && s.id !== input.id)) {
-    throw new ShortcutError(`There is already a shortcut named /${name}.`);
+    throw new ShortcutError(`There's already a shortcut named /${name}.`);
   }
   if (skills.some((s) => s.name === name)) {
     throw new ShortcutError(`/${name} is already a skill. Shortcuts and skills share names.`);

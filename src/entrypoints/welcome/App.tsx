@@ -10,6 +10,8 @@ import { loadSettings, updateSettings, type Settings } from '../../storage/setti
 import '../../ui/base.css';
 import './welcome.css';
 
+const REPO = 'https://github.com/Evers-Perez/eves-chrome-extension';
+
 type Search = 'idle' | 'searching' | 'done';
 
 function ServerStep(props: { settings: Settings; onConnected: (models: string[]) => void }) {
@@ -45,18 +47,18 @@ function ServerStep(props: { settings: Settings; onConnected: (models: string[])
 
   return (
     <section aria-labelledby="step-server">
-      <h2 id="step-server">1. Connect your model server</h2>
+      <h2 id="step-server">1. Connect your server</h2>
       <p className="muted">
         Eves talks to an OpenAI-compatible server you run: Ollama, LM Studio, llama.cpp, vLLM or
-        similar. Nothing goes anywhere else.
+        similar. Your chats go nowhere else.
       </p>
       <button type="button" className="primary" onClick={() => void find()}>
-        {search === 'searching' ? 'Looking…' : 'Find servers on this computer'}
+        {search === 'searching' ? 'Looking…' : 'Find servers'}
       </button>
       {search === 'done' && found.length === 0 && (
         <p className="muted" role="status">
-          No server answered at the usual addresses. Start one, or enter its address below. The
-          setup guides explain how.
+          No server answered at the usual addresses on this computer. Start one, or enter its
+          address below.
         </p>
       )}
       {found.length > 0 && (
@@ -94,7 +96,7 @@ function ServerStep(props: { settings: Settings; onConnected: (models: string[])
           />
         </div>
         <div className="field">
-          <label htmlFor={keyId}>API key (if the server needs one)</label>
+          <label htmlFor={keyId}>API key (optional)</label>
           <input
             id={keyId}
             type="password"
@@ -121,11 +123,11 @@ function ServerStep(props: { settings: Settings; onConnected: (models: string[])
 function capabilityNote(caps: ModelCapabilities | null): string {
   if (!caps) return '';
   if (!caps.tools) {
-    return 'This model has no tool calling. Chat works; browse mode falls back to describing tools in the prompt, which is less reliable.';
+    return 'This model has no tool calling. Chat works as usual, but Browse is less reliable.';
   }
   return caps.vision
-    ? 'Supports tools and images: chat and browse mode, with screenshots.'
-    : 'Supports tools: chat and browse mode. It cannot see screenshots, so it reads pages as text.';
+    ? 'Works in Chat and Browse, and can see screenshots.'
+    : "Works in Chat and Browse, but can't see screenshots, so it reads pages as text.";
 }
 
 function ModelStep(props: { settings: Settings; models: string[] }) {
@@ -191,20 +193,22 @@ function UsageStep() {
       <h2 id="step-use">3. Start</h2>
       <ul className="tips">
         <li>
-          <strong>Chat</strong> with your model, or ask about the page you are on.
+          <strong>Chat</strong> with your model, or ask about the page you&apos;re on.
         </li>
         <li>
-          <strong>Browse</strong> gives the model a task: it reads pages, navigates, clicks and
-          types in a tab group named after the task.
+          <strong>Browse</strong> gives Eves a task. It opens pages, reads them, clicks and types in
+          a tab group named after the task.
         </li>
         <li>
-          On sites you have not allowed, Eves <strong>asks before every action</strong>. Purchases,
-          deletions, sending and passwords are always confirmed. Banking and payment sites are
-          blocked until you allow them.
+          By default, Eves <strong>asks before it clicks or types</strong> on sites you haven&apos;t
+          allowed. By default, it also asks on every site when it notices a step that enters a
+          password, uploads a file, or clicks a button or link that says buy, delete or send. It can
+          miss some. You can change both in settings.
         </li>
+        <li>Eves blocks a built-in list of banking and payment sites until you allow them.</li>
         <li>
-          While Eves clicks and types, Chrome shows a bar saying an extension is debugging the
-          browser. That is how it sends real input; press Cancel on it to stop Eves acting.
+          Chrome shows a debugging bar while Eves clicks and types, because that&apos;s how it sends
+          real input. Press Cancel on the bar to stop Eves clicking and typing in that tab.
         </li>
         <li>
           Pin Eves to the toolbar (the puzzle piece icon) and click it to open the side panel.
@@ -212,7 +216,7 @@ function UsageStep() {
       </ul>
       <div className="row">
         <button type="button" className="primary" onClick={() => void openPanel()}>
-          Open the side panel
+          Open side panel
         </button>
         <button type="button" onClick={() => void browser.runtime.openOptionsPage()}>
           All settings
@@ -236,7 +240,7 @@ export function App() {
       <header>
         <img src="/icon/48.png" alt="" width={40} height={40} />
         <div>
-          <h1>Welcome to Eves</h1>
+          <h1>Set up Eves</h1>
           <p className="muted">A browser agent for the models you run yourself.</p>
         </div>
       </header>
@@ -252,8 +256,15 @@ export function App() {
       {models && <ModelStep settings={settings} models={models} />}
       {models && models.length > 0 && <UsageStep />}
       <footer className="muted small">
-        Eves sends your messages and page content only to the server you choose. See the privacy
-        policy and setup guides in the project&apos;s docs.
+        By default, Eves sends your messages and page content only to the server you choose. See the{' '}
+        <a href={`${REPO}/blob/main/PRIVACY.md`} target="_blank" rel="noreferrer">
+          privacy policy
+        </a>{' '}
+        and{' '}
+        <a href={`${REPO}/tree/main/docs/servers`} target="_blank" rel="noreferrer">
+          setup guides
+        </a>{' '}
+        in the project&apos;s docs.
       </footer>
     </main>
   );

@@ -11,13 +11,13 @@ test.skip(!url || !model, 'Set EVES_SERVER_URL and EVES_MODEL in .env.local');
 test('connects to the server and streams a reply', async ({ context, extensionId }) => {
   const options = await context.newPage();
   await options.goto(`chrome-extension://${extensionId}/options.html`);
-  await options.getByLabel('Server URL').fill(url);
+  await options.getByLabel('Server address').fill(url);
   await options.getByLabel('API key').fill(apiKey);
   await options.getByRole('button', { name: 'Test connection' }).click();
   await expect(options.getByRole('status')).toContainText('Connected');
   await options.getByLabel('Model', { exact: true }).selectOption(model);
   await options.getByLabel('Reasoning effort', { exact: true }).selectOption('low');
-  await options.getByLabel('Maximum tokens per reply').fill('512');
+  await options.getByLabel('Max tokens per reply').fill('512');
   await options.getByRole('button', { name: 'Save' }).click();
   await expect(options.getByText('Saved', { exact: true })).toBeVisible();
 

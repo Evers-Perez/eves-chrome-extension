@@ -21,7 +21,8 @@ test('first install opens the welcome page, which finds a local server and sets 
     const page = context.pages().find((p) => p.url() === welcomeUrl);
     if (!page) throw new Error('no welcome page');
 
-    await page.getByRole('button', { name: 'Find servers on this computer' }).click();
+    await expect(page).toHaveTitle('Set up Eves');
+    await page.getByRole('button', { name: 'Find servers' }).click();
     const found = page.getByRole('list', { name: 'Servers found' });
     const jan = found.getByRole('listitem').filter({ hasText: 'http://localhost:1337' });
     await expect(jan).toContainText('2 models');
@@ -29,8 +30,10 @@ test('first install opens the welcome page, which finds a local server and sets 
 
     const model = page.getByLabel('Model', { exact: true });
     await model.selectOption('mock-vision');
-    await expect(page.getByText('Supports tools and images')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Open the side panel' })).toBeVisible();
+    await expect(
+      page.getByText('Works in Chat and Browse, and can see screenshots.'),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Open side panel' })).toBeVisible();
 
     const settings = await page.evaluate(async () => {
       const { settings } = await chrome.storage.local.get<{
@@ -45,7 +48,7 @@ test('first install opens the welcome page, which finds a local server and sets 
     // The side panel opens on this tab. It isn't one of Playwright's pages;
     // DevTools lists it.
     const tabId = await page.evaluate(async () => (await chrome.tabs.getCurrent())?.id);
-    await page.getByRole('button', { name: 'Open the side panel' }).click();
+    await page.getByRole('button', { name: 'Open side panel' }).click();
     const cdp = await context.newCDPSession(page);
     await expect
       .poll(async () => {

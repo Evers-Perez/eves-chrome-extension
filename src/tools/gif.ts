@@ -17,7 +17,7 @@ export const gifRecording = defineTool<{ action: 'start' | 'stop' }>({
     // Models can send anything; check the value at run time.
     const action: unknown = args.action;
     if (action === 'start') {
-      if (recorder.recording) return { text: 'Already recording.', summary: 'recording' };
+      if (recorder.recording) return { text: 'Already recording.', summary: 'already recording' };
       recorder.start();
       await recorder.capture(ctx.tabs.currentTabId, 'Start');
       return {
@@ -30,7 +30,7 @@ export const gifRecording = defineTool<{ action: 'start' | 'stop' }>({
       if (!recorder.recording) throw new ToolError('Not recording; call with "start" first.');
       await recorder.capture(ctx.tabs.currentTabId, 'Done');
       const saved = await recorder.stop();
-      if (!saved) return { text: 'Nothing was recorded.', summary: 'empty' };
+      if (!saved) return { text: 'Nothing was recorded.', summary: 'nothing recorded' };
       return {
         text: `Saved ${saved.filename} (${String(saved.frames)} frames, ${formatSize(saved.bytes)}) to the Downloads folder.`,
         summary: saved.filename,

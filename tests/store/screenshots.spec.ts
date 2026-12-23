@@ -74,6 +74,14 @@ test('2: confirms a risky action', async ({ context, extensionId, llm }) => {
     model: 'qwen3:27b',
     permissions: { sites: { '127.0.0.1': 'allow' } },
   });
+  // Open the panel for the site's tab, as the product does. Without the tab id
+  // the panel lists its own task under Other tasks.
+  const tab = await panel.evaluate(
+    async (url) => (await chrome.tabs.query({ url }))[0]?.id,
+    `${llm.url}/contact`,
+  );
+  if (!tab) throw new Error('The contact page has no tab');
+  await panel.goto(`chrome-extension://${extensionId}/sidepanel.html?tab=${String(tab)}`);
   llm.enqueue(
     {
       reasoning: 'Fill the form with batch, then send it.',
@@ -121,10 +129,21 @@ test('3: welcome page', async ({ context, extensionId }) => {
     const page = await context.newPage();
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`chrome-extension://${extensionId}/welcome.html`);
-    await page.getByRole('button', { name: 'Find servers on this computer' }).click();
+    await page.getByRole('button', { name: 'Find servers' }).click();
     await page.getByRole('button', { name: 'Use this' }).click();
     await page.getByLabel('Model', { exact: true }).selectOption('qwen3:27b');
-    await expect(page.getByText('Supports tools and images')).toBeVisible();
+    await expect(
+      page.getByText('Works in Chat and Browse, and can see screenshots.'),
+    ).toBeVisible();
+    // The third tip is four lines long and would end below the image. Scroll just far
+    // enough to show all of it, and keep the page title in view.
+    await page.evaluate(() => {
+      const tip = [...document.querySelectorAll('li')].find((li) =>
+        li.textContent.includes('It can miss some.'),
+      );
+      const bottom = tip ? tip.getBoundingClientRect().bottom : 0;
+      window.scrollBy(0, Math.max(0, Math.ceil(bottom - window.innerHeight + 8)));
+    });
     await page.screenshot({ path: `${OUT}/3-welcome.png` });
   } finally {
     await local.close();

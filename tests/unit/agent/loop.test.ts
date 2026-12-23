@@ -5,7 +5,15 @@ import {
   type AssistantTurn,
 } from '../../../src/agent/conversation.ts';
 import { runAgent, type AgentDeps } from '../../../src/agent/loop.ts';
+import { agentSystemPrompt } from '../../../src/agent/prompts.ts';
 import type { BackgroundEvent } from '../../../src/agent/protocol.ts';
+import { textToolsPrompt } from '../../../src/agent/text-tools.ts';
+import {
+  ProviderError,
+  type ChatMessage,
+  type Completion,
+  type ToolCall,
+} from '../../../src/providers/types.ts';
 import { DEFAULT_SETTINGS } from '../../../src/storage/settings.ts';
 import { defineTool, ToolError, type Tool, type ToolContext } from '../../../src/tools/types.ts';
 import { startMockLlmServer, type MockLlmServer } from '../../mock-llm/server.ts';
@@ -19,7 +27,10 @@ const lookup = defineTool<{ word: string }>({
   readOnly: true,
   run(args) {
     calls.push({ name: 'lookup', args });
-    if (args.word === 'bad') return Promise.reject(new ToolError('No such word.'));
+    if (args.word === 'bad') {
+      // The second text is for the person. The model must never get it.
+      return Promise.reject(new ToolError('No such word.', "Eves couldn't find that word."));
+    }
     return Promise.resolve({ text: `definition of ${args.word}`, summary: args.word });
   },
 });
@@ -171,7 +182,134 @@ describe('runAgent', () => {
     );
     expect(await runAgent(input, deps())).toBe('answered');
     expect(chatBodies()[1]?.tools).toBeUndefined();
-    expect(finalTurn().steps?.[0]).toMatchObject({ kind: 'note' });
+    expect(finalTurn().steps).toEqual([
+      {
+        id: 'run1:1',
+        kind: 'note',
+        text: "This model doesn't accept tools through the API, so Eves describes them in the prompt instead.",
+      },
+    ]);
+  });
+
+  it('puts a bare exception in parentheses after what to do', async () => {
+    const complete = () => Promise.reject(new TypeError('network error'));
+    expect(await runAgent(input, deps({ complete }))).toBe('error');
+    expect(events).toEqual([
+      {
+        type: 'chat.error',
+        id: 'run1',
+        kind: 'unknown',
+        message: "Eves couldn't finish the reply. Try again. (network error)",
+      },
+    ]);
+  });
+
+  it("shows the server's error as it was written", async () => {
+    const complete = () => Promise.reject(new ProviderError('server', 'The server failed.', 500));
+    expect(await runAgent(input, deps({ complete }))).toBe('error');
+    expect(events).toEqual([
+      { type: 'chat.error', id: 'run1', kind: 'server', message: 'The server failed.' },
+    ]);
+  });
+
+  it('says it was stopped when a request was cut off by Stop', async () => {
+    const complete = () => Promise.reject(new ProviderError('aborted', 'Request stopped.'));
+    expect(await runAgent(input, deps({ complete }))).toBe('stopped');
+    expect(finalTurn().status).toBe('stopped');
+  });
+
+  // The person's notes and errors changed; what goes to the model must not.
+  describe('what the model receives', () => {
+    const crash = defineTool<Record<string, never>>({
+      name: 'crash',
+      description: 'Throws.',
+      parameters: { type: 'object', properties: {} },
+      readOnly: true,
+      run: () => Promise.reject(new TypeError('x is undefined')),
+    });
+    const call = (id: string, name: string, args: string): ToolCall => ({
+      id,
+      type: 'function',
+      function: { name, arguments: args },
+    });
+    const reply = (content: string, toolCalls: ToolCall[] = []): Completion => ({
+      content,
+      reasoning: '',
+      toolCalls,
+      finishReason: 'stop',
+    });
+
+    /** Runs the agent on scripted replies, and returns the messages of each request. */
+    async function requests(script: (Completion | Error)[], overrides: Partial<AgentDeps> = {}) {
+      const sent: ChatMessage[][] = [];
+      await runAgent(
+        input,
+        deps({
+          tools: [lookup, crash] as Tool<never>[],
+          complete: (_server, req) => {
+            sent.push(structuredClone(req.messages));
+            const next = script.shift() ?? reply('Done.');
+            return next instanceof Error ? Promise.reject(next) : Promise.resolve(next);
+          },
+          ...overrides,
+        }),
+      );
+      return sent;
+    }
+
+    it('is the plain result or error of each tool call, up to the step limit', async () => {
+      const calls = [
+        call('c1', 'lookup', '{"word":"otter"}'),
+        call('c2', 'lookup', '{"word":"bad"}'),
+        call('c3', 'crash', '{}'),
+        call('c4', 'nonexistent', '{}'),
+        call('c5', 'lookup', '{oops'),
+        call('c6', 'lookup', '[]'),
+      ];
+      const again = [call('c7', 'lookup', '{"word":"otter"}')];
+      const sent = await requests([reply('', calls), reply('', again)], {
+        settings: { ...DEFAULT_SETTINGS.agent, maxSteps: 2 },
+      });
+      expect(finalTurn().finishReason).toBe('max_steps');
+      expect(sent).toHaveLength(2);
+      const tool = (id: string, content: string) => ({ role: 'tool', content, tool_call_id: id });
+      expect(sent[1]).toEqual([
+        {
+          role: 'system',
+          content: agentSystemPrompt({ vision: true, startingPoint: input.startingPoint }),
+        },
+        { role: 'user', content: 'Define otter.' },
+        { role: 'assistant', content: null, tool_calls: calls },
+        tool('c1', 'definition of otter'),
+        tool('c2', 'Error: No such word.'),
+        tool('c3', 'Error: x is undefined'),
+        tool('c4', 'Error: There is no tool named "nonexistent". Available: lookup, crash.'),
+        tool('c5', 'Error: The arguments were not valid JSON: {oops'),
+        tool('c6', 'Error: The arguments must be a JSON object.'),
+      ]);
+    });
+
+    it('has no trace of the note when the server refuses tools', async () => {
+      const refused = new ProviderError('bad_request', 'model does not support tools', 400);
+      const text = '<tool_call>{"name": "lookup", "arguments": {"word": "bad"}}</tool_call>';
+      const sent = await requests([refused, reply(text)]);
+      expect(sent[2]).toEqual([
+        {
+          role: 'system',
+          content: agentSystemPrompt({
+            vision: true,
+            startingPoint: input.startingPoint,
+            textTools: textToolsPrompt([lookup, crash] as Tool<never>[]),
+          }),
+        },
+        { role: 'user', content: 'Define otter.' },
+        { role: 'assistant', content: text },
+        {
+          role: 'user',
+          content: '<tool_result name="lookup">\nError: No such word.\n</tool_result>',
+        },
+      ]);
+    });
   });
 
   it('stops at the step limit', async () => {
@@ -184,7 +322,10 @@ describe('runAgent', () => {
     );
     expect(outcome).toBe('max_steps');
     expect(calls).toHaveLength(2);
-    expect(finalTurn()).toMatchObject({ status: 'done', finishReason: 'max_steps' });
+    const turn = finalTurn();
+    expect(turn).toMatchObject({ status: 'done', finishReason: 'max_steps' });
+    // The reply says so once; the step list has the steps only.
+    expect(turn.steps?.map((s) => s.kind)).toEqual(['tool', 'tool']);
   });
 
   it('sends the step cap and low effort, and persists after each step', async () => {

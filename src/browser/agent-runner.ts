@@ -9,7 +9,9 @@ import { storage } from 'wxt/utils/storage';
 import { applyToTurn, startAssistantTurn, type AssistantTurn } from '../agent/conversation.ts';
 import { runAgent } from '../agent/loop.ts';
 import { resolveModes } from '../agent/modes.ts';
+import { ReplyError, replyErrorEvent } from '../agent/reply-errors.ts';
 import { loadSkillTool, skillsPrompt } from '../agent/skills.ts';
+import { stepTitle } from '../agent/step-titles.ts';
 import { listSkills, pickableSkills } from '../storage/skills.ts';
 import { pinnedFilesPrompt, readSavedFileTool } from '../agent/saved-files.ts';
 import { fileBudgetChars } from '../files/attachments.ts';
@@ -20,6 +22,7 @@ import { getOllamaCapabilities } from '../providers/ollama.ts';
 import type { ChatMessage } from '../providers/types.ts';
 import {
   PermissionGate,
+  type ApprovalAnswer,
   type ApprovalDecision,
   type ApprovalRequest,
 } from '../permissions/gate.ts';
@@ -41,7 +44,7 @@ import {
   type GroupColor,
   type RunStatus,
 } from './attention.ts';
-import { releaseTabs } from './tab-claims.ts';
+import { releaseTabs, TabBusyError } from './tab-claims.ts';
 import { addRunningTask, removeRunningTask, updateRunningTask } from '../storage/running.ts';
 import { holdWorker } from './keep-alive.ts';
 import { GifRecorder } from './recorder.ts';
@@ -77,7 +80,7 @@ export function taskText(messages: ChatMessage[]): string {
 }
 
 /** Approval prompts waiting for the user, keyed by run and approval id. */
-const pendingApprovals = new Map<string, (decision: ApprovalDecision) => void>();
+const pendingApprovals = new Map<string, (answer: ApprovalAnswer) => void>();
 
 /** Called when the panel answers an approval prompt. */
 export function resolveApproval(runId: string, approvalId: string, decision: ApprovalDecision) {
@@ -112,7 +115,7 @@ export function askUser(
   emit: (event: BackgroundEvent) => void,
   signal: AbortSignal,
   options?: AskOptions,
-): Promise<ApprovalDecision> {
+): Promise<ApprovalAnswer> {
   const key = `${runId}:${request.approvalId}`;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let notified = false;
@@ -123,9 +126,9 @@ export function askUser(
   };
   void setWaiting(runId, true);
   options?.onWaiting?.(true);
-  return new Promise<ApprovalDecision>((resolve, reject) => {
+  return new Promise<ApprovalAnswer>((resolve, reject) => {
     const onAbort = () => {
-      reject(new ToolError('Stopped by the user.'));
+      reject(new ToolError('Stopped by the user.', 'You stopped this task.'));
     };
     pendingApprovals.set(key, (decision) => {
       signal.removeEventListener('abort', onAbort);
@@ -138,7 +141,7 @@ export function askUser(
       // give up after a while.
       notify();
       timer = setTimeout(() => {
-        pendingApprovals.get(key)?.('deny');
+        pendingApprovals.get(key)?.('unanswered');
       }, UNATTENDED_APPROVAL_MS);
     } else if (options?.watched) {
       // The user may be on another tab: tell them, and wait as long as it takes.
@@ -223,13 +226,11 @@ export async function startAgentRun(
     // (An empty or zero field in the settings still allows one.)
     const n = Math.max(1, Math.floor(settings.agent.maxRuns) || 1);
     if (admitted.size >= n) {
-      emit({
-        type: 'chat.error',
-        id,
-        kind: 'unknown',
-        message: `Eves is already running ${String(n)} ${n === 1 ? 'task' : 'tasks'}, the most at once (Settings, Browse mode). Stop one, or wait for one to finish.`,
-      });
-      return run.turn;
+      throw new ReplyError(
+        n === 1
+          ? 'Eves is already running 1 task, the most at once. Stop it, wait for it to finish, or change Tasks at once in the settings.'
+          : `Eves is already running ${String(n)} tasks, the most at once. Stop one, wait for one to finish, or change Tasks at once in the settings.`,
+      );
     }
     const color = pickGroupColor([...admitted.values()]);
     admitted.set(id, color);
@@ -241,7 +242,9 @@ export async function startAgentRun(
         : options.tabId !== undefined
           ? await sessionTab(options.tabId)
           : ((await getTargetTab()) ?? (await browser.tabs.create({ active: true })));
-    if (target.id === undefined) throw new Error('No tab to work in.');
+    if (target.id === undefined) {
+      throw new ReplyError("Eves couldn't find a tab to work in. Try again.");
+    }
     notifyTab = options.tabId ?? target.id;
     // The tabs the run works in belong to its conversation: opening the panel
     // on one shows it. A scheduled run's first tab starts a session of its own.
@@ -355,7 +358,8 @@ export async function startAgentRun(
         void updateRunningTask(id, { tabId: ctx.tabs.currentTabId });
         const result = await tool.run(args, ctx);
         if (recorder.recording && tool.name !== 'gif_recording') {
-          const caption = result.summary ? `${tool.name}: ${result.summary}` : tool.name;
+          const title = stepTitle(tool.name, args);
+          const caption = result.summary ? `${title} ${result.summary}` : title;
           await recorder.capture(ctx.tabs.currentTabId, caption);
         }
         return result;
@@ -405,15 +409,16 @@ export async function startAgentRun(
                 site: plan.sites.join(', '),
                 url: '',
                 description: plan.steps.map((s, i) => `${String(i + 1)}. ${s}`).join('\n'),
-                plan,
+                plan: { ...plan, confirmRisky: permissions.confirmRisky },
               },
               emit,
               controller.signal,
               ask,
             );
-            if (decision === 'deny') {
+            if (decision === 'deny' || decision === 'unanswered') {
               throw new ToolError(
                 'The user rejected the plan. Ask them what to change before trying again.',
+                decision === 'deny' ? 'You denied this plan.' : undefined,
               );
             }
             gate.approvePlan(plan.sites);
@@ -426,19 +431,15 @@ export async function startAgentRun(
       },
     );
   } catch (err) {
-    emit({
-      type: 'chat.error',
-      id,
-      kind: 'unknown',
-      message: err instanceof Error ? err.message : String(err),
-    });
+    // The person reads this tool error too: it says why the task can't start.
+    emit(replyErrorEvent(id, err instanceof TabBusyError ? new ReplyError(err.message) : err));
   } finally {
     unwatchSettings?.();
     releaseWorker();
     // Save a recording the model forgot to stop.
     if (recorder.recording) await recorder.stop().catch(() => undefined);
     if (run.turn.status === 'streaming') {
-      emit({ type: 'chat.error', id, kind: 'unknown', message: 'The run ended unexpectedly.' });
+      emit(replyErrorEvent(id, new ReplyError('The task ended unexpectedly.')));
     }
     await persist(run.turn);
     if (options.conversationId) {
@@ -457,7 +458,7 @@ export async function startAgentRun(
     ) {
       await notifyFinished(
         options.conversationId,
-        run.turn.status === 'done' ? 'Eves finished the task' : 'Eves could not finish the task',
+        run.turn.status === 'done' ? 'Eves finished the task' : "Eves couldn't finish the task",
         run.turn.status === 'done' ? run.turn.content : (run.turn.error ?? ''),
         notifyTab,
       );
@@ -483,7 +484,7 @@ async function sessionTab(tabId: number): Promise<Browser.tabs.Tab> {
   try {
     return await browser.tabs.get(tabId);
   } catch {
-    throw new Error('The tab this conversation belongs to was closed.');
+    throw new ReplyError('The tab this chat belongs to was closed.');
   }
 }
 
@@ -501,8 +502,8 @@ async function openStartPage(
 ): Promise<Browser.tabs.Tab> {
   const decision = policyFor(url, permissions);
   if (decision.policy === 'block') {
-    throw new Error(
-      `Cannot start on ${decision.site}: ${decision.reason ?? 'the site is blocked'}.`,
+    throw new ReplyError(
+      `Eves can't start on ${decision.site}. ${decision.reason ?? 'The site is blocked.'}`,
     );
   }
   const tab = await browser.tabs.create({ url, active: !background });
@@ -526,7 +527,7 @@ export async function agentRunSnapshot(id: string): Promise<AssistantTurn | unde
     return {
       ...stored,
       status: 'error',
-      error: 'The run was interrupted when the extension restarted. Ask again to continue.',
+      error: 'The task was interrupted when the extension restarted. Ask again to continue.',
     };
   }
   return stored;

@@ -27,9 +27,13 @@ body,
   padding-left: 4px;
 }
 
+/* Gives up width first, so the switch and the buttons keep theirs. */
 .model-picker {
+  flex: 0 1 auto;
   width: auto;
+  min-width: 0;
   max-width: 70%;
+  text-overflow: ellipsis;
   border-color: transparent;
   background: transparent;
   font-weight: 600;
@@ -41,11 +45,14 @@ body,
 }
 
 .header-actions {
+  flex: none;
   display: flex;
   gap: 2px;
 }
 
 button.icon {
+  display: grid;
+  place-items: center;
   width: 32px;
   height: 32px;
   padding: 0;
@@ -114,6 +121,15 @@ button.icon {
   white-space: nowrap;
 }
 
+.page-chip svg {
+  vertical-align: -3px;
+}
+
+.message.user > .page-chip {
+  /* Holds the hidden "Page:", which would otherwise make the panel scroll. */
+  position: relative;
+}
+
 .message.assistant {
   display: flex;
   flex-direction: column;
@@ -128,6 +144,7 @@ button.icon {
 
 .thinking-toggle {
   display: inline-flex;
+  align-items: center;
   gap: 6px;
   padding: 2px 6px;
   margin-left: -6px;
@@ -162,6 +179,13 @@ button.icon {
   background: radial-gradient(circle closest-side, var(--text-muted) 90%, transparent) 0 50% / 33%
     100% repeat-x;
   animation: pulse 1.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse,
+  .typing {
+    animation: none;
+  }
 }
 
 .notice.error p {
@@ -253,6 +277,8 @@ button.icon {
 }
 
 .composer .send {
+  display: grid;
+  place-items: center;
   width: 32px;
   height: 32px;
   padding: 0;
@@ -274,6 +300,10 @@ button.icon {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.chip svg {
+  vertical-align: -3px;
 }
 
 .chip.on {
@@ -315,6 +345,27 @@ button.icon {
   color: var(--accent-text);
 }
 
+/* The narrow header: the model picker on a row of its own, then the switch on
+   the left and the buttons on the right. See docs/design/icons.md. */
+@media (max-width: 380px) {
+  .panel-header {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .model-picker {
+    max-width: 100%;
+  }
+
+  .model-picker + .header-actions {
+    flex: 1 0 100%;
+  }
+
+  .model-picker + .header-actions .mode-switch {
+    margin-right: auto;
+  }
+}
+
 .steps {
   list-style: none;
   margin: 0;
@@ -325,6 +376,8 @@ button.icon {
 }
 
 .step-toggle {
+  /* Holds the hidden status, which would otherwise make the whole panel scroll. */
+  position: relative;
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -336,6 +389,8 @@ button.icon {
 }
 
 .step-icon {
+  display: flex;
+  align-self: center;
   width: 14px;
   flex-shrink: 0;
   color: var(--text-muted);
@@ -348,6 +403,23 @@ button.icon {
 .step.error .step-icon,
 .step-error {
   color: var(--danger);
+}
+
+/* Only while the reply streams: a stopped task leaves its last step running. */
+.message[aria-busy='true'] .step.running .step-icon {
+  animation: step-spin 1s linear infinite;
+}
+
+@keyframes step-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message[aria-busy='true'] .step.running .step-icon {
+    animation: none;
+  }
 }
 
 .step-title {
@@ -364,6 +436,36 @@ button.icon {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 45%;
+}
+
+/* Why a step failed, whole at any width: on its own line, under the title. */
+.step.error .step-toggle {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.step.error .step-title,
+.step-reason {
+  /* The row without the icon and its gap, so that a long title stays beside the icon. */
+  max-width: calc(100% - 22px);
+}
+
+.step-reason {
+  flex: 0 0 100%;
+  margin-left: 22px;
+  color: var(--text-muted);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* Text for a screen reader only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .step-detail {
@@ -481,6 +583,13 @@ button.icon[aria-pressed='true']:hover:not(:disabled) {
 
 .panel-view:focus {
   outline: none;
+}
+
+/* The view starts its entrance 12px low. Clipped here, that can't make the
+   page taller and scroll it. Clipping .panel-body would cut the view's shadow
+   over the header. With no view open, a short panel still has to scroll. */
+.panel:has(.panel-view) {
+  overflow: clip;
 }
 
 @keyframes panel-view-in {
@@ -770,6 +879,8 @@ button.icon[aria-pressed='true']:hover:not(:disabled) {
 }
 
 .attachment {
+  /* Holds the hidden kind of file. */
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -779,6 +890,10 @@ button.icon[aria-pressed='true']:hover:not(:disabled) {
   background: var(--bg-raised);
   padding: 2px 2px 2px 8px;
   min-width: 0;
+}
+
+.attachment > svg {
+  flex: none;
 }
 
 .attachment.warn {
@@ -794,13 +909,35 @@ button.icon[aria-pressed='true']:hover:not(:disabled) {
   flex-shrink: 1;
 }
 
+/* The details give way before the name: they start at 64px and grow into the
+   space the name leaves, up to the width of their text. */
 .attachment-meta {
   color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
+  flex: 1 0 64px;
+  max-width: max-content;
   margin-left: auto;
 }
 
+/* The warning is never cut. Only the details after it give way. */
+.attachment.warn .attachment-meta {
+  display: grid;
+  grid-template-columns: max-content minmax(0, max-content);
+  min-width: min-content;
+}
+
+.attachment-meta-rest {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  /* Keeps the space in front of the separator. */
+  white-space: pre;
+}
+
 .attachment-remove {
+  display: grid;
+  place-items: center;
   width: 24px;
   height: 24px;
   padding: 0;
@@ -816,6 +953,38 @@ button.icon[aria-pressed='true']:hover:not(:disabled) {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 4px;
+  /* No wider than the message, so a long name is cut. */
+  max-width: 100%;
+}
+
+/* Only the name gives way: the icon and the note keep their width. */
+.sent-attachments .page-chip {
+  /* Holds the hidden kind of file, which would otherwise make the panel scroll. */
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.sent-attachments svg {
+  flex: none;
+}
+
+.sent-attachment-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A flex row drops the space between the icon and the name. This puts it back. */
+.sent-attachment-name::before {
+  content: ' ';
+  white-space: pre;
+}
+
+/* Keeps the space in front of the note. */
+.sent-attachment-note {
+  flex: none;
+  white-space: pre;
 }
 
 .composer .notice {
@@ -874,6 +1043,8 @@ button.icon[aria-pressed='true']:hover:not(:disabled) {
   margin: 0;
   padding: 0;
   display: grid;
+  /* No wider than the panel, so a long title is cut. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 }
 

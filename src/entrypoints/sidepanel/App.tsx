@@ -5,7 +5,7 @@ import { toModelMessages, type PageContext } from '../../agent/conversation.ts';
 import { resolveModes } from '../../agent/modes.ts';
 import { attachmentTokens, fileBudgetChars, fitAttachments } from '../../files/attachments.ts';
 import { getOllamaCapabilities } from '../../providers/ollama.ts';
-import { getTargetTab, readPage } from '../../browser/page-text.ts';
+import { getTargetTab, PageReadError, readPage } from '../../browser/page-text.ts';
 import { ensureServerOriginRule } from '../../browser/server-origin.ts';
 import { listModels } from '../../providers/openai.ts';
 import {
@@ -19,8 +19,17 @@ import { isAgentTurn } from '../../agent/conversation.ts';
 import { listShortcuts, watchShortcuts, type Shortcut } from '../../storage/shortcuts.ts';
 import { listSkills, watchSkills, type Skill } from '../../storage/skills.ts';
 import { listFiles, watchFiles, type SavedFile } from '../../storage/files.ts';
+import {
+  ClockIcon,
+  FolderIcon,
+  GearIcon,
+  PageIcon,
+  PlusIcon,
+  RecordIcon,
+} from '../../ui/icons.tsx';
 import { SavedFiles } from '../../ui/SavedFiles.tsx';
 import { invokedSkill } from '../../agent/skills.ts';
+import { plural } from '../../tools/plural.ts';
 import type { DemoStep } from '../../workflows/demo.ts';
 import {
   DEMO_START,
@@ -33,6 +42,7 @@ import { Composer } from './Composer.tsx';
 import { DemoDraft } from './DemoDraft.tsx';
 import { History } from './History.tsx';
 import { Message } from './Message.tsx';
+import { MessageList } from './MessageList.tsx';
 import { PanelView } from './PanelView.tsx';
 import { RunningTasks } from './RunningTasks.tsx';
 import { useChat } from './useChat.ts';
@@ -46,6 +56,13 @@ const PANEL_TAB = panelTabId(location.search);
 async function targetTab() {
   if (PANEL_TAB === null) return getTargetTab();
   return browser.tabs.get(PANEL_TAB).catch(() => undefined);
+}
+
+/** Why the page can't be read. A `PageReadError` is written for the person; anything else is wrapped. */
+function pageErrorText(err: unknown): string {
+  if (err instanceof PageReadError) return err.message;
+  const detail = err instanceof Error ? err.message : String(err);
+  return `Eves couldn't read this page. Try again. (${detail})`;
 }
 
 function openSettings() {
@@ -87,7 +104,9 @@ function ModelPicker({ settings }: { settings: Settings }) {
 /**
  * Ask or Auto for browse mode. Auto lets the agent act without asking on
  * sites you haven't set; it is the "Other sites" permission in the settings.
- * Blocked sites stay blocked, and risky actions are still confirmed.
+ * Blocked sites stay blocked, and Eves still asks when it notices a step that
+ * enters a password, uploads a file or clicks a button that says buy, delete or
+ * send, if that setting is on.
  */
 function ApprovalSwitch({ settings }: { settings: Settings }) {
   const current = settings.permissions.defaultPolicy;
@@ -102,8 +121,8 @@ function ApprovalSwitch({ settings }: { settings: Settings }) {
           className={policy === 'allow' ? 'auto' : undefined}
           title={
             policy === 'ask'
-              ? 'Ask before clicking, typing or pressing keys on sites you have not allowed'
-              : 'Act without asking on sites you have not set. Blocked sites stay blocked, and risky actions are still confirmed if that setting is on.'
+              ? "Ask before clicking, typing or pressing keys on sites you haven't allowed"
+              : "Act without asking on sites you haven't set. Blocked sites stay blocked, and Eves still asks when it notices a step that enters a password, uploads a file or clicks a button that says buy, delete or send, if that setting is on."
           }
           onClick={() => void updateSettings({ permissions: { defaultPolicy: policy } })}
         >
@@ -149,7 +168,6 @@ export function App() {
   const chat = useChat({ vision, tabId: PANEL_TAB });
   const attachments = useAttachments();
   const [dragging, setDragging] = useState(false);
-  const listRef = useRef<HTMLDivElement>(null);
   // "Ask about this page": attach the current tab's text to the next message.
   const [attachPage, setAttachPage] = useState(false);
   const [pageTitle, setPageTitle] = useState('');
@@ -208,17 +226,6 @@ export function App() {
     return watchSettings(setSettings);
   }, []);
 
-  // Follow the reply as it streams, unless the user has scrolled up.
-  const lastTurn = chat.turns.at(-1);
-  const lastLength =
-    lastTurn?.role === 'assistant' ? lastTurn.content.length + lastTurn.reasoning.length : 0;
-  useEffect(() => {
-    const el = listRef.current;
-    if (!el) return;
-    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
-    if (nearBottom) el.scrollTop = el.scrollHeight;
-  }, [chat.turns.length, lastLength]);
-
   useEffect(() => {
     if (view !== null) return;
     const target = focusAfterClose.current;
@@ -273,10 +280,12 @@ export function App() {
     if (withPage) {
       try {
         const tab = await targetTab();
-        if (!tab) throw new Error('No web page is open.');
+        if (!tab) {
+          throw new PageReadError("There's no web page to read. Open one and try again.");
+        }
         page = await readPage(tab, budget);
       } catch (err) {
-        setPageError(err instanceof Error ? err.message : String(err));
+        setPageError(pageErrorText(err));
         return false;
       }
     }
@@ -328,7 +337,7 @@ export function App() {
                   title={
                     mode === 'chat'
                       ? 'Chat with the model'
-                      : 'Let the model read and navigate pages to do a task'
+                      : 'Let Eves read and navigate pages to do a task'
                   }
                   onClick={() => void updateSettings({ mode })}
                 >
@@ -348,27 +357,19 @@ export function App() {
               chat.clear();
             }}
           >
-            ＋
+            <PlusIcon size={18} />
           </button>
           <button
             type="button"
             className="ghost icon"
             title="Saved files"
-            aria-label="Files"
+            aria-label="Saved files"
             aria-pressed={view === 'files'}
             onClick={(e) => {
               toggleView('files', e.currentTarget);
             }}
           >
-            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
-              <path
-                d="M3.5 6.5a2 2 0 012-2h4l2 2.5h7a2 2 0 012 2v8.5a2 2 0 01-2 2h-13a2 2 0 01-2-2z"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <FolderIcon size={18} />
           </button>
           <button
             type="button"
@@ -380,7 +381,7 @@ export function App() {
               toggleView('history', e.currentTarget);
             }}
           >
-            ☰
+            <ClockIcon size={18} />
           </button>
           <button
             type="button"
@@ -389,7 +390,7 @@ export function App() {
             aria-label="Settings"
             onClick={openSettings}
           >
-            ⚙
+            <GearIcon size={18} />
           </button>
         </div>
       </header>
@@ -397,19 +398,23 @@ export function App() {
       <div className="panel-body">
         <div className="chat" inert={view !== null}>
           {configured && <RunningTasks sessionKey={chat.sessionKey.current} />}
-          <div className="messages" ref={listRef} aria-live="polite">
-            {demoSteps && (
-              <DemoDraft
-                steps={demoSteps}
-                onRun={(prompt, startUrl) => {
-                  setDemoSteps(null);
-                  chat.send(prompt, { mode: 'browse', ...(startUrl ? { startUrl } : {}) });
-                }}
-                onClose={() => {
-                  setDemoSteps(null);
-                }}
-              />
-            )}
+          <MessageList
+            turns={chat.turns}
+            draft={
+              demoSteps && (
+                <DemoDraft
+                  steps={demoSteps}
+                  onRun={(prompt, startUrl) => {
+                    setDemoSteps(null);
+                    chat.send(prompt, { mode: 'browse', ...(startUrl ? { startUrl } : {}) });
+                  }}
+                  onClose={() => {
+                    setDemoSteps(null);
+                  }}
+                />
+              )
+            }
+          >
             {!configured && (
               <div className="empty">
                 <h1>
@@ -428,11 +433,9 @@ export function App() {
                 </h1>
                 {browse ? (
                   <p className="muted">
-                    Give <strong>{settings.server.model}</strong> a task. It works in this tab and
-                    any tabs it opens, in a tab group named after the task, and{' '}
                     {settings.permissions.defaultPolicy === 'allow'
-                      ? 'acts without asking on sites you have not set (Auto).'
-                      : 'asks before acting on sites you have not allowed.'}
+                      ? "Give Eves a task. It acts without asking on sites you haven't set."
+                      : "Give Eves a task. It asks before acting on sites you haven't allowed."}
                   </p>
                 ) : (
                   <>
@@ -465,11 +468,11 @@ export function App() {
                 {...(i === lastIndex ? { onRetry: chat.retry } : {})}
               />
             ))}
-          </div>
+          </MessageList>
 
           <Composer
             disabled={!configured}
-            placeholder={browse ? 'What should Eves do?' : 'Ask anything'}
+            placeholder={browse ? 'What should Eves do?' : 'Ask Eves'}
             streaming={chat.streaming}
             onSend={(text) => send(text)}
             onAttach={(list) => void attachments.add(list)}
@@ -516,17 +519,16 @@ export function App() {
                 {blindImages.length > 0 && (
                   <p className="notice small" role="status">
                     {settings.server.model} can't see images, so{' '}
-                    {blindImages.map((f) => f.name).join(', ')}{' '}
-                    {blindImages.length === 1 ? 'is' : 'are'} not sent. Pick a model that accepts
-                    images, or set Screenshots to On in the settings if this one does.
+                    {blindImages.map((f) => f.name).join(', ')} won't be sent. Pick a model that
+                    accepts images, or set Screenshots to Always in the settings if this one does.
                   </p>
                 )}
                 {pendingTokens > contextBudget && (
                   <p className="notice small" role="status">
-                    With these files the conversation comes to about{' '}
-                    {Math.round(pendingTokens / 1000).toLocaleString()}K tokens, more than the{' '}
+                    With these files, this chat comes to about{' '}
+                    {Math.round(pendingTokens / 1000).toLocaleString()}K tokens, over the{' '}
                     {Math.round(contextBudget / 1000).toLocaleString()}K context budget. The server
-                    may drop the start of the conversation; start a new chat to keep it all.
+                    may drop the start of the chat. Start a new chat to avoid that.
                   </p>
                 )}
                 {recording && (
@@ -536,7 +538,7 @@ export function App() {
                       {recording.tabId === -1
                         ? 'The recorded tab was closed.'
                         : `Recording your steps in “${recording.title}”.`}{' '}
-                      {String(Math.max(recording.steps.length - 1, 0))} so far.
+                      {plural(Math.max(recording.steps.length - 1, 0), 'step', 'steps')} so far.
                     </span>
                     <button type="button" onClick={() => void stopRecording()}>
                       Stop recording
@@ -553,7 +555,7 @@ export function App() {
                         title="Do a task yourself while Eves watches, then save it as a shortcut"
                         onClick={() => void startRecording()}
                       >
-                        <span aria-hidden="true">●</span> Record a workflow
+                        <RecordIcon size={14} /> Record a shortcut
                       </button>
                     )}
                   </div>
@@ -563,6 +565,11 @@ export function App() {
                     <button
                       type="button"
                       className={`chip${attachPage ? ' on' : ''}`}
+                      aria-label={
+                        attachPage && pageTitle
+                          ? `Ask about this page: ${pageTitle}`
+                          : 'Ask about this page'
+                      }
                       aria-pressed={attachPage}
                       title={
                         attachPage
@@ -571,7 +578,7 @@ export function App() {
                       }
                       onClick={() => void toggleAttach()}
                     >
-                      <span aria-hidden="true">▤</span>{' '}
+                      <PageIcon size={14} />{' '}
                       {attachPage ? pageTitle || 'This page' : 'Ask about this page'}
                     </button>
                   </div>
@@ -598,7 +605,7 @@ export function App() {
         )}
         {view === 'files' && (
           <PanelView
-            title="Files"
+            title="Saved files"
             onClose={() => {
               closeView();
             }}

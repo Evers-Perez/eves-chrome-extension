@@ -9,16 +9,21 @@ elements, click, type, navigate, take screenshots and so on, in your Chrome.
 MCP client ⇄ eves-bridge mcp ⇄ socket ⇄ eves-bridge host ⇄ native messaging ⇄ Eves
 ```
 
-- **Your rules apply.** Every call goes through Eves's site permissions:
-  blocked sites stay blocked, sites set to "ask" ask before each action, and
-  risky actions (buying, deleting, sending, passwords, uploads) are always
-  confirmed. Since you may not be looking at the side panel, Eves asks with a
-  notification (Allow once / Deny); no answer in 10 minutes means no. The
-  side panel's Ask / Auto switch applies here too: in Auto, sites you haven't
-  set don't ask.
+- **Your rules apply.** Reading a page and acting on it follow Eves's site
+  permissions, and Eves goes by the site in the tab's address bar. Blocked
+  sites stay blocked. A connected app can also see the titles and addresses of
+  the tabs it works in. On sites set to "ask", Eves asks before it clicks or
+  types. By default, it also asks on every site when it notices a step that
+  enters a password, uploads a file, or clicks a button or link that says buy,
+  delete or send. It can miss some. Since you may not be looking at the side
+  panel, Eves asks with a notification (Allow once / Deny); no answer in 10
+  minutes means no. The side panel's Ask / Auto switch applies here too: in
+  Auto, sites you haven't set don't ask.
 - **Off by default.** Nothing listens until you turn it on in Eves's settings.
-- **Only you.** The bridge's socket and token live in a folder only your user
-  account can read (`~/.eves`), and every connection must present the token.
+- **Only you.** The bridge's socket and token live in a folder (`~/.eves`), and
+  every connection must present the token. On macOS and Linux, only your user
+  account can read that folder. On Windows, it has the permissions of the folder
+  it's in, which is your user folder unless you chose another.
 - **Its own tabs.** Calls work in a tab group named "Eves bridge", starting
   from the tab you have open. The page shows "Eves is working in this tab"
   with a Stop button while the bridge is in use, until a minute after the last
@@ -73,7 +78,7 @@ The MCP server lists the tools Eves offers, as Eves lists them: `read_page`,
 `tabs_create`, `switch_tab`, `click`, `type`, `form_input`, `key`, `scroll`,
 `hover`, `drag`, `upload_file`, `read_console_messages`,
 `read_network_requests`, `resize_window` and `batch`, plus `javascript` when
-"Let the model run JavaScript" is on. Screenshots come back as images.
+"Let Eves run JavaScript" is on. Screenshots come back as images.
 
 While the browser is closed or the bridge is off, the list is empty; the
 server notices when Eves comes back and tells the client the list changed.
@@ -82,7 +87,7 @@ server notices when Eves comes back and tells the client the list changed.
 
 | Eves's settings say                      | What to do                                                                  |
 | ---------------------------------------- | --------------------------------------------------------------------------- |
-| The bridge is not installed              | Run the install command, then restart the browser                           |
+| The bridge isn't installed               | Run the install command, then restart the browser                           |
 | Installed for a different extension id   | Run the install command again (unpacked builds can change id when moved)    |
 | Another browser profile is serving it    | Only one profile at a time; turn the bridge off in the other one            |
 | Connected, but the client lists no tools | Restart the MCP client, or check it runs the `mcp` command of the same file |

@@ -75,7 +75,7 @@ test('replays a recorded workflow with new values', async ({ context, extensionI
   await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
 
   // Demonstrate the form once.
-  await panel.getByRole('button', { name: 'Record a workflow' }).click();
+  await panel.getByRole('button', { name: 'Record a shortcut' }).click();
   await tab.bringToFront();
   await tab.getByLabel('Your name').click();
   await tab.keyboard.type('Grace Hopper');
@@ -91,7 +91,7 @@ test('replays a recorded workflow with new values', async ({ context, extensionI
   await panel.getByRole('button', { name: 'Stop recording' }).click();
 
   // Ask for the same workflow with different details, then run it.
-  const draft = panel.getByRole('region', { name: 'Recorded workflow' });
+  const draft = panel.getByRole('region', { name: 'New shortcut' });
   const prompt = draft.getByLabel('Steps for the model');
   const recorded = await prompt.inputValue();
   expect(recorded).toContain('Type "Grace Hopper" into the field "Your name".');
@@ -101,7 +101,7 @@ test('replays a recorded workflow with new values', async ({ context, extensionI
       .replace('grace@example.com', 'alan@example.com')
       .replace('Where is my order?', 'Do you sell slate?'),
   );
-  await draft.getByRole('button', { name: 'Run it now' }).click();
+  await draft.getByRole('button', { name: 'Run now' }).click();
 
   // Approve what the agent asks (sending the form is a risky action).
   const reply = panel.locator('.message.assistant').last();

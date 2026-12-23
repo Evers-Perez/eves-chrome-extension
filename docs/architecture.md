@@ -155,22 +155,24 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   required plan. A run watches the settings, so a switch mid-task applies
   from the next action, and the on-page indicator says when it is acting
   without asking.
-- **Gate** (`src/permissions/gate.ts`): every tool calls `authorize()` before
-  it touches a page. Blocked sites refuse everything, including reading.
+- **Gate** (`src/permissions/gate.ts`): tools call `authorize()` with the
+  tab's address before they read a page or act on it. A blocked site refuses
+  both, though the tab's title and address can still reach the model.
   Reading, scrolling, hovering and navigating need no approval elsewhere;
   clicking, typing, pressing keys, dragging and setting form fields ask on
   `ask` sites. The user can allow once, for the rest of the task, or always
   (saved to the site list). A refusal is a tool error the model reads and is
-  told not to work around.
+  told not to work around. A `ToolError` can carry a second text for the
+  person (`shown`), which the failed step shows in the panel.
 - **Risky actions** (`src/permissions/risk.ts`): a heuristic on the element's
   label, the field and the URL flags buying, paying, deleting, sending,
   subscribing, agreeing to terms, entering passwords or card details, and
-  acting on checkout pages. These are confirmed even on allowed sites, and
-  only "Allow once" is offered.
+  acting on checkout pages. When it flags a step and the setting is on, Eves
+  asks even on allowed sites, and offers only "Allow once". It can miss some.
 - **Plans** (`src/tools/propose-plan.ts`): with "ask for a plan" on, the
   model must call `propose_plan` (steps and sites) and the user approves it
   before any action; approved sites then skip per-action prompts, though
-  risky actions still ask.
+  Eves still asks about a step the heuristic flags, if that setting is on.
 - **Input** (`src/browser/debugger.ts`, `keys.ts`): clicks, typing, keys,
   scrolling and drags go through `chrome.debugger` (`Input.dispatch*`), so
   pages receive trusted events. The debugger is attached on the first
@@ -196,18 +198,19 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   debugger detaches. `Runtime.enable` replays console messages logged before
   collection started; requests made before that are missing, and the tool
   says so.
-- **JavaScript** (`src/tools/javascript.ts`): offered only when "Let the model
-  run JavaScript" is on (off by default). Code runs in the page's own context
+- **JavaScript** (`src/tools/javascript.ts`): offered only when "Let Eves run
+  JavaScript" is on (off by default). Code runs in the page's own context
   with `Runtime.evaluate`, with a 10 second limit; results come back as JSON,
   cut at 10,000 characters. It counts as an action, so on sites set to ask,
-  the user sees and approves each script.
+  Eves asks before it runs a script, unless the person already approved the
+  site for the task or approved a plan that covers it.
 - **Window size** (`src/tools/resize-window.ts`): `windows.update` on the
   agent tab's window.
 - **Uploads** (`src/tools/upload.ts`): the file is one the user attached to
   the task, text the model wrote, a download (up to 10 MB, fetched without
   cookies, and refused from blocked sites), or a screenshot. It is built in the page's isolated world and set on
   a file input with `DataTransfer`, or dropped on a drop zone. Uploads always
-  count as risky, so each one is confirmed.
+  count as risky, so Eves asks about each one while that setting is on.
 - **Recordings** (`src/browser/recorder.ts`, `src/lib/gif.ts`): while the
   model records, a frame of the tab is taken after each step and captioned
   with it, kept as a JPEG. On stop (or when the run ends) the frames are
@@ -247,7 +250,7 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   file with what the model reads (text, or a downscaled image) and the
   original bytes, for uploads and downloads. Up to 10 MB per file and 200 MB
   in all. Clearing the history leaves them alone.
-- **Files view** (`src/ui/SavedFiles.tsx`): the same component in the side
+- **Saved files** (`src/ui/SavedFiles.tsx`): the same component in the side
   panel (a `PanelView`, like History) and on the settings page. Files are
   read with the same code as attachments; an attached file can also be saved
   from its chip.
@@ -258,14 +261,14 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   only names and descriptions, and `read_saved_file` returns a file's text
   (cut to the file budget) or, for models that can see, its image. Chat
   offers the tool only when something is pinned; each file read shows as
-  "Used file" above the reply. `upload_file` can also take `saved_file`, so
-  a browse task can upload any saved file, with approval.
+  "Used saved file" above the reply. `upload_file` can also take
+  `saved_file`, so a browse task can upload any saved file, with approval.
 
 ## Skills
 
 - **Format** (`src/skills/format.ts`): a `SKILL.md` with a front matter
   header (`name`, `description`, and `disable-model-invocation` for "only
-  when I type it"), then Markdown instructions, plus text reference files
+  when you type /name"), then Markdown instructions, plus text reference files
   beside it. Other header keys are ignored, so skills written for other
   agents import as they are. Imports keep only text files; scripts and
   binaries are listed as left out. `src/skills/zip.ts` reads stored and
@@ -273,7 +276,7 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   ones.
 - **Storage** (`src/storage/skills.ts`): one `chrome.storage.local` item,
   sorted by name. Skills and shortcuts share names, so `/name` is never
-  ambiguous. Three example skills are added once, as "only when I type it",
+  ambiguous. Three example skills are added once, as "only when you type /name",
   so they show the format without changing any conversation.
 - **Chosen with `/`**: the composer offers shortcuts and skills in one menu.
   Choosing a skill puts `/name ` in the box; on send, the skill's
@@ -292,7 +295,7 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   files or a skill they chose), the panel sends `saveSkill` with
   `chat.start` and chat offers `save_skill`. It adds a new skill through
   `saveSkill`, with the same checks as the settings page, and never
-  replaces one. It is saved as "only when I type it", so text the model
+  replaces one. It is saved as "only when you type /name", so text the model
   read can't make it run by itself. The panel watches the skills item, so
   the new skill is in the `/` menu at once; the reply shows "Saved skill:
   /name". Browse mode doesn't offer it.
@@ -318,7 +321,7 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   tab. Its tab gets a session holding its conversation, so opening the panel
   there shows the run.
 - **Notifications** (`src/workflows/notify.ts`): unattended runs ask for
-  approval with a notification (Allow once / Deny, or Approve plan / Reject)
+  approval with a notification (Allow once / Deny, or Approve plan / Deny)
   as well as in any panel showing the conversation. Unanswered requests are
   denied after 10 minutes. A notification also reports the result; clicking
   it opens the conversation in a tab (`sidepanel.html?conversation=<id>`).
@@ -328,9 +331,10 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   `demo-recorder.ts`, `demo.ts`): a script in the recorded tab (re-injected
   after each page load) reports trusted clicks, typing, selections,
   checkboxes and Enter presses, described by role and label; URL changes
-  are recorded too. Password values are never recorded. Steps are kept in
-  session storage, through a queue so quick bursts are not lost. On stop
-  they become an editable prompt and start page, saved as a browse shortcut.
+  are recorded too. The value of a password field is left out while the page
+  hides it. Steps are kept in session storage, through a queue so quick bursts
+  are not lost. On stop they become an editable prompt and start page, saved
+  as a browse shortcut.
 
 ## Release (Phase 6)
 

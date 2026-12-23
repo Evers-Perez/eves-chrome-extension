@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Eves icons</title>
+    <style>
+      /* The colours are copied from src/ui/base.css. */
+      .light {
+        color-scheme: light;
+        --bg: #fbf6ea;
+        --bg-subtle: #f3ebd8;
+        --bg-raised: #fffcf4;
+        --border: #e2d7bd;
+        --text: #0f2a1c;
+        --text-muted: #5b6a5f;
+        --accent: #0d5a37;
+        --accent-text: #fcefd3;
+        --accent-soft: #e3ecd9;
+        --danger: #b3261e;
+        --ok: #1d6b3f;
+      }
+      .dark {
+        color-scheme: dark;
+        --bg: #012e1b;
+        --bg-subtle: #043822;
+        --bg-raised: #07402a;
+        --border: #1d5a3f;
+        --text: #fcefd3;
+        --text-muted: #c2c4aa;
+        --accent: #f3d9a0;
+        --accent-text: #012e1b;
+        --accent-soft: #15513a;
+        --danger: #ff9a8a;
+        --ok: #8fd9a8;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.5 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+      }
+      .themes {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 448px), 1fr));
+      }
+      .theme,
+      .intro,
+      .toolbar {
+        padding: 24px;
+      }
+      .theme {
+        background: var(--bg);
+        color: var(--text);
+        min-width: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        margin: 0;
+        line-height: 1.3;
+      }
+      h1 {
+        font-size: 22px;
+      }
+      h2 {
+        font-size: 18px;
+      }
+      h3 {
+        font-size: 14px;
+        margin: 32px 0 8px;
+      }
+      p {
+        margin: 4px 0 0;
+        max-width: 65ch;
+      }
+      .label {
+        font-size: 12px;
+        color: var(--text-muted);
+        margin: 12px 0 4px;
+      }
+
+      /* The set */
+      .set {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+        gap: 16px 8px;
+      }
+      .set div {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .set span {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      /* From here on: the panel's own rules, with the changes in icons.md. */
+      button,
+      select {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+        border: 1px solid var(--border);
+        background: var(--bg-raised);
+        border-radius: 8px;
+        padding: 6px 12px;
+      }
+      button:hover:not(:disabled) {
+        border-color: var(--text-muted);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      button:focus-visible,
+      select:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      button.ghost {
+        border-color: transparent;
+        background: transparent;
+      }
+      button.ghost:hover:not(:disabled) {
+        background: var(--bg-subtle);
+        border-color: transparent;
+      }
+      button.icon {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        line-height: 1;
+        display: grid;
+        place-items: center;
+      }
+      button.icon[aria-pressed='true'],
+      button.icon[aria-pressed='true']:hover:not(:disabled) {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+      }
+      .frame {
+        container-type: inline-size;
+        max-width: 100%;
+        outline: 1px solid var(--border);
+        overflow: hidden;
+      }
+      .frame.drag {
+        resize: horizontal;
+        min-width: 320px;
+        padding-bottom: 14px;
+      }
+      .panel-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--border);
+      }
+      .panel-header .title {
+        font-weight: 600;
+        padding-left: 4px;
+      }
+      .model-picker {
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 70%;
+        text-overflow: ellipsis;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        background: transparent;
+        font-weight: 600;
+        padding: 4px 6px;
+      }
+      .header-actions {
+        flex: none;
+        display: flex;
+        gap: 2px;
+      }
+      .mode-switch {
+        display: inline-flex;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 2px;
+        margin-right: 4px;
+      }
+      .mode-switch button {
+        border: none;
+        background: transparent;
+        padding: 2px 10px;
+        font-size: 12px;
+        border-radius: 6px;
+        color: var(--text-muted);
+      }
+      .mode-switch button[aria-checked='true'] {
+        background: var(--accent-soft);
+        color: var(--text);
+        font-weight: 600;
+      }
+      /* A container query here, so that each frame acts as its own panel.
+         In the product it is @media (max-width: 380px). */
+      @container (max-width: 380px) {
+        .panel-header {
+          flex-wrap: wrap;
+          row-gap: 4px;
+        }
+        .model-picker {
+          max-width: 100%;
+        }
+        .model-picker + .header-actions {
+          flex: 1 0 100%;
+        }
+        .model-picker + .header-actions .mode-switch {
+          margin-right: auto;
+        }
+      }
+      .view-bar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--border);
+        background: var(--bg-raised);
+      }
+      .view-bar strong {
+        font-size: 15px;
+      }
+      .composer-box {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 6px 6px 6px 12px;
+        background: var(--bg-raised);
+        margin-top: 6px;
+      }
+      .composer-box span {
+        flex: 1;
+        padding: 4px 0;
+        color: var(--text-muted);
+      }
+      .attach {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        flex-shrink: 0;
+        margin-left: -6px;
+        display: grid;
+        place-items: center;
+        color: var(--text-muted);
+      }
+      .send {
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border-radius: 50%;
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+      }
+      .send.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-text);
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .chip,
+      .page-chip {
+        font-size: 12px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 2px 10px;
+        color: var(--text-muted);
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .page-chip {
+        padding: 1px 10px;
+      }
+      .chip.on {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        color: var(--text);
+      }
+      .chip svg,
+      .page-chip svg {
+        vertical-align: -3px;
+      }
+      .thinking-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 2px 6px;
+        margin-left: -6px;
+        color: var(--text-muted);
+        font-size: 13px;
+      }
+      .steps {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .step-toggle {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        width: 100%;
+        text-align: left;
+        padding: 3px 6px;
+        margin-left: -6px;
+        font-size: 13px;
+      }
+      .step-icon {
+        width: 14px;
+        flex-shrink: 0;
+        display: flex;
+        align-self: center;
+        color: var(--text-muted);
+      }
+      .step.done .step-icon {
+        color: var(--ok);
+      }
+      .step.error .step-icon {
+        color: var(--danger);
+      }
+      .step-summary {
+        margin-left: auto;
+        color: var(--text-muted);
+        font-size: 12px;
+      }
+      .message[aria-busy='true'] .step.running .step-icon {
+        animation: step-spin 1s linear infinite;
+      }
+      @keyframes step-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .message[aria-busy='true'] .step.running .step-icon {
+          animation: none;
+        }
+      }
+      .attachment {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg-raised);
+        padding: 2px 2px 2px 8px;
+        margin-bottom: 4px;
+      }
+      .attachment > svg {
+        flex: none;
+      }
+      .attachment b {
+        font-weight: 500;
+      }
+      .attachment span {
+        color: var(--text-muted);
+        margin-left: auto;
+      }
+      .attachment-remove {
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid var(--border);
+        background: var(--bg-raised);
+        padding: 8px 4px 8px 13px;
+      }
+      .row + .row {
+        border-top: 0;
+      }
+      .row > div {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+      .row small {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+      .saved-file-icon {
+        display: flex;
+        color: var(--text-muted);
+      }
+
+      /* The toolbar icon */
+      .toolbar {
+        background: #fff;
+        color: #202124;
+        border-top: 1px solid #dadce0;
+      }
+      .toolbar.night {
+        background: #202124;
+        color: #e8eaed;
+      }
+      .toolbar ul {
+        list-style: none;
+        margin: 12px 0 0;
+        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px 32px;
+      }
+      .toolbar li {
+        font-size: 12px;
+      }
+      .toolbar li div {
+        display: flex;
+        align-items: flex-end;
+        gap: 12px;
+        margin-bottom: 4px;
+      }
+      .zoom {
+        image-rendering: pixelated;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="intro light">
+      <h1>Eves icons</h1>
+      <p>
+        The set in <a href="icons.md">icons.md</a>, at the sizes the side panel uses, in both
+        themes. Point at a button or tab to it to see its other states.
+      </p>
+    </header>
+    <main>
+      <div class="themes">
+        <section class="theme light" aria-label="Light theme"></section>
+        <section class="theme dark" aria-label="Dark theme"></section>
+      </div>
+      <section class="toolbar" aria-label="Toolbar icon on a light toolbar"></section>
+      <section class="toolbar night" aria-label="Toolbar icon on a dark toolbar"></section>
+    </main>
+
+    <script>
+      const LINES = {
+        PlusIcon: 'M12 5v14M5 12h14',
+        FolderIcon: 'M3 7a2 2 0 0 1 2-2h4l3 3h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',
+        ClockIcon: 'M21 12a9 9 0 1 1-18 0a9 9 0 0 1 18 0zM12 7v5l3 2',
+        GearIcon:
+          'M9.49 5.46L9.81 2.5A9.75 9.75 0 0 1 14.19 2.5L14.51 5.46A7 7 0 0 1 16.41 6.56L19.13 5.35A9.75 9.75 0 0 1 21.32 9.15L18.91 10.9A7 7 0 0 1 18.91 13.1L21.32 14.85A9.75 9.75 0 0 1 19.13 18.65L16.41 17.44A7 7 0 0 1 14.51 18.54L14.19 21.5A9.75 9.75 0 0 1 9.81 21.5L9.49 18.54A7 7 0 0 1 7.59 17.44L4.87 18.65A9.75 9.75 0 0 1 2.68 14.85L5.09 13.1A7 7 0 0 1 5.09 10.9L2.68 9.15A9.75 9.75 0 0 1 4.87 5.35L7.59 6.56A7 7 0 0 1 9.49 5.46ZM15 12a3 3 0 1 1-6 0a3 3 0 0 1 6 0z',
+        ArrowLeftIcon: 'M19 12H5M11 6l-6 6 6 6',
+        ArrowUpIcon: 'M12 19V5M6 11l6-6 6 6',
+        PaperclipIcon:
+          'M20.02 12.95L13.31 19.67A5.5 5.5 0 0 1 5.53 11.89L12.95 4.47A3.65 3.65 0 0 1 18.12 9.63L11.4 16.35A1.8 1.8 0 0 1 8.85 13.8L14.86 7.79',
+        CloseIcon: 'M6 6l12 12M18 6L6 18',
+        CheckIcon: 'M5 13l4 4L19 7',
+        SpinnerIcon: 'M21 12a9 9 0 1 1-9-9',
+        ChevronRightIcon: 'M9 6l6 6-6 6',
+        ChevronDownIcon: 'M6 9l6 6 6-6',
+        PageIcon: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM9 12h6M9 16h6',
+        ImageIcon:
+          'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8 9.5h.01M4 18l8.5-7.5L20 17',
+      };
+      const SOLIDS = {
+        StopIcon: 'M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z',
+        RecordIcon: 'M19 12a7 7 0 1 1-14 0a7 7 0 0 1 14 0z',
+      };
+      const STROKE = 2;
+
+      function icon(name, size) {
+        const solid = name in SOLIDS;
+        const paint = solid
+          ? 'fill="currentColor"'
+          : `fill="none" stroke="currentColor" stroke-width="${STROKE}" stroke-linecap="round" stroke-linejoin="round"`;
+        return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" ${paint} aria-hidden="true" focusable="false"><path d="${(solid ? SOLIDS : LINES)[name]}"/></svg>`;
+      }
+
+      const ORDER = [
+        'PlusIcon',
+        'FolderIcon',
+        'ClockIcon',
+        'GearIcon',
+        'ArrowLeftIcon',
+        'ArrowUpIcon',
+        'StopIcon',
+        'PaperclipIcon',
+        'CloseIcon',
+        'CheckIcon',
+        'SpinnerIcon',
+        'ChevronRightIcon',
+        'ChevronDownIcon',
+        'PageIcon',
+        'ImageIcon',
+        'RecordIcon',
+      ];
+
+      const LONG = 'hf.co/unsloth/Qwen3-30B-A3B-Instruct-GGUF:Q4_K_M';
+
+      function headerButton(label, title, name, extra = '') {
+        return `<button type="button" class="ghost icon" aria-label="${label}" title="${title}" ${extra}>${icon(name, 18)}</button>`;
+      }
+
+      /** The panel's header. `mode` is null before a server is connected. */
+      function header(mode, { model = 'qwen3:27b', view = null, empty = false } = {}) {
+        const left = mode
+          ? `<select class="model-picker" aria-label="Model"><option>${model}</option></select>`
+          : '<span class="title">Eves</span>';
+        const radio = (name) =>
+          `<button type="button" role="radio" aria-checked="${mode === name}">${name}</button>`;
+        const modes = mode
+          ? `<div class="mode-switch" role="radiogroup" aria-label="Mode">${radio('Chat')}${radio('Browse')}</div>`
+          : '';
+        return `<div class="panel-header">${left}<div class="header-actions">${modes}${headerButton('New chat', 'New chat', 'PlusIcon', empty ? 'disabled' : '')}${headerButton('Files', 'Saved files', 'FolderIcon', `aria-pressed="${view === 'files'}"`)}${headerButton('History', 'History', 'ClockIcon', `aria-pressed="${view === 'history'}"`)}${headerButton('Settings', 'Settings', 'GearIcon')}</div></div>`;
+      }
+
+      function frame(label, width, content, drag = false) {
+        return `<p class="label">${label}</p><div class="frame${drag ? ' drag' : ''}" style="width:${width}px">${content}</div>`;
+      }
+
+      function step(status, name, title, summary) {
+        return `<li class="step ${status}"><button type="button" class="ghost step-toggle"><span class="step-icon">${icon(name, 14)}</span><span>${title}</span><span class="step-summary">${summary}</span></button></li>`;
+      }
+
+      function composer(button) {
+        return `<div class="composer-box"><button type="button" class="ghost attach" aria-label="Attach files">${icon('PaperclipIcon', 18)}</button><span>Ask anything</span>${button}</div>`;
+      }
+
+      function attachment(name, file, detail) {
+        return `<div class="attachment">${icon(name, 14)}<b>${file}</b><span>${detail}</span><button type="button" class="ghost attachment-remove" aria-label="Remove ${file}">${icon('CloseIcon', 14)}</button></div>`;
+      }
+
+      function savedFile(name, file, detail) {
+        return `<div class="row"><span class="saved-file-icon">${icon(name, 14)}</span><div>${file}<small>${detail}</small></div></div>`;
+      }
+
+      function theme(name) {
+        const set = ORDER.map(
+          (n) => `<li><div>${icon(n, 48)}${icon(n, 18)}${icon(n, 14)}</div><span>${n}</span></li>`,
+        ).join('');
+        return `
+          <h2>${name}</h2>
+          <h3>The set, at 48, 18 and 14 px</h3>
+          <ul class="set">${set}</ul>
+
+          <h3>Header, one row above 380 px</h3>
+          ${frame('400 px, Chat, nothing to clear yet', 400, header('Chat', { empty: true }))}
+          ${frame('400 px, Browse, a long model name', 400, header('Browse', { model: LONG }))}
+          ${frame('400 px, History open', 400, header('Browse', { view: 'history' }))}
+
+          <h3>Header, two rows at 380 px and below</h3>
+          ${frame('320 px, Chat', 320, header('Chat'))}
+          ${frame('320 px, Browse, a long model name', 320, header('Browse', { model: LONG }))}
+          ${frame('320 px, Files open', 320, header('Chat', { view: 'files' }))}
+          ${frame('320 px, before a server is connected', 320, header(null, { empty: true }))}
+          ${frame('Drag the bottom right corner to change the width', 400, header('Browse'), true)}
+
+          <h3>Back button, 18 px</h3>
+          <div class="view-bar">${headerButton('Back to chat', 'Back to chat (Esc)', 'ArrowLeftIcon')}<strong>History</strong></div>
+
+          <h3>Composer: 18 px in the buttons, 14 px in the chips</h3>
+          <div class="chips">
+            <button type="button" class="chip">${icon('PageIcon', 14)} Ask about this page</button>
+            <button type="button" class="chip on" aria-pressed="true">${icon('PageIcon', 14)} Rocks for every otter</button>
+            <button type="button" class="chip">${icon('RecordIcon', 14)} Record a workflow</button>
+          </div>
+          ${composer(`<button type="button" class="send primary" aria-label="Send">${icon('ArrowUpIcon', 18)}</button>`)}
+          ${composer(`<button type="button" class="send primary" aria-label="Send" disabled>${icon('ArrowUpIcon', 18)}</button>`)}
+          ${composer(`<button type="button" class="send" aria-label="Stop">${icon('StopIcon', 18)}</button>`)}
+
+          <h3>Thinking and steps, 14 px</h3>
+          <div><button type="button" class="ghost thinking-toggle" aria-expanded="false">Thought for 1 s ${icon('ChevronRightIcon', 14)}</button></div>
+          <div><button type="button" class="ghost thinking-toggle" aria-expanded="true">Thought for 1 s ${icon('ChevronDownIcon', 14)}</button></div>
+          <div class="message" aria-busy="true"><ol class="steps">
+            ${step('done', 'CheckIcon', 'Read the text', 'done')}
+            ${step('error', 'CloseIcon', 'Click', 'failed')}
+            ${step('running', 'SpinnerIcon', 'Go to', 'running')}
+          </ol></div>
+          <div class="message" aria-busy="false"><ol class="steps">
+            ${step('running', 'SpinnerIcon', 'Go to', 'running, with reduced motion or after Stop')}
+          </ol></div>
+
+          <h3>Files, 14 px</h3>
+          ${attachment('PageIcon', 'notes.md', '7 B')}
+          ${attachment('ImageIcon', 'photo.png', '70 B')}
+          <div class="chips" style="margin:12px 0">
+            <div class="page-chip">${icon('PageIcon', 14)} Rocks for every otter</div>
+            <div class="page-chip">${icon('PageIcon', 14)} notes.md</div>
+            <div class="page-chip">${icon('ImageIcon', 14)} photo.png</div>
+          </div>
+          ${savedFile('PageIcon', 'notes.md', 'Text · 7 B')}
+          ${savedFile('ImageIcon', 'photo.png', 'Image · 70 B')}
+
+          <h3>History row, 18 px</h3>
+          <div class="row"><div>Which rock is cheapest?<small>4:19 PM</small></div><button type="button" class="ghost icon" aria-label="Delete" title="Delete">${icon('CloseIcon', 18)}</button></div>`;
+      }
+
+      const TOOLBAR = {
+        now16:
+          'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABfklEQVR42mNg1JNmYNSTtmTUkz7EqCf9m1FP+j8B/BuqFqSHAaTZglFP+gdeTfoy2MRBeixABhwkwlZc+CADkc7G6R0GbBLM+jL/5d2M/nOYKBA0BMUA83Dn/+u3zv1/+eLO/zv2LP2f35IHDQMiDFB0N/6/Y8+S/4/vHf2v4WPxX87V8L+gtfp/dR8LMD+zLvO/R2rA/yVrp/2furAL0wBOE8X/SZUp/589OP5/74EV/2NK4v/furbvf3RJ/P+Dh1f/75ze+H/u8gn/z53d+t88wgXTgMii2P/vn5/7X9ld9p/HTBnsotvX9/+fsbj3/5Fj6/6XdhT9r+wu/d8+rQFMw7wFN0DIWuP/0/vH/hsG2/8v7yz+v3Pv0v/7Dq78H1eW+L9tav3//QdX/d+ycyHY0ODcCCQDdBEBcunCjv/f3175v2j1lP/CNpr/mQ1kUWPHQPa/gJUa7lhgM5L/z22mjBnyBGIBe0LSR8N4EhLFSZlwZsKOv8MyE0XZGQDehYXsjFyV9gAAAABJRU5ErkJggg==',
+        now32:
+          'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEGElEQVR42sVXbUxTZxTuNe6HTBdjspl4Wx1+DDL0XhAQRZ0IAzdEcUVMkCibKESjxvgZdNGouKGIbirRgaI44/xgU7RgMDikFmeRFkFa0UwUVMSPtpj4gfjjMe+725vW3pZSmvHjpDe9557nec/7vOc9R8ZwrIzhWEawPgzHJjIcW8pwrIXhWHjJzELMRAGDseLKhAdiQxmO1XgR1JlVMRyr+JAA+aO5R4F5+X/mnj/BklsJkJRc6fHKeMHc/0ZNsAmBhP8h7c5MSQioepGAihAw9SIBs8xre857FkfWi6vvPoF+Ib4YOzsCselKKL4OtF857yQrXWRKxoxxDRo+Nxo7DmyBVluM189v4l37LWpPH1xH30CFPQjvxQwooniUV/whAnZYjNh3ZAe+WTQLvxflQq8vddSEB1qQJDBwwhdoNJTjcfM1VF4pwrsXjcjJyxQB1m5fhSFTOWkCHItBE/3hE+pLn6NTZ6Ki8iQuq0+BV0522B5JAisyl8P0qAYhsyPw8F4VfR4U7mfnMyBsJORRgTRI/vHd+O1YDj4KGor9R7Px1mzAg7saBCdG4OWzOuQd24W62gs0g25lwHdaMELnRGJBxkKa/uN/HcCSTUvwp+oQVGWFCJ8bg9b7/+Cy+jT1LzjxK24b/8ZPuZvwsOkqJiVPo99l7d9MfxduSMOu/G3wnzHBfQ0QEjf0paIGiN3/V4PU9YswLDoIby1GVGuLqW9NjQpnSwvw6lk9MrLXYGfeVjTUXwQbycP0SIcnLdXwmx7mRAMSpyBl7Q80GAElOliTtQoB8RPtfCytOuh1JRgVOw6d7UbkFmZTrTTdUaPo/EHIo3gkrZyHpJXz0dl+C1rtOckC5pCBwVMCYG7Vob6uTEyj7fvR8ZMwZ0UyGg2XqP1S8DOKLxzGttyNlEBMajz68HLk5Gei5a4GfYMUqLp6hsZSCJpxSaB/2Eh69kvKCulH36Z9J76buTgRlsd6lFecoKBvTA1ob6uFf9x4pP2YTv0JKV2NCvfuVKLDbMCegiy8aKulW+ET4utQlJxq4EmLlgYkafw8Jhh7D29Hp8VAQSO/j0Py6hRamFLWLaD+H48bgdPn8imBjbsz6P433a6kMUhGE5YlOauEQyClg7bma4L4jKIIiZji0hNEH5/Q4S6LDyndQQlT8Mn4US4KEQGXILB081J0mBuEsluNnXmZ+OyrAOma3lU75vIu4KQJEPt08pfwiw2jBabrftCqcLn7rdoYT65jK5iX+gOZx42I7WqtW+DhbWhyG9jh5pM7Xsd891uy891adQ/aL2dNqdIrwTxrSJTWwUTtdvq9Z+JgwnQ5mtn1fd04826OZozNcFrlla1w7aOxGU5lttOx7XheIozUzmvBBwXFVUETYpXYjOci7nsptBf61+K2KAAAAABJRU5ErkJggg==',
+        new16:
+          'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAB+UlEQVR42mNg1JNmYNSTtmTUkz7EqCf9h1FP+j8B/BuqFqSHAaTZglFP+gcuDSwGsv/1Am3/x5Ul/q/tr/ifWJn8n9lA9j9UjwXIgIPomjhNFP8nVST/37x9wf93z87+//3hOgR/hGC3ZH+Y2oMMUCfBNZuFO/2/c2M/RPGH6/9/vb/2v2VK3X+9ANv/abXp/18+PvVfwkEH7h0GZM3KHib/3zw9/f/OjQP/t+9Z+v/3xxv/ZyzugcjrS/8PyY/8r+plhuJaFAP6Zrf+f3L/2H9NX8v/Lx6d/P/p5cX/kg66eAMVxQCQRm0/6/+ZdZlg56/fOu9/anXa/5UbZv6/cmnnfz4LVfwGgLC8i+H/yxd3IALuw/X/H16c/98/p42wC9Jq0v5/fX0JrOn983P/e2a1/HdM8PnPbqxA2AsaPhZgzQ/uHAYbMHVhN4pCHjPl/wHZ4bgNUPMy/++dEfx/74EVYAOCciLgimSdDf6fOb35//e3V/6zG8nj9gKrgez/L68vgg1wTvT5z6Qv8z8kL/L/s/vHwGLTF/VgdQE8IfGaK///9eEaWPHLRyf/3799CB6Qy9fP+M9hhBEWvzGS8padi1Bi4PaN/f+jS+JxBeJBjMzEZaL4P6Ei6X9Je+F/50Tf/ywGcrg0f4dlJuTs/BtnqtOHYrTsDACDTNdUwExFtgAAAABJRU5ErkJggg==',
+        new32:
+          'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEfUlEQVR42q1Xf0yUdRi/90TKfpFb9se9BxRC9sP3fS8YZ1fQMmvDykUGlZOk2yxcZszynGZNSCZqC5jOQ4fMnB2lDilFsrRCxJoIcg7kLs2SJYRB8F7lxtDt077fe+/ufb33vffg+OPZu/fd9/t8Ps/P93kMDM8aJGGMAjuF4dl8hmebGJ71MTyLSRKfpDOfEVgjwQrgGmQEEhmebZ1E0JAIivdWCYsa7WfBmciH3nEr5rSBpghm3JpxH4zqdwmW2U+AMxGXtEzIMolAwpw0zLW/AEf5e3DVO+HubIJvwI0xsQdDfe2o3vMJpllTbr5PMI3EAwsZ3hQdGOc/RyzLWZqLT3duQPuZwxgdPo/rYg+ui57Q0yeJ6MENnxdrtzjU9C4kBBqpYs6kA85iZk4mttZuxOCVMxJQAFQusm8yErV1VWq6jxACI3pW35KejLJtH+Ha4DkVwACQF21th7BmiwPZBTlIfc6Kunpn8EzBqkI1DNEQ2e0mTLfNQnPL/ptc6/WL9H5tqBvz33oJRsEcvHubNQWtPx2k9xq/24s4S2J40vIsDCplEhRieQi8h4KdPNWA/t7TNK43JCLrK9YqdQgsFjsKMdzfjs07N9Cc0TIyogeI2wOWj4kelFStg+21ZyTL/eC/epsxLeN+ZSkST1jMiLOYNY0LEdA4cE/Wg/jnqjsYw9Wb3qch+fqb3cHEIrLEYQ9PYIHVBdb1gG3Rs0HrP9u3jYLwuVkYGwlluaf7e0wV1GMbrWgSiH80CTWuCgp+h3UmSK/YVVcpy3wv3lxXRInFCYmwvjqPeol4aN9XO3B7ZkpsBOSVQGRG1kP4969ziswv+nAZ7XwDvaelhhMKDffiE5NJgMXKsndlte+VJLwXkGfTMReMvDlGAlJc77Sm4p3S5ej7/efwzucLkSBV4u48ivWVH0Ttfl0Czxe9jD8utaq3XJ8Hg1fa4aqvxpLVdrBzefU/5EQJ5K1YhNG/u1TB29oOY559AeLTk2OeFVQJmJ8WaBdTt9yLV4oXx1R6ugQCHVAc6ERVbbmCwH+DXbjrsbQQAZWGMzs3Cw2NtajcVT4xAgSU/HIz8p/C66sKFdn/Q/P+iLFesCwPI392SInZgxnZD4+fwFRLIhKolSbsPbBd4f5NzlJVRWT0WllWjNHh7mDoiBHxlqQYypAz4bcLJxQhKP54RdjZ6Y/PguugUzmk+DzY6CyJrRHdbUuj9S0nUPN5RchT6ckocLyByxdbwsDPdjRF1Q8iEkjJyQirAkLoyLd7UNewA70XT6qOZue7jtFKiqZSCAFR0wNzUjE6ojX7qcvR4y763wjMkToERP9QGuHQ8R+/iAqYJNzykrfpPjCOHtEojeXah/jcbAz1dWgOo8P9Z7G5uhT3PvmI3kakMZZzrO5ikjY/E7u/3IrLF07Ad9WNS78048ChGtjXLEWC7QHtLSkyAWkx4eiiaI64msniaZwdRWz1LQ+sZsHllJBIYnj21CQuoVpE5MupYjsmJOTruTghAoGpWBkCUdKZR9wuwzT8D8v8XZQBZAf2AAAAAElFTkSuQmCC',
+        full48:
+          'data:image/png;base64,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',
+      };
+
+      function toolbar(heading) {
+        const item = (key, size, label) =>
+          `<li><div><img src="${TOOLBAR[key]}" width="${size}" height="${size}" alt=""><img class="zoom" src="${TOOLBAR[key]}" width="96" height="96" alt=""></div>${label}</li>`;
+        return `<h2>${heading}</h2><ul>${item('now16', 16, '16 px, before')}${item('new16', 16, '16 px, the “E”')}${item('now32', 32, '32 px, before')}${item('new32', 32, '32 px, the “E”')}${item('full48', 48, '48 px, unchanged')}</ul>`;
+      }
+
+      document.querySelector('.theme.light').innerHTML = theme('Light');
+      document.querySelector('.theme.dark').innerHTML = theme('Dark');
+      document.querySelector('.toolbar').innerHTML = toolbar('Toolbar icon');
+      document.querySelector('.toolbar.night').innerHTML = toolbar('Toolbar icon, dark toolbar');
+    </script>
+  </body>
+</html>

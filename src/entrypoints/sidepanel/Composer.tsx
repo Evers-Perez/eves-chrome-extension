@@ -3,6 +3,7 @@ import { formatSize } from '../../files/attachments.ts';
 import { matchFiles, type SavedFile } from '../../storage/files.ts';
 import { matchShortcuts, type Shortcut } from '../../storage/shortcuts.ts';
 import type { Skill } from '../../storage/skills.ts';
+import { ArrowUpIcon, PaperclipIcon, StopIcon } from '../../ui/icons.tsx';
 
 type Suggestion =
   | { kind: 'shortcut'; id: string; name: string; item: Shortcut }
@@ -168,7 +169,7 @@ export function Composer(props: {
                       ? 'Shortcut'
                       : s.item.pinned
                         ? 'Pinned file'
-                        : 'File'}
+                        : 'Saved file'}
                 </span>
               </span>
               <span className="muted small shortcut-prompt">
@@ -189,20 +190,11 @@ export function Composer(props: {
               type="button"
               className="ghost attach"
               aria-label="Attach files"
-              title="Attach files (or drop or paste them here)"
+              title="Attach files"
               disabled={props.disabled}
               onClick={() => fileInput.current?.click()}
             >
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-                <path
-                  d="M21 11.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l8.6-8.6a3.7 3.7 0 015.2 5.2l-8.6 8.6a1.8 1.8 0 01-2.6-2.6l7.9-7.9"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.8"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              <PaperclipIcon size={18} />
             </button>
             <input
               ref={fileInput}
@@ -221,7 +213,7 @@ export function Composer(props: {
         <textarea
           aria-label="Message"
           placeholder={
-            props.disabled ? 'Connect a server to start' : (props.placeholder ?? 'Ask anything')
+            props.disabled ? 'Connect a server to start' : (props.placeholder ?? 'Ask Eves')
           }
           value={text}
           disabled={props.disabled}
@@ -242,8 +234,14 @@ export function Composer(props: {
           }}
         />
         {props.streaming ? (
-          <button type="button" className="send" onClick={props.onStop} aria-label="Stop">
-            ■
+          <button
+            type="button"
+            className="send"
+            onClick={props.onStop}
+            aria-label="Stop"
+            title="Stop"
+          >
+            <StopIcon size={18} />
           </button>
         ) : (
           <button
@@ -251,8 +249,9 @@ export function Composer(props: {
             className="send primary"
             disabled={!canSend && !highlighted}
             aria-label="Send"
+            title="Send (Enter)"
           >
-            ↑
+            <ArrowUpIcon size={18} />
           </button>
         )}
       </div>

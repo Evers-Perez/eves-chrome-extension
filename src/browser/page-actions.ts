@@ -5,13 +5,24 @@
 export interface ElementInfo {
   role: string;
   name: string;
+  /** The name for the person, when it is not `name`. Empty when there is none to show. */
+  shownName?: string;
   inputType?: string;
   tag: string;
 }
 
+/** Why a script could not use the element, when the person can be told. */
+export type PageProblem = 'missing' | 'hidden' | 'not-a-field';
+
+export interface PageFailure {
+  ok: false;
+  /** For the model. */
+  error: string;
+  problem?: PageProblem;
+}
+
 export type LocateResult =
-  | ({ ok: true; x: number; y: number; inViewport: boolean } & ElementInfo)
-  | { ok: false; error: string };
+  ({ ok: true; x: number; y: number; inViewport: boolean } & ElementInfo) | PageFailure;
 
 export interface ViewportInfo {
   width: number;
@@ -30,12 +41,13 @@ export function locateElement(ref: string): LocateResult {
     return {
       ok: false,
       error: `No element ${ref} on the page now. The page may have changed; call read_page or find again.`,
+      problem: 'missing',
     };
   }
   el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
   const r = el.getBoundingClientRect();
   if (r.width === 0 && r.height === 0) {
-    return { ok: false, error: `Element ${ref} is not visible.` };
+    return { ok: false, error: `Element ${ref} is not visible.`, problem: 'hidden' };
   }
   const x = Math.round(Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 1));
   const y = Math.round(Math.min(Math.max(r.top + r.height / 2, 1), innerHeight - 1));
@@ -56,14 +68,22 @@ export function locateElement(ref: string): LocateResult {
     el.getAttribute('aria-label') ??
     ownLabel(field?.labels?.[0]) ??
     (field && 'placeholder' in field ? field.placeholder : '');
-  const text = (el as HTMLElement).innerText || (el instanceof HTMLInputElement ? el.value : '');
+  // What is typed in a field is not its name. A button's value is the text on it.
+  const isButton =
+    el instanceof HTMLInputElement && ['button', 'submit', 'reset'].includes(el.type);
+  const isEditor = (el as HTMLElement).isContentEditable && el.hasAttribute('contenteditable');
+  const text = isButton ? el.value : isEditor ? '' : (el as HTMLElement).innerText || '';
   const title = el.getAttribute('title') ?? '';
-  const name =
-    [label, text, title]
+  const firstOf = (names: string[]) =>
+    names
       .find((s) => s.trim() !== '')
       ?.replace(/\s+/g, ' ')
       .trim()
       .slice(0, 80) ?? '';
+  const name = firstOf([label, text, title]);
+  // Only a button shows its value as its name. A menu's text is its options.
+  const holdsValue = field !== null && !['button', 'submit', 'reset'].includes(field.type);
+  const shownName = holdsValue ? firstOf([label, title]) : name;
   const tag = el.tagName.toLowerCase();
   const role =
     el.getAttribute('role') ??
@@ -86,6 +106,7 @@ export function locateElement(ref: string): LocateResult {
     inViewport: !covered,
     role,
     name,
+    ...(shownName !== name ? { shownName } : {}),
     tag,
     ...(el instanceof HTMLInputElement ? { inputType: el.type } : {}),
   };
@@ -95,12 +116,26 @@ export function locateElement(ref: string): LocateResult {
 export function elementAtPoint(x: number, y: number): ElementInfo | null {
   const el = document.elementFromPoint(x, y);
   if (!el) return null;
-  const target = el.closest('a, button, input, select, textarea, [role], label') ?? el;
+  // An editable area can hold blocks that cannot be edited. Those are not part of what is typed.
+  const isTyped = (el as HTMLElement).isContentEditable;
+  const target =
+    el.closest(
+      `a, button, input, select, textarea, [role], label${isTyped ? ', [contenteditable]' : ''}`,
+    ) ?? el;
   const tag = target.tagName.toLowerCase();
+  // What is typed in an editable area is not its name. The text of a block in it can be.
+  const isEditor =
+    (target as HTMLElement).isContentEditable && target.hasAttribute('contenteditable');
+  const named = (isEditor ? el : target) as HTMLElement;
+  const text = isEditor && isTyped ? '' : named.innerText;
+  // What is typed in a field is not its name. A button's value is the text on it.
+  const isButton =
+    target instanceof HTMLInputElement && ['button', 'submit', 'reset'].includes(target.type);
+  const label = target.getAttribute('aria-label');
   const name = (
-    target.getAttribute('aria-label') ??
-    ((target as HTMLElement).innerText ||
-      (target instanceof HTMLInputElement ? target.placeholder : ''))
+    isButton && !label?.trim()
+      ? target.value
+      : (label ?? (text || (target instanceof HTMLInputElement ? target.placeholder : '')))
   )
     .replace(/\s+/g, ' ')
     .trim()
@@ -108,6 +143,10 @@ export function elementAtPoint(x: number, y: number): ElementInfo | null {
   return {
     role: target.getAttribute('role') ?? tag,
     name,
+    // A menu's text is its options.
+    ...(target instanceof HTMLSelectElement && !target.hasAttribute('aria-label')
+      ? { shownName: '' }
+      : {}),
     tag,
     ...(target instanceof HTMLInputElement ? { inputType: target.type } : {}),
   };
@@ -121,14 +160,18 @@ export function viewportInfo(): ViewportInfo {
 export function focusElement(
   ref: string,
   clear: boolean,
-): { ok: true; info: ElementInfo } | { ok: false; error: string } {
+): { ok: true; info: ElementInfo } | PageFailure {
   interface RefStore {
     byRef: Map<string, WeakRef<Element>>;
   }
   const store = (globalThis as unknown as { __evesRefs?: RefStore }).__evesRefs;
   const el = store?.byRef.get(ref)?.deref();
   if (!(el instanceof HTMLElement) || !el.isConnected) {
-    return { ok: false, error: `No element ${ref} on the page now. Call read_page or find again.` };
+    return {
+      ok: false,
+      error: `No element ${ref} on the page now. Call read_page or find again.`,
+      problem: 'missing',
+    };
   }
   el.scrollIntoView({ block: 'center', behavior: 'instant' });
   el.focus();
@@ -150,11 +193,15 @@ export function focusElement(
     for (const c of copy.querySelectorAll('input, select, textarea, button')) c.remove();
     return copy.textContent;
   };
+  // What is typed in an editable area is not its name.
+  const isEditor = el.isContentEditable && el.hasAttribute('contenteditable');
   const name = (
     el.getAttribute('aria-label') ??
     (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
       ? (ownLabel(el.labels?.[0]) ?? el.placeholder)
-      : el.innerText)
+      : isEditor
+        ? ''
+        : el.innerText)
   )
     .replace(/\s+/g, ' ')
     .trim()
@@ -165,6 +212,10 @@ export function focusElement(
       role:
         el.getAttribute('role') ?? (el.isContentEditable ? 'textbox' : el.tagName.toLowerCase()),
       name,
+      // A menu's text is its options.
+      ...(el instanceof HTMLSelectElement && !el.hasAttribute('aria-label')
+        ? { shownName: (ownLabel(el.labels[0]) ?? '').replace(/\s+/g, ' ').trim().slice(0, 80) }
+        : {}),
       tag: el.tagName.toLowerCase(),
       ...(el instanceof HTMLInputElement ? { inputType: el.type } : {}),
     },
@@ -183,9 +234,11 @@ export function focusedElement(): ElementInfo | null {
     for (const c of copy.querySelectorAll('input, select, textarea, button')) c.remove();
     return copy.textContent;
   };
+  // What is typed in an editable area is not its name.
+  const isEditor = el.isContentEditable && el.hasAttribute('contenteditable');
   const name = (
     el.getAttribute('aria-label') ??
-    (field ? (ownLabel(field.labels?.[0]) ?? field.placeholder) : el.innerText)
+    (field ? (ownLabel(field.labels?.[0]) ?? field.placeholder) : isEditor ? '' : el.innerText)
   )
     .replace(/\s+/g, ' ')
     .trim()
@@ -194,6 +247,10 @@ export function focusedElement(): ElementInfo | null {
   return {
     role: el.getAttribute('role') ?? (field || el.isContentEditable ? 'textbox' : tag),
     name,
+    // A menu's text is its options.
+    ...(el instanceof HTMLSelectElement && !el.hasAttribute('aria-label')
+      ? { shownName: (ownLabel(el.labels[0]) ?? '').replace(/\s+/g, ' ').trim().slice(0, 80) }
+      : {}),
     tag,
     ...(el instanceof HTMLInputElement ? { inputType: el.type } : {}),
   };
@@ -208,14 +265,18 @@ export function setFormValue(
   ref: string,
   value: string | boolean,
   dryRun = false,
-): { ok: true; info: ElementInfo; result: string } | { ok: false; error: string } {
+): { ok: true; info: ElementInfo; result: string } | PageFailure {
   interface RefStore {
     byRef: Map<string, WeakRef<Element>>;
   }
   const store = (globalThis as unknown as { __evesRefs?: RefStore }).__evesRefs;
   const el = store?.byRef.get(ref)?.deref();
   if (!el?.isConnected) {
-    return { ok: false, error: `No element ${ref} on the page now. Call read_page or find again.` };
+    return {
+      ok: false,
+      error: `No element ${ref} on the page now. Call read_page or find again.`,
+      problem: 'missing',
+    };
   }
   const fire = () => {
     el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -250,7 +311,11 @@ export function setFormValue(
     el instanceof HTMLInputElement ||
     el instanceof HTMLTextAreaElement;
   if (!isField) {
-    return { ok: false, error: `Element ${ref} is not a form field; use click or type instead.` };
+    return {
+      ok: false,
+      error: `Element ${ref} is not a form field; use click or type instead.`,
+      problem: 'not-a-field',
+    };
   }
   if (dryRun) return { ok: true, info, result: 'unchanged' };
 
@@ -283,7 +348,11 @@ export function setFormValue(
     fire();
     return { ok: true, info, result: 'set' };
   }
-  return { ok: false, error: `Element ${ref} is not a form field; use click or type instead.` };
+  return {
+    ok: false,
+    error: `Element ${ref} is not a form field; use click or type instead.`,
+    problem: 'not-a-field',
+  };
 }
 
 /**
@@ -296,14 +365,18 @@ export function putFile(
   mimeType: string,
   base64: string,
   dryRun: boolean,
-): { ok: true; info: ElementInfo; how: 'input' | 'drop' } | { ok: false; error: string } {
+): { ok: true; info: ElementInfo; how: 'input' | 'drop' } | PageFailure {
   interface RefStore {
     byRef: Map<string, WeakRef<Element>>;
   }
   const store = (globalThis as unknown as { __evesRefs?: RefStore }).__evesRefs;
   const el = store?.byRef.get(ref)?.deref();
   if (!el?.isConnected) {
-    return { ok: false, error: `No element ${ref} on the page now. Call read_page or find again.` };
+    return {
+      ok: false,
+      error: `No element ${ref} on the page now. Call read_page or find again.`,
+      problem: 'missing',
+    };
   }
   const input = el instanceof HTMLInputElement ? el : el.querySelector('input[type=file]');
   const fileInput = input instanceof HTMLInputElement && input.type === 'file' ? input : null;
@@ -314,10 +387,12 @@ export function putFile(
     for (const c of copy.querySelectorAll('input, select, textarea, button')) c.remove();
     return copy.textContent;
   };
+  // What is typed in an editable area is not its name.
+  const isEditor = (el as HTMLElement).isContentEditable && el.hasAttribute('contenteditable');
   const label = (
     el.getAttribute('aria-label') ??
     ownLabel(fileInput?.labels?.[0]) ??
-    (el as HTMLElement).innerText
+    (isEditor ? '' : (el as HTMLElement).innerText)
   )
     .replace(/\s+/g, ' ')
     .trim()

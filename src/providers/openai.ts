@@ -48,7 +48,7 @@ export async function request(
     if (init.signal?.aborted) throw new ProviderError('aborted', 'Request stopped.');
     throw new ProviderError(
       'unreachable',
-      `Could not reach ${serverRoot(config.baseUrl)}. Check the URL and that the server is running.` +
+      `Eves couldn't reach ${serverRoot(config.baseUrl)}. Check the server address and that the server is running.` +
         (err instanceof Error ? ` (${err.message})` : ''),
     );
   }
@@ -71,34 +71,39 @@ async function errorFromResponse(res: Response): Promise<ProviderError> {
     // Body unreadable; the status is enough.
   }
   detail = detail.trim().slice(0, 300);
-  const suffix = detail ? `: ${detail}` : '';
+  // Last, for people who debug their own server from it.
+  const cause = `(${res.status}${detail ? `: ${detail}` : ''})`;
   switch (res.status) {
     case 401:
       return new ProviderError(
         'unauthorized',
-        `The server rejected the API key (401)${suffix}`,
+        `The server didn't accept the API key. Check the key in settings. ${cause}`,
         401,
       );
     case 403:
       return new ProviderError(
         'forbidden',
-        `The server refused the request (403)${suffix}. ` +
-          'If this is Ollama, check that requests from the extension reach it without an Origin header.',
+        'The server refused the request. If this is Ollama, check that requests from the extension ' +
+          `reach it without an Origin header. ${cause}`,
         403,
       );
     case 404:
-      return new ProviderError('not_found', `Not found (404)${suffix}`, 404);
+      return new ProviderError(
+        'not_found',
+        `The server didn't find the model or the address. Check both in settings. ${cause}`,
+        404,
+      );
     default:
       if (res.status >= 500) {
         return new ProviderError(
           'server',
-          `The server failed (${res.status})${suffix}`,
+          `The server failed. Try again, or check the server's log. ${cause}`,
           res.status,
         );
       }
       return new ProviderError(
         'bad_request',
-        `The server rejected the request (${res.status})${suffix}`,
+        `The server didn't accept the request. ${cause}`,
         res.status,
       );
   }
@@ -108,7 +113,10 @@ export async function listModels(config: ServerConfig, signal?: AbortSignal): Pr
   const res = await request(config, '/v1/models', { method: 'GET', signal });
   const body = (await res.json()) as { data?: { id?: unknown }[] };
   if (!Array.isArray(body.data)) {
-    throw new ProviderError('bad_response', 'The model list was not in the expected format.');
+    throw new ProviderError(
+      'bad_response',
+      "The server's model list isn't in the format Eves expects. Check that the server address is for an OpenAI-compatible server.",
+    );
   }
   return body.data
     .map((m) => m.id)
@@ -171,7 +179,10 @@ export async function* streamChat(
       try {
         chunk = JSON.parse(data) as Chunk;
       } catch {
-        throw new ProviderError('bad_response', 'The server sent a malformed stream chunk.');
+        throw new ProviderError(
+          'bad_response',
+          "Eves couldn't read part of the server's reply. Try again.",
+        );
       }
       if (chunk.usage) {
         usage = {

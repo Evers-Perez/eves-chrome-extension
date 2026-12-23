@@ -19,8 +19,14 @@
   flex-wrap: wrap;
 }
 
+.saved-files-hint,
 .saved-files-empty {
   margin: 0;
+}
+
+/* An error can hold a file name, which may be one long word. */
+.saved-files .error {
+  overflow-wrap: anywhere;
 }
 
 .saved-file-list {
@@ -56,6 +62,7 @@
 }
 
 .saved-file-icon {
+  display: flex;
   color: var(--text-muted);
 }
 
@@ -81,8 +88,8 @@
   border-radius: 999px;
 }
 
-.saved-file .pin[aria-pressed='true'],
-.saved-file .pin[aria-pressed='true']:hover:not(:disabled) {
+.saved-file.pinned .pin,
+.saved-file.pinned .pin:hover:not(:disabled) {
   background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--text);

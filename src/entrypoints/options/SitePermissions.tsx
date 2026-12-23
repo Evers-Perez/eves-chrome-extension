@@ -1,6 +1,5 @@
 import { useId, useState } from 'react';
 import {
-  DEFAULT_BLOCKLIST,
   siteFromInput,
   type PermissionSettings,
   type SitePolicy,
@@ -52,12 +51,12 @@ export function SitePermissions(props: {
             onChange({ defaultPolicy: e.target.value as PermissionSettings['defaultPolicy'] });
           }}
         >
-          <option value="ask">Ask before acting (Ask)</option>
-          <option value="allow">Allow acting without asking (Auto)</option>
+          <option value="ask">Ask</option>
+          <option value="allow">Auto</option>
         </select>
         <p className="muted small">
-          Reading pages and navigating never need approval. Clicking, typing and pressing keys do,
-          unless the site is allowed. The Ask / Auto switch in the side panel changes this too.
+          Eves reads and opens pages without asking. With Ask it asks before it clicks or types, and
+          with Auto it asks only when a checkbox below says so.
         </p>
       </div>
 
@@ -147,8 +146,7 @@ export function SitePermissions(props: {
           }}
         />
         <span>
-          Block banking, payment and account security sites unless I allow them (
-          {String(DEFAULT_BLOCKLIST.length)} sites)
+          Block well-known banking, payment and account security sites unless you allow them
         </span>
       </label>
       <label className="check">
@@ -159,7 +157,10 @@ export function SitePermissions(props: {
             onChange({ confirmRisky: e.target.checked });
           }}
         />
-        <span>Always confirm purchases, deletions, sending and entering passwords</span>
+        <span>
+          Ask on every site when Eves notices a step that enters a password, uploads a file, or
+          clicks a button or link that says buy, delete or send
+        </span>
       </label>
       <label className="check">
         <input
@@ -169,7 +170,7 @@ export function SitePermissions(props: {
             onChange({ requirePlan: e.target.checked });
           }}
         />
-        <span>Ask the model for a plan to approve before it acts</span>
+        <span>Ask for a plan to approve before Eves acts</span>
       </label>
     </>
   );

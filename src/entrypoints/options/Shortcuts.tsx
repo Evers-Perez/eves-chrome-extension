@@ -10,8 +10,8 @@ import {
 import {
   deleteShortcut,
   listShortcuts,
+  saveErrorText,
   saveShortcut,
-  ShortcutError,
   watchShortcuts,
   type Shortcut,
 } from '../../storage/shortcuts.ts';
@@ -58,7 +58,7 @@ function toSchedule(d: Draft): Schedule | undefined {
 }
 
 function lastRun(state: ScheduleState | undefined): string | null {
-  if (state?.running) return 'Running now…';
+  if (state?.running) return 'Working…';
   if (!state?.lastRunAt) return null;
   const when = new Date(state.lastRunAt).toLocaleString(undefined, {
     dateStyle: 'medium',
@@ -66,7 +66,7 @@ function lastRun(state: ScheduleState | undefined): string | null {
   });
   const how =
     state.lastStatus === 'done'
-      ? 'finished'
+      ? 'done'
       : state.lastStatus === 'error'
         ? 'failed'
         : state.lastStatus === 'stopped'
@@ -111,7 +111,7 @@ function ShortcutForm(props: {
       }
       props.onSaved?.();
     } catch (err) {
-      setError(err instanceof ShortcutError ? err.message : String(err));
+      setError(saveErrorText(err));
     }
   }
 
@@ -168,11 +168,14 @@ function ShortcutForm(props: {
               set({ startUrl: e.target.value });
             }}
           />
-          <p className="muted small">Opens in a new tab; otherwise the task starts in your tab.</p>
+          <p className="muted small">
+            Eves opens this page in a new tab and starts there. Without one, /name starts in the tab
+            you&apos;re on and a scheduled task opens a new tab.
+          </p>
         </div>
       )}
       <div className="field">
-        <label htmlFor={`${id}-schedule`}>Run on its own</label>
+        <label htmlFor={`${id}-schedule`}>Schedule</label>
         <select
           id={`${id}-schedule`}
           value={draft.scheduleKind}
@@ -180,7 +183,7 @@ function ShortcutForm(props: {
             set({ scheduleKind: e.target.value as ScheduleKind });
           }}
         >
-          <option value="off">Only when I run it</option>
+          <option value="off">Off</option>
           <option value="daily">Every day</option>
           <option value="weekly">On certain days</option>
           <option value="interval">Every few hours</option>
@@ -239,9 +242,9 @@ function ShortcutForm(props: {
       )}
       {draft.scheduleKind !== 'off' && (
         <p className="muted small">
-          Runs in a background tab while the browser is open; runs missed while it was closed happen
-          when it starts. Actions that need approval ask with a notification and are denied after 10
-          minutes without an answer.
+          Eves runs it in a background tab, and if the browser was closed, runs it when the browser
+          next starts. If Eves needs your approval you get a notification, and no answer in 10
+          minutes counts as Deny.
         </p>
       )}
       {draft.id && props.initial.scheduleKind !== 'off' && (
@@ -258,10 +261,10 @@ function ShortcutForm(props: {
           <button
             type="button"
             className="ghost"
-            title="Run it now in a background tab, as on a schedule"
+            title="Run now in a background tab"
             onClick={() => {
               void browser.runtime.sendMessage({ type: RUN_SHORTCUT, id: draft.id });
-              setStatus('Started; you will get a notification when it is done.');
+              setStatus("Started. You'll get a notification when it's done.");
             }}
           >
             Run now

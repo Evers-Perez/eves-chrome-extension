@@ -1,4 +1,5 @@
 import { siteFromInput } from '../permissions/policy.ts';
+import { plural } from './plural.ts';
 import { defineTool, ToolError } from './types.ts';
 
 export const proposePlan = defineTool<{ steps: string[]; sites: string[] }>({
@@ -32,7 +33,7 @@ export const proposePlan = defineTool<{ steps: string[]; sites: string[] }>({
     await ctx.proposePlan({ steps, sites });
     return {
       text: `The user approved the plan. You may act on: ${sites.join(', ') || '(no sites)'}.`,
-      summary: `${String(steps.length)} steps approved`,
+      summary: `${plural(steps.length, 'step', 'steps')} approved`,
     };
   },
 });

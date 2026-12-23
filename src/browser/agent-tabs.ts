@@ -200,6 +200,7 @@ export class TabGroupAgentTabs implements AgentTabs {
     if (!ids.includes(tabId)) {
       throw new ToolError(
         `Tab ${String(tabId)} is not one of the agent's tabs. Use tabs_context to list them.`,
+        "That tab isn't part of this task.",
       );
     }
     this.claim(tabId);

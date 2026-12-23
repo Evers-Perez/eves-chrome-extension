@@ -19,6 +19,10 @@ const FOREST = [1, 46, 27]; // the logo's background, #012e1b
 // bright counts as fully opaque.
 const OPAQUE_GREEN = FOREST[1] - 3;
 const CORNER = 0.27; // the rounded corners fit inside this share of the width
+// At these sizes the wordmark is unreadable, so the icon is its "E" alone.
+const MARK_SIZES = [16, 32];
+// The square around the "E", as shares of the logo's width.
+const MARK = { left: 0.07, top: 0.258, side: 0.48 };
 
 function decodePng(buf) {
   let pos = 8;
@@ -90,6 +94,33 @@ function cutCorners({ width, height, rgba }) {
       rgba[i + 3] = alpha;
     }
   }
+}
+
+/** The right edge of the "E" at a height in the logo, clear of the "v". */
+function markEdge(y) {
+  if (y < 0.4147) return 0.4944;
+  return y < 0.5183 ? 0.4123 : 0.4362;
+}
+
+/** The "E" alone on the tile, for the sizes where the wordmark is unreadable. */
+function markTile(logo) {
+  const size = Math.round(MARK.side * logo.width);
+  const left = Math.round(MARK.left * logo.width);
+  const top = Math.round(MARK.top * logo.width);
+  const rgba = new Float64Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const o = (y * size + x) * 4;
+      const from = ((top + y) * logo.width + left + x) * 4;
+      const keep = (left + x) / logo.width < markEdge((top + y) / logo.width);
+      for (let ch = 0; ch < 3; ch++) rgba[o + ch] = keep ? logo.rgba[from + ch] : FOREST[ch] / 255;
+      // The rounded corners of the whole tile, scaled to the window.
+      const cx = Math.floor(((x + 0.5) / size) * logo.width);
+      const cy = Math.floor(((y + 0.5) / size) * logo.width);
+      rgba[o + 3] = logo.rgba[(cy * logo.width + cx) * 4 + 3];
+    }
+  }
+  return { width: size, height: size, rgba };
 }
 
 /** Area-averaged scaling (with premultiplied alpha) into a padded square. */
@@ -164,12 +195,37 @@ function encodePng(size, rgba) {
   ]);
 }
 
+/** Whether the file at `url` already shows the same pixels as `png`. */
+function showsSamePixels(url, png) {
+  try {
+    const old = decodePng(readFileSync(url));
+    const next = decodePng(png);
+    return (
+      old.width === next.width &&
+      old.height === next.height &&
+      old.rgba.every((value, i) => value === next.rgba[i])
+    );
+  } catch {
+    return false; // missing, damaged, or a kind of PNG this script doesn't write
+  }
+}
+
+/**
+ * Writes a PNG unless the file already shows it. Node versions compress
+ * differently, so without the check a new version would change every file.
+ */
+function writePng(url, png) {
+  if (!showsSamePixels(url, png)) writeFileSync(url, png);
+}
+
 const logo = decodePng(readFileSync(SOURCE));
 cutCorners(logo);
+const mark = markTile(logo);
 mkdirSync(ICON_DIR, { recursive: true });
 for (const size of SIZES) {
-  writeFileSync(new URL(`${size}.png`, ICON_DIR), resize(logo, size, PADDING[size]));
+  const tile = MARK_SIZES.includes(size) ? mark : logo;
+  writePng(new URL(`${size}.png`, ICON_DIR), resize(tile, size, PADDING[size]));
 }
 // The full tile, unpadded, for the pages to show as a logo.
-writeFileSync(LOGO_OUT, resize(logo, LOGO_SIZE));
-console.log(`Wrote ${SIZES.length} icons to public/icon/ and the logo to public/logo.png`);
+writePng(LOGO_OUT, resize(logo, LOGO_SIZE));
+console.log(`${SIZES.length} icons in public/icon/ and public/logo.png are up to date`);

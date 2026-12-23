@@ -90,6 +90,16 @@ describe('asking for approval', () => {
     expect(fakeBrowser.action.setBadgeText).toHaveBeenLastCalledWith({ text: '' });
   });
 
+  it('says on the toolbar button that a task needs you, until it is answered', async () => {
+    const answer = askUser('run4', request, () => undefined, new AbortController().signal);
+    expect(fakeBrowser.action.setTitle).toHaveBeenLastCalledWith({
+      title: 'Eves: a task needs you',
+    });
+    resolveApproval('run4', 'a1', 'once');
+    await answer;
+    expect(fakeBrowser.action.setTitle).toHaveBeenLastCalledWith({ title: 'Open Eves' });
+  });
+
   it('asks only in the panel when the user is watching', async () => {
     const answer = askUser('run2', request, () => undefined, new AbortController().signal, {
       conversationId: 'c2',
@@ -102,13 +112,13 @@ describe('asking for approval', () => {
     expect(notify.clearApprovalNotice).not.toHaveBeenCalledWith('run2', 'a1', 'c2', undefined);
   });
 
-  it('denies an unattended request after the time limit', async () => {
+  it('gives up on an unattended request after the time limit', async () => {
     const answer = askUser('run3', request, () => undefined, new AbortController().signal, {
       conversationId: 'c3',
       unattended: true,
     });
     expect(notify.notifyApproval).toHaveBeenCalledWith('run3', 'c3', request, undefined);
     await vi.advanceTimersByTimeAsync(UNATTENDED_APPROVAL_MS);
-    await expect(answer).resolves.toBe('deny');
+    await expect(answer).resolves.toBe('unanswered');
   });
 });

@@ -3,7 +3,7 @@ import { parseKeys } from '../browser/keys.ts';
 import { focusedElement } from '../browser/page-actions.ts';
 import { runInTab } from '../browser/scripting.ts';
 import { authorizeCurrentTab } from './authorize.ts';
-import { settle } from './targets.ts';
+import { describeForPerson, settle } from './targets.ts';
 import { defineTool, stringArg } from './types.ts';
 
 export const key = defineTool<{ keys: string }>({
@@ -22,7 +22,8 @@ export const key = defineTool<{ keys: string }>({
     const tabId = ctx.tabs.currentTabId;
     const focused = await runInTab(tabId, focusedElement, []);
     const where = focused ? ` in ${focused.role}${focused.name ? ` "${focused.name}"` : ''}` : '';
-    await authorizeCurrentTab(ctx, 'act', 'key', `Press ${keys}${where}`, {
+    const shownWhere = focused ? ` in ${describeForPerson(focused)}` : '';
+    await authorizeCurrentTab(ctx, 'act', 'key', `Press ${keys}${shownWhere}`, {
       ...(focused
         ? {
             target: {
@@ -48,6 +49,6 @@ export const key = defineTool<{ keys: string }>({
       });
       await cdp(tabId, 'Input.dispatchKeyEvent', { ...base, type: 'keyUp' });
     }
-    return { text: `Pressed ${keys}${where}. ${await settle(ctx)}`, summary: keys };
+    return { text: `Pressed ${keys}${where}. ${await settle(ctx)}` };
   },
 });

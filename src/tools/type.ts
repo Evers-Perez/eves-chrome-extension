@@ -2,7 +2,7 @@ import { insertText } from '../browser/debugger.ts';
 import { focusedElement, focusElement, type ElementInfo } from '../browser/page-actions.ts';
 import { runInTab } from '../browser/scripting.ts';
 import { authorizeCurrentTab } from './authorize.ts';
-import { settle } from './targets.ts';
+import { describeForPerson, pageError, settle } from './targets.ts';
 import { defineTool, stringArg, ToolError } from './types.ts';
 
 export const type = defineTool<{ text: string; ref?: string; clear?: boolean }>({
@@ -28,7 +28,7 @@ export const type = defineTool<{ text: string; ref?: string; clear?: boolean }>(
     if (typeof args.ref === 'string' && args.ref.trim()) {
       const ref = args.ref.trim().replace(/^\[|\]$/g, '');
       const focused = await runInTab(tabId, focusElement, [ref, args.clear === true]);
-      if (!focused.ok) throw new ToolError(focused.error);
+      if (!focused.ok) throw pageError(focused);
       info = focused.info;
       label = `[${ref}] ${info.name ? `"${info.name}"` : info.role}`;
     } else {
@@ -36,6 +36,7 @@ export const type = defineTool<{ text: string; ref?: string; clear?: boolean }>(
       info = await runInTab(tabId, focusedElement, []);
       if (info) label = info.name ? `${info.role} "${info.name}"` : info.role;
     }
+    const field = info ? describeForPerson(info) : 'the focused field';
     const target = info
       ? {
           role: info.role,
@@ -43,15 +44,15 @@ export const type = defineTool<{ text: string; ref?: string; clear?: boolean }>(
           ...(info.inputType ? { inputType: info.inputType } : {}),
         }
       : undefined;
-    const shown = target?.inputType === 'password' ? '(hidden)' : `"${text.slice(0, 60)}"`;
-    await authorizeCurrentTab(ctx, 'act', 'type', `Type ${shown} into ${label}`, {
+    const typed = target?.inputType === 'password' ? '(hidden)' : `"${text.slice(0, 60)}"`;
+    await authorizeCurrentTab(ctx, 'act', 'type', `Type ${typed} into ${field}`, {
       ...(target ? { target } : {}),
       text,
     });
     await insertText(tabId, text);
     return {
       text: `Typed ${String(text.length)} characters into ${label}. ${await settle(ctx)}`,
-      summary: `${shown} → ${label}`,
+      summary: `${typed} → ${field}`,
     };
   },
 });
