@@ -6,6 +6,7 @@ import {
   watchHistory,
   type ConversationSummary,
 } from '../../storage/history.ts';
+import { CloseIcon } from '../../ui/icons.tsx';
 import { groupConversations } from './history-groups.ts';
 
 /** The search box appears once the list is longer than this. */
@@ -94,7 +95,7 @@ export function History(props: { currentId: string; onOpen: (id: string) => void
                     title="Delete"
                     onClick={() => void deleteConversation(c.id)}
                   >
-                    ✕
+                    <CloseIcon size={18} />
                   </button>
                 </li>
               );
