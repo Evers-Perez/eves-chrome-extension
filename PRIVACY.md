@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-12-15_
+_Last updated: 2026-12-23_
 
 Eves is a browser extension that lets a language model **you** choose read and
 act on web pages for you. It is built to keep your data between your browser
@@ -43,8 +43,8 @@ other third party.
 Pages that Eves visits or acts on for you see the same requests as if you had
 visited them. When the model asks to upload a file from a web address, Eves
 downloads it from that address without your cookies. A file you attached goes
-to a page only when the model uploads it there in a browse task, which you
-approve.
+to a page only when the model uploads it there in a browse task, which asks
+you first unless you've turned that check off.
 
 ## What Eves keeps on your computer
 
@@ -54,14 +54,14 @@ In the browser's extension storage, on this device only (it is not synced):
 - your site permissions (allow, ask or block per site);
 - up to 100 recent conversations, which you can delete one by one or all at
   once from the history. Files attached to a message are kept with it, up to
-  about 512 KB of text or image data each; for larger files only the name is
-  kept;
+  about 512 KB of text or image data each; for larger files only the name,
+  type and size are kept;
 - your shortcuts and their schedules;
 - your skills, including any you imported and their reference files. Eves
   keeps only text files from an imported skill and never runs its scripts;
 - your saved files (up to 10 MB each and 200 MB in all), until you delete
   them. Clearing the conversation history does not delete them;
-- while you record a workflow, the steps you take in that tab (cleared when
+- while you record a shortcut, the steps you take in that tab (cleared when
   you stop, and never including password values).
 
 Console and network messages are kept in memory only while a task runs.
@@ -74,7 +74,7 @@ Uninstalling Eves deletes everything it stored.
 | ------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | Access to all sites                   | Reading and acting on the pages you send it to, and reaching your model server                  |
 | `debugger`                            | Real clicks and typing, screenshots, and console and network messages                           |
-| `scripting`                           | Reading page content and labels, and recording a workflow you demonstrate                       |
+| `scripting`                           | Reading page content and labels, and recording a shortcut you demonstrate                       |
 | `sidePanel`                           | The chat panel                                                                                  |
 | `tabGroups`                           | Keeping the tabs a task uses in one group                                                       |
 | `storage`, `unlimitedStorage`         | Settings, history and shortcuts on your device                                                  |
@@ -92,17 +92,22 @@ that you configure to use it (MCP clients) can then ask Eves to read pages and
 act in your browser. What they read (page content, screenshots, console and
 network messages) goes to those apps, and from there to whatever model they
 use, which may be a cloud service. Their actions follow your site permissions,
-and risky ones are always confirmed by notification. The bridge accepts only
-connections that present the token in its folder, which only your user
-account can read.
+and risky ones are confirmed by notification unless you've turned that check off
+in settings. The bridge accepts only connections that present the token in its
+folder. On macOS and Linux, only your user account can read that folder. On
+Windows, it has the permissions of the folder it's in, which is your user folder
+unless you chose another.
 
 ## Your control
 
-- Eves acts only on sites you allow, or after you approve each action. If
-  you switch browse mode to Auto, it also acts without asking on sites you
-  haven't set; you can switch back to Ask at any time.
-  Risky actions (buying, deleting, sending, passwords, uploads) are always
-  confirmed, and banking and payment sites are blocked by default.
+- Eves acts only on sites you allow, or after you approve the action. If you
+  switch browse mode to Auto, it also acts without asking on sites you haven't
+  set; you can switch back to Ask at any time.
+  By default, risky actions (buying, deleting, sending, passwords, uploads) are
+  confirmed on every site, and a setting turns that off. Eves spots a risky
+  action from the English words on a button, link or field label and in the
+  page's address, so it can miss one on a page in another language. By default,
+  a built-in list of banking and payment sites is blocked until you allow them.
 - You can stop any task from the panel or from the bar Eves shows on the page.
 - You can delete your history at any time.
 

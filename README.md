@@ -13,11 +13,13 @@ Eves is a Chrome extension that puts an AI agent in the side panel, running on
 a model you host yourself: Ollama, LM Studio, llama.cpp, vLLM, or anything else
 that serves an OpenAI-compatible `/v1/chat/completions`. Ask it about the page
 you're on, or let it browse, click, type and fill in forms for you once you've
-given it permission. Your chats and pages only ever go to your own server.
+given it permission. Your chats and pages go to your own server and nowhere
+else, unless you turn on the bridge for other apps.
 
 Think Claude in Chrome, Gemini in Chrome or ChatGPT's agent, but with a local
 model and no cloud account. Browse mode handles multi-step tasks across tabs,
-checks with you before anything risky, and can run shortcuts on a schedule.
+checks with you before anything risky unless you turn that off, and can run
+shortcuts on a schedule.
 
 **[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/eves/cgabbkmblnfjjbepnljlkcmhenljcgpe)**
 · [Set up a model server](docs/servers/README.md) · [Tested models](docs/compatibility.md)
@@ -39,7 +41,7 @@ It's open source under the MIT license, and part of the Eves tooling family.
     </td>
     <td width="50%">
       <img src="docs/screenshots/2-approval.png" alt="Eves has filled in a contact form and asks before clicking Send message">
-      <p align="center">Sending, buying and deleting always ask first.</p>
+      <p align="center">By default, Eves asks before it sends, buys or deletes.</p>
     </td>
   </tr>
   <tr>
@@ -77,7 +79,7 @@ mock server, so they always match the current interface.
   and PDFs are read in the browser, and images only go to models that can take
   them. Each file shows roughly how much of the context it uses, and long files
   get trimmed to fit. In Browse mode Eves can upload an attached file to a form
-  on the page if you approve it.
+  on the page, and by default it asks you first.
 - In Browse mode you give Eves a task and it works through it in your tab. It
   reads the page as a labelled outline, finds elements, reads text, takes
   screenshots (if the model accepts images), navigates and opens tabs, all
@@ -94,12 +96,13 @@ mock server, so they always match the current interface.
   fill in forms, using real input events.
 - Every site is set to allow, ask or block. On "ask" sites, which is the
   default, you approve each action once, for the whole task, or always.
-  Purchases, deletions, sending and typing passwords need your confirmation
-  even on allowed sites. Banking, payment and account security sites stay
+  By default, purchases, deletions, sending, typing passwords and uploads need
+  your confirmation even on allowed sites, and a setting turns that off. By
+  default, a built-in list of banking, payment and account security sites stays
   blocked unless you allow them. If you like, Eves can propose a plan for you
   to approve before it starts. The Ask / Auto switch in the panel lets a task
-  run without asking on sites you haven't set; blocked sites and confirmations
-  for risky actions still apply.
+  run without asking on sites you haven't set; blocked sites still apply, and
+  so do confirmations for risky actions unless you've turned them off.
 - While Eves is working on a page, you'll see a frame around it and a Stop
   button.
 - For debugging and odd jobs, it can read console messages and network
@@ -115,15 +118,15 @@ mock server, so they always match the current interface.
 - Save files you reuse in the browser, like a resume, a style guide or a price
   list. Type `@` to send one with a message, or pin it so the model sees its
   name and description in every chat and reads it when it's relevant. In Browse
-  mode Eves can upload a saved file to a page if you approve it.
+  mode Eves can upload a saved file to a page, and by default it asks you first.
 - Skills are saved instructions for things you do often, like how to fill in
   your expense form or the tone you write in, with optional reference files.
   Pick one from the `/` menu (the same one shortcuts use), or let the model
   load one on its own when it fits; until then it only sees names and
   descriptions. Ask Eves to make a skill and it saves it, ready to run with
   `/name`. Skills import and export as a folder or zip with a `SKILL.md`, so
-  skills written for other agents work too. Eves only reads a skill's
-  instructions and never runs scripts that come with it.
+  skills written for other agents work too. Eves reads a skill's instructions and
+  reference files, and never runs scripts that come with it.
 - Turn on the bridge and AI apps on your computer that speak MCP can use
   Eves's browser tools, with the same permissions. See
   [the bridge](docs/bridge.md).
@@ -172,15 +175,17 @@ through their OpenAI-compatible endpoints. The
 [setup guides](docs/servers/README.md) have the details.
 
 **Is there a browser agent that keeps my data off the cloud?**
-That's why Eves exists. It only talks to the server you set up, has no
-analytics, and calls no other service. Run the model on your own computer or
+That's why Eves exists. It sends your chats and pages to the server you set up
+and nowhere else, unless you turn on the bridge for other apps. It has no
+analytics and calls no other service. Run the model on your own computer or
 home server and everything stays local.
 
 **Can a local model actually control the browser?**
 Yes. In Browse mode Eves reads pages, clicks, types, fills in forms and works
-across tabs, asking before each action on sites you haven't allowed. How well
-it does depends on the model. The [compatibility table](docs/compatibility.md)
-shows how the tested models did on a set of browsing tasks.
+across tabs. By default, it asks before each action on sites you haven't
+allowed. How well it does depends on the model. The
+[compatibility table](docs/compatibility.md) shows how the tested models did on
+a set of browsing tasks.
 
 **My model has no tool calling. Will it work?**
 Yes. Eves describes the tools in the prompt instead.
@@ -194,10 +199,11 @@ Yes. It's MIT licensed, and you bring your own model.
 
 ## Privacy
 
-Your chats, the pages you share and your API key only go to the server you
-configure. The extension has no analytics and doesn't talk to any other
-service. The [privacy policy](PRIVACY.md) explains what's stored and why each
-permission is needed.
+Your chats, the pages you share and your API key go to the server you
+configure and nowhere else. If you turn on the bridge for other apps, what they
+read from pages goes to them too. The extension has no analytics and doesn't
+talk to any other service. The [privacy policy](PRIVACY.md) explains what's
+stored and why each permission is needed.
 
 ## License
 
