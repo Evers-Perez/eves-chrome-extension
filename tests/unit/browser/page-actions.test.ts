@@ -144,4 +144,20 @@ describe('elementAtPoint', () => {
     show(`<main role="main"><div contenteditable="true">${inside}</div></main>`);
     expect(elementAtPoint(50, 10)).toMatchObject({ tag: 'div', name: '' });
   });
+
+  // Text in a block that cannot be edited is the page's own, not typed.
+  const block = '<div contenteditable="false"><span id="it">Delete</span></div>';
+
+  it.each([
+    ['a labelled', 'aria-label="Page body"'],
+    ['an unlabelled', ''],
+  ])('names a block that cannot be edited in %s editable area by its text', (_which, label) => {
+    show(`<div contenteditable="true" ${label}>half a draft ${block}</div>`);
+    expect(elementAtPoint(50, 10)).toMatchObject({ tag: 'span', name: 'Delete' });
+  });
+
+  it('names an unlabelled text box by the block in it that cannot be edited', () => {
+    show(`<div contenteditable="true" role="textbox">half a draft ${block}</div>`);
+    expect(elementAtPoint(50, 10)).toMatchObject({ role: 'textbox', name: 'Delete' });
+  });
 });

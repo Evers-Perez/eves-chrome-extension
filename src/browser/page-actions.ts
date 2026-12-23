@@ -106,18 +106,21 @@ export function locateElement(ref: string): LocateResult {
 export function elementAtPoint(x: number, y: number): ElementInfo | null {
   const el = document.elementFromPoint(x, y);
   if (!el) return null;
+  // An editable area can hold blocks that cannot be edited. Those are not part of what is typed.
+  const isTyped = (el as HTMLElement).isContentEditable;
   const target =
     el.closest(
-      'a, button, input, select, textarea, [role], label, [contenteditable]:not([contenteditable="false" i])',
+      `a, button, input, select, textarea, [role], label${isTyped ? ', [contenteditable]' : ''}`,
     ) ?? el;
   const tag = target.tagName.toLowerCase();
-  // What is typed in an editable area is not its name.
+  // What is typed in an editable area is not its name. The text of a block in it can be.
   const isEditor =
     (target as HTMLElement).isContentEditable && target.hasAttribute('contenteditable');
+  const named = (isEditor ? el : target) as HTMLElement;
+  const text = isEditor && isTyped ? '' : named.innerText;
   const name = (
     target.getAttribute('aria-label') ??
-    ((isEditor ? '' : (target as HTMLElement).innerText) ||
-      (target instanceof HTMLInputElement ? target.placeholder : ''))
+    (text || (target instanceof HTMLInputElement ? target.placeholder : ''))
   )
     .replace(/\s+/g, ' ')
     .trim()

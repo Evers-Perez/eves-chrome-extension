@@ -93,6 +93,55 @@ test('names fields by their labels and buttons by their text in every tool resul
   await expect(panel.locator('body')).not.toContainText(/hunter2|typed text|half a/);
 });
 
+test('asks before it clicks a risky block that cannot be edited inside an editable area', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  const block = '<div contenteditable="false"><span>Delete</span></div>';
+  llm.setPage(
+    '/editors',
+    `<title>Editors</title>
+    <div contenteditable="true" aria-label="Page body">${block}</div>
+    <div contenteditable="true">${block}</div>
+    <div contenteditable="true" role="textbox"><p>half a draft</p>${block}</div>`,
+  );
+  const { site, panel } = await setUpAgent(context, extensionId, llm, {
+    path: '/editors',
+    permissions: { sites: { '127.0.0.1': 'allow' } },
+  });
+  const width = await site.evaluate(() => innerWidth);
+  // Screenshots are 1024 px wide.
+  const at = (v = 0, size = 0) => Math.round(((v + size / 2) * Math.min(width, 1024)) / width);
+  const points: number[][] = [];
+  for (const span of await site.locator('span').all()) {
+    const box = await span.boundingBox();
+    points.push([at(box?.x, box?.width), at(box?.y, box?.height)]);
+  }
+  llm.enqueue(
+    ...points.map((coordinate) => ({
+      toolCalls: [{ name: 'click', arguments: { coordinate } }],
+    })),
+    { content: 'Clicked them all.' },
+  );
+  await send(panel, 'Click the blocks.');
+
+  const dialog = panel.getByRole('alertdialog', { name: 'Approve this action?' });
+  for (let asked = 1; asked <= points.length; asked++) {
+    await expect(dialog.getByText('Click "Delete"', { exact: true })).toBeVisible();
+    await expect(dialog).toContainText('This deletes or cancels something.');
+    await dialog.getByRole('button', { name: 'Allow once' }).click();
+    await expect.poll(() => toolResults(llm).length).toBe(asked);
+  }
+  await expect(panel.getByText('Clicked them all.')).toBeVisible();
+  const where = points.map((p) => `at (${p.join(', ')}).`);
+  expect(actions(toolResults(llm))).toEqual([
+    `Clicked span "Delete" ${where[0]}`,
+    `Clicked span "Delete" ${where[1]}`,
+    `Clicked textbox "Delete" ${where[2]}`,
+  ]);
+});
+
 test('records a key pressed in an unlabelled editable area without what is typed there', async ({
   context,
   extensionId,
