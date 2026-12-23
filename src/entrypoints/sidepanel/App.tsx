@@ -5,7 +5,7 @@ import { toModelMessages, type PageContext } from '../../agent/conversation.ts';
 import { resolveModes } from '../../agent/modes.ts';
 import { attachmentTokens, fileBudgetChars, fitAttachments } from '../../files/attachments.ts';
 import { getOllamaCapabilities } from '../../providers/ollama.ts';
-import { getTargetTab, readPage } from '../../browser/page-text.ts';
+import { getTargetTab, PageReadError, readPage } from '../../browser/page-text.ts';
 import { ensureServerOriginRule } from '../../browser/server-origin.ts';
 import { listModels } from '../../providers/openai.ts';
 import {
@@ -29,6 +29,7 @@ import {
 } from '../../ui/icons.tsx';
 import { SavedFiles } from '../../ui/SavedFiles.tsx';
 import { invokedSkill } from '../../agent/skills.ts';
+import { plural } from '../../tools/plural.ts';
 import type { DemoStep } from '../../workflows/demo.ts';
 import {
   DEMO_START,
@@ -54,6 +55,13 @@ const PANEL_TAB = panelTabId(location.search);
 async function targetTab() {
   if (PANEL_TAB === null) return getTargetTab();
   return browser.tabs.get(PANEL_TAB).catch(() => undefined);
+}
+
+/** Why the page can't be read. A `PageReadError` is written for the person; anything else is wrapped. */
+function pageErrorText(err: unknown): string {
+  if (err instanceof PageReadError) return err.message;
+  const detail = err instanceof Error ? err.message : String(err);
+  return `Eves couldn't read this page. Try again. (${detail})`;
 }
 
 function openSettings() {
@@ -110,8 +118,8 @@ function ApprovalSwitch({ settings }: { settings: Settings }) {
           className={policy === 'allow' ? 'auto' : undefined}
           title={
             policy === 'ask'
-              ? 'Ask before clicking, typing or pressing keys on sites you have not allowed'
-              : 'Act without asking on sites you have not set. Blocked sites stay blocked, and risky actions are still confirmed if that setting is on.'
+              ? "Ask before clicking, typing or pressing keys on sites you haven't allowed"
+              : "Act without asking on sites you haven't set. Blocked sites stay blocked, and Eves still asks before risky actions if that setting is on."
           }
           onClick={() => void updateSettings({ permissions: { defaultPolicy: policy } })}
         >
@@ -281,10 +289,12 @@ export function App() {
     if (withPage) {
       try {
         const tab = await targetTab();
-        if (!tab) throw new Error('No web page is open.');
+        if (!tab) {
+          throw new PageReadError("There's no web page to read. Open one and try again.");
+        }
         page = await readPage(tab, budget);
       } catch (err) {
-        setPageError(err instanceof Error ? err.message : String(err));
+        setPageError(pageErrorText(err));
         return false;
       }
     }
@@ -336,7 +346,7 @@ export function App() {
                   title={
                     mode === 'chat'
                       ? 'Chat with the model'
-                      : 'Let the model read and navigate pages to do a task'
+                      : 'Let Eves read and navigate pages to do a task'
                   }
                   onClick={() => void updateSettings({ mode })}
                 >
@@ -362,7 +372,7 @@ export function App() {
             type="button"
             className="ghost icon"
             title="Saved files"
-            aria-label="Files"
+            aria-label="Saved files"
             aria-pressed={view === 'files'}
             onClick={(e) => {
               toggleView('files', e.currentTarget);
@@ -428,11 +438,9 @@ export function App() {
                 </h1>
                 {browse ? (
                   <p className="muted">
-                    Give <strong>{settings.server.model}</strong> a task. It works in this tab and
-                    any tabs it opens, in a tab group named after the task, and{' '}
                     {settings.permissions.defaultPolicy === 'allow'
-                      ? 'acts without asking on sites you have not set (Auto).'
-                      : 'asks before acting on sites you have not allowed.'}
+                      ? "Give Eves a task. It acts without asking on sites you haven't set."
+                      : "Give Eves a task. It asks before acting on sites you haven't allowed."}
                   </p>
                 ) : (
                   <>
@@ -469,7 +477,7 @@ export function App() {
 
           <Composer
             disabled={!configured}
-            placeholder={browse ? 'What should Eves do?' : 'Ask anything'}
+            placeholder={browse ? 'What should Eves do?' : 'Ask Eves'}
             streaming={chat.streaming}
             onSend={(text) => send(text)}
             onAttach={(list) => void attachments.add(list)}
@@ -516,17 +524,16 @@ export function App() {
                 {blindImages.length > 0 && (
                   <p className="notice small" role="status">
                     {settings.server.model} can't see images, so{' '}
-                    {blindImages.map((f) => f.name).join(', ')}{' '}
-                    {blindImages.length === 1 ? 'is' : 'are'} not sent. Pick a model that accepts
-                    images, or set Screenshots to On in the settings if this one does.
+                    {blindImages.map((f) => f.name).join(', ')} won't be sent. Pick a model that
+                    accepts images, or set Screenshots to Always in the settings if this one does.
                   </p>
                 )}
                 {pendingTokens > contextBudget && (
                   <p className="notice small" role="status">
-                    With these files the conversation comes to about{' '}
-                    {Math.round(pendingTokens / 1000).toLocaleString()}K tokens, more than the{' '}
+                    With these files, this chat comes to about{' '}
+                    {Math.round(pendingTokens / 1000).toLocaleString()}K tokens, over the{' '}
                     {Math.round(contextBudget / 1000).toLocaleString()}K context budget. The server
-                    may drop the start of the conversation; start a new chat to keep it all.
+                    may drop the start of the chat. Start a new chat to avoid that.
                   </p>
                 )}
                 {recording && (
@@ -536,7 +543,7 @@ export function App() {
                       {recording.tabId === -1
                         ? 'The recorded tab was closed.'
                         : `Recording your steps in “${recording.title}”.`}{' '}
-                      {String(Math.max(recording.steps.length - 1, 0))} so far.
+                      {plural(Math.max(recording.steps.length - 1, 0), 'step', 'steps')} so far.
                     </span>
                     <button type="button" onClick={() => void stopRecording()}>
                       Stop recording
@@ -553,7 +560,7 @@ export function App() {
                         title="Do a task yourself while Eves watches, then save it as a shortcut"
                         onClick={() => void startRecording()}
                       >
-                        <RecordIcon size={14} /> Record a workflow
+                        <RecordIcon size={14} /> Record a shortcut
                       </button>
                     )}
                   </div>
@@ -563,6 +570,11 @@ export function App() {
                     <button
                       type="button"
                       className={`chip${attachPage ? ' on' : ''}`}
+                      aria-label={
+                        attachPage && pageTitle
+                          ? `Ask about this page: ${pageTitle}`
+                          : 'Ask about this page'
+                      }
                       aria-pressed={attachPage}
                       title={
                         attachPage
@@ -598,7 +610,7 @@ export function App() {
         )}
         {view === 'files' && (
           <PanelView
-            title="Files"
+            title="Saved files"
             onClose={() => {
               closeView();
             }}
