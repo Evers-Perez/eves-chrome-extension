@@ -1,5 +1,63 @@
 # Changelog
 
+## [1.6.0](https://github.com/Evers-Perez/eves-chrome-extension/compare/v1.5.0...v1.6.0) (2026-12-23)
+
+
+### Bug fixes
+
+* **background:** write notifications in plain words ([#82](https://github.com/Evers-Perez/eves-chrome-extension/issues/82)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* make the toolbar icon readable at 16 px ([#62](https://github.com/Evers-Perez/eves-chrome-extension/issues/62)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **options:** say that Eves asks about what it notices ([#103](https://github.com/Evers-Perez/eves-chrome-extension/issues/103)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **options:** say what Eves asks about before it acts ([#100](https://github.com/Evers-Perez/eves-chrome-extension/issues/100)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **options:** say when Eves asks before it runs a script ([#101](https://github.com/Evers-Perez/eves-chrome-extension/issues/101)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **options:** use the copy deck's text for shortcuts and skills ([#92](https://github.com/Evers-Perez/eves-chrome-extension/issues/92)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **options:** use the copy deck's text in settings ([#83](https://github.com/Evers-Perez/eves-chrome-extension/issues/83)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **options:** use the copy deck's text on the welcome page ([#81](https://github.com/Evers-Perez/eves-chrome-extension/issues/81)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **panel:** add one icon set for the side panel ([#61](https://github.com/Evers-Perez/eves-chrome-extension/issues/61)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **panel:** draw the composer, message and file icons from one set ([#66](https://github.com/Evers-Perez/eves-chrome-extension/issues/66)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **panel:** keep a sent file's chip inside a narrow panel ([#69](https://github.com/Evers-Perez/eves-chrome-extension/issues/69)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **panel:** keep an attached file's row inside a narrow panel ([#68](https://github.com/Evers-Perez/eves-chrome-extension/issues/68)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **panel:** keep the approval prompt in view after many steps ([#99](https://github.com/Evers-Perez/eves-chrome-extension/issues/99)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **panel:** keep the panel still when a view opens ([#86](https://github.com/Evers-Perez/eves-chrome-extension/issues/86)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **panel:** keep the running tasks list inside a narrow panel ([#67](https://github.com/Evers-Perez/eves-chrome-extension/issues/67)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **panel:** match the header icons and fit the header at 320 px ([#65](https://github.com/Evers-Perez/eves-chrome-extension/issues/65)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **panel:** name the element in approval prompts ([#74](https://github.com/Evers-Perez/eves-chrome-extension/issues/74)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **panel:** name the pin button's action in saved files ([#87](https://github.com/Evers-Perez/eves-chrome-extension/issues/87)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **panel:** put the warning first on an attached file ([#78](https://github.com/Evers-Perez/eves-chrome-extension/issues/78)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **panel:** say what Eves still asks about ([#102](https://github.com/Evers-Perez/eves-chrome-extension/issues/102)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **panel:** say what went wrong in a reply ([#79](https://github.com/Evers-Perez/eves-chrome-extension/issues/79)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **panel:** say when a step was stopped ([#95](https://github.com/Evers-Perez/eves-chrome-extension/issues/95)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **panel:** say why a step failed in the person's words ([#91](https://github.com/Evers-Perez/eves-chrome-extension/issues/91)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **panel:** use the copy deck's text in messages and approvals ([#84](https://github.com/Evers-Perez/eves-chrome-extension/issues/84)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **panel:** use the copy deck's text in the composer, history and task lists ([#76](https://github.com/Evers-Perez/eves-chrome-extension/issues/76)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **panel:** use the copy deck's text in the header and empty states ([#75](https://github.com/Evers-Perez/eves-chrome-extension/issues/75)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **panel:** write step titles as actions ([#73](https://github.com/Evers-Perez/eves-chrome-extension/issues/73)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **tools:** name a button clicked by position by its text ([#93](https://github.com/Evers-Perez/eves-chrome-extension/issues/93)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **tools:** name a field by its label, not by its contents ([#80](https://github.com/Evers-Perez/eves-chrome-extension/issues/80)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* **tools:** write step summaries in plain text ([#72](https://github.com/Evers-Perez/eves-chrome-extension/issues/72)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+
+
+### Documentation
+
+* add the copy deck for the pages and the docs ([#63](https://github.com/Evers-Perez/eves-chrome-extension/issues/63)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* add the copy deck for the side panel ([#64](https://github.com/Evers-Perez/eves-chrome-extension/issues/64)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* add the icon spec ([#58](https://github.com/Evers-Perez/eves-chrome-extension/issues/58)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* add the wording guide and glossary ([#59](https://github.com/Evers-Perez/eves-chrome-extension/issues/59)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* apply review changes to the wording guide ([#60](https://github.com/Evers-Perez/eves-chrome-extension/issues/60)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* cite pull requests in the copy decks ([#71](https://github.com/Evers-Perez/eves-chrome-extension/issues/71)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* mark the wording as applied ([#96](https://github.com/Evers-Perez/eves-chrome-extension/issues/96)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* name the bridge in the listing's data disclosure ([#97](https://github.com/Evers-Perez/eves-chrome-extension/issues/97)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* regenerate the screenshots ([#94](https://github.com/Evers-Perez/eves-chrome-extension/issues/94)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* rewrite the readme in a plainer, more natural voice ([#46](https://github.com/Evers-Perez/eves-chrome-extension/issues/46)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* rewrite the store listing and use the glossary's names in the README ([#77](https://github.com/Evers-Perez/eves-chrome-extension/issues/77)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* say what Eves confirms and blocks by default ([#90](https://github.com/Evers-Perez/eves-chrome-extension/issues/90)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+* use the glossary's word for a scheduled task ([#70](https://github.com/Evers-Perez/eves-chrome-extension/issues/70)) ([6771863](https://github.com/Evers-Perez/eves-chrome-extension/commit/6771863a1693f2d512c57dad9e8310547587488d))
+
+
+### Chores
+
+* **release:** release 1.6.0 ([#108](https://github.com/Evers-Perez/eves-chrome-extension/issues/108)) ([e7795cc](https://github.com/Evers-Perez/eves-chrome-extension/commit/e7795cc97db19bbfbb41508f4208f351ad9f0508))
+
 ## [1.5.0](https://github.com/Evers-Perez/eves-chrome-extension/compare/v1.4.0...v1.5.0) (2026-12-16)
 
 
