@@ -396,19 +396,23 @@ export function App() {
       <div className="panel-body">
         <div className="chat" inert={view !== null}>
           {configured && <RunningTasks sessionKey={chat.sessionKey.current} />}
-          <MessageList turns={chat.turns}>
-            {demoSteps && (
-              <DemoDraft
-                steps={demoSteps}
-                onRun={(prompt, startUrl) => {
-                  setDemoSteps(null);
-                  chat.send(prompt, { mode: 'browse', ...(startUrl ? { startUrl } : {}) });
-                }}
-                onClose={() => {
-                  setDemoSteps(null);
-                }}
-              />
-            )}
+          <MessageList
+            turns={chat.turns}
+            draft={
+              demoSteps && (
+                <DemoDraft
+                  steps={demoSteps}
+                  onRun={(prompt, startUrl) => {
+                    setDemoSteps(null);
+                    chat.send(prompt, { mode: 'browse', ...(startUrl ? { startUrl } : {}) });
+                  }}
+                  onClose={() => {
+                    setDemoSteps(null);
+                  }}
+                />
+              )
+            }
+          >
             {!configured && (
               <div className="empty">
                 <h1>

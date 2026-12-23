@@ -182,6 +182,94 @@ test('a prompt stays in view when tasks in other tabs start', async ({
   await expect(actionPrompt(panel)).toBeInViewport({ ratio: 1 });
 });
 
+/** Records two steps in the page, and leaves the panel in front, still recording. */
+async function record(context: BrowserContext, panel: Page, llm: MockLlmServer): Promise<void> {
+  await panel.getByRole('button', { name: 'Record a shortcut' }).click();
+  await expect(panel.getByRole('button', { name: 'Stop recording' })).toBeVisible();
+  const site = context.pages().find((page) => page.url() === `${llm.url}/form`);
+  if (!site) throw new Error('The form is not open.');
+  await site.bringToFront();
+  await site.locator('#name').click();
+  await site.keyboard.type('Ada');
+  await site.locator('#save').click();
+  await panel.bringToFront();
+  await expect(panel.getByText('2 steps so far.')).toBeVisible();
+}
+
+const draft = (panel: Page) => panel.getByRole('region', { name: 'New shortcut' });
+
+async function expectDraftAtItsStart(panel: Page): Promise<void> {
+  await expect(draft(panel)).toBeVisible();
+  // The notice above the message box closes, which makes the list taller.
+  await expect(panel.getByRole('button', { name: 'Stop recording' })).toHaveCount(0);
+  await expect(draft(panel).getByRole('heading')).toBeInViewport({ ratio: 1 });
+  await expect(draft(panel).getByLabel('Shortcut name')).toBeInViewport({ ratio: 1 });
+  await expect(draft(panel).getByLabel('Start page')).toBeInViewport({ ratio: 1 });
+  expect(await scrollTop(panel)).toBe(0);
+}
+
+for (const { above, exchange } of [
+  { above: 'an empty conversation', exchange: false },
+  { above: 'a short conversation', exchange: true },
+]) {
+  test(`a recorded shortcut opens at its start above ${above}`, async ({
+    context,
+    extensionId,
+    llm,
+  }) => {
+    const panel = await openPanel(context, extensionId, llm);
+    if (exchange) {
+      llm.enqueue({ content: 'Hello.' });
+      await send(panel, 'Hi.');
+      await expect(panel.getByText('Hello.')).toBeVisible();
+    }
+    await record(context, panel, llm);
+    await panel.getByRole('button', { name: 'Stop recording' }).click();
+
+    await expectDraftAtItsStart(panel);
+  });
+}
+
+test('a recorded shortcut stays at its start while a task goes on below it', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  const panel = await openPanel(context, extensionId, llm);
+  await record(context, panel, llm);
+  // The slow step leaves the time to stop the recording.
+  llm.enqueue(READ, { ...READ, chunkDelayMs: 700 }, ...times(4, READ), { content: 'Done.' });
+  await send(panel, 'Read the order.');
+  await expect(rows(panel)).toHaveCount(1);
+  await panel.getByRole('button', { name: 'Stop recording' }).click();
+  await expect(draft(panel)).toBeVisible();
+  await expect(rows(panel)).toHaveCount(1);
+
+  await expect(rows(panel)).toHaveCount(6);
+  await expectDraftAtItsStart(panel);
+});
+
+test('the prompt is in view after a recorded shortcut is run', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  const panel = await openPanel(context, extensionId, llm);
+  // The conversation fits in the list, but not together with the new task.
+  llm.enqueue({ content: ['One', 'Two', 'Three', 'Four', 'Five', 'Six'].join('\n\n') });
+  await send(panel, 'Count to six.');
+  await expect(panel.getByText('Six', { exact: true })).toBeVisible();
+  await record(context, panel, llm);
+  expect(await scrollTop(panel)).toBe(0);
+  await panel.getByRole('button', { name: 'Stop recording' }).click();
+  await draft(panel).getByLabel('Shortcut name').click();
+
+  llm.enqueue(...times(16, READ), CLICK);
+  await draft(panel).getByRole('button', { name: 'Run now' }).click();
+  await expect(actionPrompt(panel)).toBeVisible();
+  await expect(actionPrompt(panel)).toBeInViewport({ ratio: 1 });
+});
+
 test('a finished conversation opens from the history at its start', async ({
   context,
   extensionId,
