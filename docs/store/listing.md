@@ -10,8 +10,9 @@ Eves (the manifest's `name`; the store reads it from the package)
 
 ## Summary (132 characters at most)
 
-A browser agent for the models you run yourself, like Ollama or LM Studio:
-chat, read pages and act on them, with your permission.
+A browser agent for models you run in Ollama, LM Studio or similar. Chat, ask about a page, or give Eves permission to act on it.
+
+The store takes the summary from the package (the manifest's `description`), so it changes with a release and not in the store's form.
 
 ## Category
 
@@ -19,40 +20,23 @@ Productivity / Tools
 
 ## Description
 
-Eves puts a browser agent in Chrome's side panel, powered by a model you run
-yourself: Ollama, LM Studio, llama.cpp, vLLM, or any OpenAI-compatible server.
-Your chats and pages go to your server and nowhere else.
+Eves puts a browser agent in Chrome's side panel, running on a model you host yourself: Ollama, LM Studio, llama.cpp, vLLM, or any OpenAI-compatible server. Your chats and pages go to your server and nowhere else, unless you turn on the bridge that lets other apps on your computer use Eves.
 
-**Chat** with your model, ask about the page you are on, or attach files:
-images, PDFs and text files, read in your browser.
+Chat with your model, ask about the page you're on, or attach images, PDFs and text files. The files are read in your browser.
 
-**Skills:** save instructions for tasks you do often, and use them with
-/name, or let the model load one when it fits. Import skills written for
-other agents as a folder or zip.
+In Browse mode you give Eves a task and it works through it in a tab group you can watch. It reads pages, follows links, clicks, types, fills in forms and works across tabs. It can also take screenshots if your model accepts images, read the console and network requests to debug a page, upload files, and record a GIF of what it did.
 
-**Saved files:** keep files in the browser and send one with @name, or pin it
-so the model can read it when it is relevant.
+By default, Eves asks before every action on sites you haven't allowed, and on every site before it buys, deletes, sends, enters a password or uploads a file. It also blocks a built-in list of banking and payment sites until you allow them. You can have Eves show you a plan to approve before it starts, and you can stop it at any time from the panel or the page.
 
-**Browse:** give it a task and it reads pages, follows links, clicks, types,
-fills forms and works across tabs, in a tab group you can watch. It can take
-screenshots (with vision models), read the console and network requests to
-debug a page, upload files and record a GIF of what it did.
+Save a prompt as a shortcut and run it with /name. Or show Eves a task once by doing it yourself, and save that. Shortcuts can run on a schedule in background tabs, and you get a notification when one needs you.
 
-**You stay in control.** On sites you have not allowed, Eves asks before every
-action. Purchases, deletions, sending, passwords and uploads are always
-confirmed. Banking and payment sites are blocked until you allow them. You
-can require a plan before it starts, and stop it at any time from the panel or
-the page.
+Skills are instructions you save for things you do often. Use one with /name, or let the model load it when it fits. You can import skills written for other agents as a folder or zip.
 
-**Workflows:** save prompts as shortcuts and run them with /name. Show Eves a
-task once by doing it yourself, and save it. Run shortcuts on a schedule, in
-background tabs, with a notification when one needs you.
+Save files you reuse in the browser and send one with @name, or pin it so the model can read it when it's relevant.
 
-Eves has no accounts, no analytics and no servers of its own. It is open
-source under the MIT license.
+Eves has no accounts, no analytics and no servers of its own. It's open source under the MIT license.
 
-Needs a model server. Models with tool calling and 32K or more context work
-best; the setup guides list tested models.
+You need your own server to use it. Models with tool calling and 32K or more context work best, and the project's docs list the ones that have been tested.
 
 ## Single purpose
 
