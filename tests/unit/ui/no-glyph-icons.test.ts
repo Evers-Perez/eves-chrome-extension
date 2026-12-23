@@ -9,12 +9,6 @@ const GLYPHS = /[＋☰⚙←→↑↓■●▤▧✕✓▸▾◌]/gu;
 // Files that still use the characters. Do not add to this list.
 const PENDING = [
   // Keep this line between the two blocks.
-  // Panel icons card
-  'src/entrypoints/sidepanel/Composer.tsx',
-  'src/entrypoints/sidepanel/Message.tsx',
-  'src/entrypoints/sidepanel/Attachments.tsx',
-  'src/entrypoints/sidepanel/History.tsx',
-  'src/ui/SavedFiles.tsx',
 ];
 
 const ROOT = join(import.meta.dirname, '../../..');
