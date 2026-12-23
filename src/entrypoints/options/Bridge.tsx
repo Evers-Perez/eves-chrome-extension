@@ -4,7 +4,7 @@ import { bridgeStatusItem, type BridgeStatus } from '../../bridge/connection.ts'
 import { loadSettings, updateSettings, watchSettings } from '../../storage/settings.ts';
 
 function describe(status: BridgeStatus, enabled: boolean): string {
-  if (!enabled) return 'Off.';
+  if (!enabled) return 'Off';
   switch (status.state) {
     case 'off':
     case 'connecting':
@@ -79,7 +79,7 @@ export function Bridge() {
         {describe(status, enabled)}
       </p>
       <details open={!connected}>
-        <summary>Set up the bridge</summary>
+        <summary>Setup steps</summary>
         <ol className="steps">
           <li>
             Install <a href="https://nodejs.org">Node.js</a> 22 or later, and download{' '}

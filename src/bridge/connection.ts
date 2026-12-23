@@ -20,12 +20,12 @@ export const bridgeStatusItem = storage.defineItem<BridgeStatus>('session:bridge
 /** Chrome's errors, said in terms of what the user can do. */
 export function explainDisconnect(error: string | undefined, extensionId: string): string {
   if (error?.includes('not found')) {
-    return `The bridge is not installed. Run "eves-bridge install --extension-id ${extensionId}", then restart the browser.`;
+    return `The bridge isn't installed. Run "eves-bridge install --extension-id ${extensionId}", then restart the browser.`;
   }
   if (error?.includes('forbidden')) {
     return `The bridge is installed for a different extension id. Run "eves-bridge install --extension-id ${extensionId}" again.`;
   }
-  return error ? `The bridge stopped: ${error}` : 'The bridge stopped.';
+  return error ? `The bridge stopped. (${error})` : 'The bridge stopped.';
 }
 
 const FIRST_RETRY_MS = 2_000;

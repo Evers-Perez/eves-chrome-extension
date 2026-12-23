@@ -98,6 +98,17 @@ describe('step 1, the server', () => {
     fireEvent.click(screen.getByText('Enter an address'));
     expect(screen.getByLabelText('API key (optional)')).toBeDefined();
   });
+
+  it("says what to do when the answer isn't from a model server", async () => {
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response('<!doctype html>')));
+    await openPage();
+    fireEvent.click(screen.getByText('Enter an address'));
+    fireEvent.change(screen.getByLabelText('Server address'), { target: { value: LM_STUDIO } });
+    fireEvent.click(screen.getByRole('button', { name: 'Connect' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /^Eves couldn't read the server's answer\. Check the address\. \(Unexpected token/,
+    );
+  });
 });
 
 describe('step 2, the model', () => {

@@ -9,9 +9,11 @@ test('settings: test the connection, pick a model and save', async ({
   const page = await context.newPage();
   await page.goto(`chrome-extension://${extensionId}/options.html`);
 
-  await page.getByLabel('Server URL').fill(llm.url);
+  await page.getByLabel('Server address').fill(llm.url);
   await page.getByRole('button', { name: 'Test connection' }).click();
-  await expect(page.getByRole('alert')).toContainText('rejected the API key');
+  await expect(page.getByRole('alert')).toHaveText(
+    "The server didn't accept the API key. Check the key in settings. (401: invalid api key)",
+  );
 
   await page.getByLabel('API key').fill('test-key');
   await page.getByRole('button', { name: 'Test connection' }).click();
@@ -38,8 +40,32 @@ test('settings: test the connection, pick a model and save', async ({
 
   // Reopening the page shows the saved values and reconnects on its own.
   await page.reload();
-  await expect(page.getByLabel('Server URL')).toHaveValue(llm.url);
+  await expect(page.getByLabel('Server address')).toHaveValue(llm.url);
   await expect(page.getByRole('status').filter({ hasText: 'Connected:' })).toBeVisible();
+});
+
+test('settings: a failed connection test says what to do, then the cause', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  const page = await context.newPage();
+  await page.goto(`chrome-extension://${extensionId}/options.html`);
+  const alert = page.getByRole('alert');
+
+  await page.getByLabel('Server address').fill(`${llm.url}/api`);
+  await page.getByRole('button', { name: 'Test connection' }).click();
+  await expect(alert).toHaveText(
+    "The server didn't find the model or the address. Check both in settings. (404: no route for GET /api/v1/models)",
+  );
+
+  // A web page where the model list should be. The cause is Chrome's own text.
+  llm.setPage('/v1/models', '<!doctype html><title>Router</title>');
+  await page.getByLabel('Server address').fill(llm.url);
+  await page.getByRole('button', { name: 'Test connection' }).click();
+  await expect(alert).toHaveText(
+    /^Eves couldn't read the server's answer\. Check the address\. \(Unexpected token '<'.*\)$/,
+  );
 });
 
 test('settings: add, change and remove site permissions', async ({ context, extensionId }) => {
