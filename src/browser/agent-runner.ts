@@ -459,7 +459,7 @@ export async function startAgentRun(
     ) {
       await notifyFinished(
         options.conversationId,
-        run.turn.status === 'done' ? 'Eves finished the task' : 'Eves could not finish the task',
+        run.turn.status === 'done' ? 'Eves finished the task' : "Eves couldn't finish the task",
         run.turn.status === 'done' ? run.turn.content : (run.turn.error ?? ''),
         notifyTab,
       );

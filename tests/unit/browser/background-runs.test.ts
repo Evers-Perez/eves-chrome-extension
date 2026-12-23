@@ -90,6 +90,16 @@ describe('asking for approval', () => {
     expect(fakeBrowser.action.setBadgeText).toHaveBeenLastCalledWith({ text: '' });
   });
 
+  it('says on the toolbar button that a task needs you, until it is answered', async () => {
+    const answer = askUser('run4', request, () => undefined, new AbortController().signal);
+    expect(fakeBrowser.action.setTitle).toHaveBeenLastCalledWith({
+      title: 'Eves: a task needs you',
+    });
+    resolveApproval('run4', 'a1', 'once');
+    await answer;
+    expect(fakeBrowser.action.setTitle).toHaveBeenLastCalledWith({ title: 'Open Eves' });
+  });
+
   it('asks only in the panel when the user is watching', async () => {
     const answer = askUser('run2', request, () => undefined, new AbortController().signal, {
       conversationId: 'c2',
