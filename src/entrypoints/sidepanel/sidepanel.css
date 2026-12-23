@@ -945,6 +945,8 @@ button.icon[aria-pressed='true']:hover:not(:disabled) {
   margin: 0;
   padding: 0;
   display: grid;
+  /* No wider than the panel, so a long title is cut. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
 }
 
