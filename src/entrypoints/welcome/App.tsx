@@ -200,9 +200,10 @@ function UsageStep() {
           a tab group named after the task.
         </li>
         <li>
-          By default, Eves <strong>asks before every action</strong> on sites you haven&apos;t
-          allowed, and on every site before it buys, deletes, sends, enters a password or uploads a
-          file. You can change both in settings.
+          By default, Eves <strong>asks before it clicks or types</strong> on sites you haven&apos;t
+          allowed. By default, it also asks on every site before it enters a password, uploads a
+          file or clicks a button or link that says buy, delete or send. You can change both in
+          settings.
         </li>
         <li>Eves blocks a built-in list of banking and payment sites until you allow them.</li>
         <li>

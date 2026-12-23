@@ -158,7 +158,8 @@ export function SitePermissions(props: {
           }}
         />
         <span>
-          Always ask before Eves buys, deletes, sends, enters a password or uploads a file
+          Ask on every site before Eves enters a password, uploads a file or clicks a button or link
+          that says buy, delete or send
         </span>
       </label>
       <label className="check">

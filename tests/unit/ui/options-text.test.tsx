@@ -136,7 +136,7 @@ describe('permissions', () => {
     const boxes = section('Permissions').getAllByRole<HTMLInputElement>('checkbox');
     expect(boxes.map((box) => box.labels?.[0]?.textContent)).toEqual([
       'Block well-known banking, payment and account security sites unless you allow them',
-      'Always ask before Eves buys, deletes, sends, enters a password or uploads a file',
+      'Ask on every site before Eves enters a password, uploads a file or clicks a button or link that says buy, delete or send',
       'Ask for a plan to approve before Eves acts',
     ]);
   });
