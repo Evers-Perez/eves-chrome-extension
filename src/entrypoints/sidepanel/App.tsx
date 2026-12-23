@@ -19,6 +19,14 @@ import { isAgentTurn } from '../../agent/conversation.ts';
 import { listShortcuts, watchShortcuts, type Shortcut } from '../../storage/shortcuts.ts';
 import { listSkills, watchSkills, type Skill } from '../../storage/skills.ts';
 import { listFiles, watchFiles, type SavedFile } from '../../storage/files.ts';
+import {
+  ClockIcon,
+  FolderIcon,
+  GearIcon,
+  PageIcon,
+  PlusIcon,
+  RecordIcon,
+} from '../../ui/icons.tsx';
 import { SavedFiles } from '../../ui/SavedFiles.tsx';
 import { invokedSkill } from '../../agent/skills.ts';
 import type { DemoStep } from '../../workflows/demo.ts';
@@ -348,7 +356,7 @@ export function App() {
               chat.clear();
             }}
           >
-            ＋
+            <PlusIcon size={18} />
           </button>
           <button
             type="button"
@@ -360,15 +368,7 @@ export function App() {
               toggleView('files', e.currentTarget);
             }}
           >
-            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">
-              <path
-                d="M3.5 6.5a2 2 0 012-2h4l2 2.5h7a2 2 0 012 2v8.5a2 2 0 01-2 2h-13a2 2 0 01-2-2z"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <FolderIcon size={18} />
           </button>
           <button
             type="button"
@@ -380,7 +380,7 @@ export function App() {
               toggleView('history', e.currentTarget);
             }}
           >
-            ☰
+            <ClockIcon size={18} />
           </button>
           <button
             type="button"
@@ -389,7 +389,7 @@ export function App() {
             aria-label="Settings"
             onClick={openSettings}
           >
-            ⚙
+            <GearIcon size={18} />
           </button>
         </div>
       </header>
@@ -553,7 +553,7 @@ export function App() {
                         title="Do a task yourself while Eves watches, then save it as a shortcut"
                         onClick={() => void startRecording()}
                       >
-                        <span aria-hidden="true">●</span> Record a workflow
+                        <RecordIcon size={14} /> Record a workflow
                       </button>
                     )}
                   </div>
@@ -571,7 +571,7 @@ export function App() {
                       }
                       onClick={() => void toggleAttach()}
                     >
-                      <span aria-hidden="true">▤</span>{' '}
+                      <PageIcon size={14} />{' '}
                       {attachPage ? pageTitle || 'This page' : 'Ask about this page'}
                     </button>
                   </div>

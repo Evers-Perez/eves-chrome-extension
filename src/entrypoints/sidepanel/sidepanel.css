@@ -27,9 +27,13 @@ body,
   padding-left: 4px;
 }
 
+/* Gives up width first, so the switch and the buttons keep theirs. */
 .model-picker {
+  flex: 0 1 auto;
   width: auto;
+  min-width: 0;
   max-width: 70%;
+  text-overflow: ellipsis;
   border-color: transparent;
   background: transparent;
   font-weight: 600;
@@ -41,11 +45,14 @@ body,
 }
 
 .header-actions {
+  flex: none;
   display: flex;
   gap: 2px;
 }
 
 button.icon {
+  display: grid;
+  place-items: center;
   width: 32px;
   height: 32px;
   padding: 0;
@@ -276,6 +283,10 @@ button.icon {
   white-space: nowrap;
 }
 
+.chip svg {
+  vertical-align: -3px;
+}
+
 .chip.on {
   background: var(--accent-soft);
   border-color: var(--accent);
@@ -313,6 +324,27 @@ button.icon {
 .approval-switch button.auto[aria-checked='true'] {
   background: var(--accent);
   color: var(--accent-text);
+}
+
+/* The narrow header: the model picker on a row of its own, then the switch on
+   the left and the buttons on the right. See docs/design/icons.md. */
+@media (max-width: 380px) {
+  .panel-header {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .model-picker {
+    max-width: 100%;
+  }
+
+  .model-picker + .header-actions {
+    flex: 1 0 100%;
+  }
+
+  .model-picker + .header-actions .mode-switch {
+    margin-right: auto;
+  }
 }
 
 .steps {
