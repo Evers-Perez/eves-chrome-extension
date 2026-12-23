@@ -55,7 +55,8 @@ those apps use.
 - **debugger:** sends real mouse and keyboard input (pages ignore synthetic
   events), takes screenshots of the agent's tab, and reads console and network
   messages when the user, or an app they connected through the bridge, asks it
-  to debug a page. Chrome shows its banner while attached.
+  to debug a page. It also runs the optional JavaScript tool, which is off by
+  default. Chrome shows its banner while attached.
 - **scripting:** reads page text and element labels, fills form fields, shows
   the on-page stop bar, and records the steps a user demonstrates.
 - **sidePanel:** the chat interface.
@@ -79,21 +80,22 @@ those apps use.
 
 ## Remote code
 
-No. The extension loads no code from outside its package. The optional "run
-JavaScript" tool (off by default) runs code that the model driving Eves writes,
-in the page, after the user turns it on in the settings: the user's own model
-or, if the bridge is on, the model of an app they connected, which the same
-switch lets call the tool. The site permissions apply to it. The bridge's
-program (`eves-bridge`) is a separate download that the user installs
-themselves, and it is not part of the package.
+No. All of the extension's code is in its package. The optional "run
+JavaScript" tool (off by default) runs code in the page after the user turns it
+on in the settings. The user's own model writes that code. If the user also
+turns on the bridge, the apps they connect can send code to the same tool. The
+site permissions apply to both.
 
 ## Data use disclosures
 
-- Collects: website content and the user's messages, sent to the user's own
-  model server to do what they asked. If the user turns on the bridge, page
-  content (text, screenshots, console and network messages) also goes to the
-  apps they connect, and from there to the model those apps use, which may be a
-  cloud service. Nothing is sent to the developer.
+- Collects: the user's messages, attached files, saved files and skills, the
+  API key for their server if they entered one, and website content (page text,
+  page titles and addresses, what is typed in form fields, screenshots, and
+  console and network messages). Eves sends these to the user's own model
+  server to do what they asked. If the user turns on the bridge, website
+  content also goes to the apps they connect. What those apps do with it is up
+  to them, and the model they use may be a cloud service. Nothing is sent to
+  the developer.
 - Not sold, not used for anything other than the extension's single purpose,
   not used for creditworthiness or lending.
 
