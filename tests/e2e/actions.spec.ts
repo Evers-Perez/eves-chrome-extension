@@ -144,8 +144,8 @@ test('says what an element with no name is when it asks', async ({ context, exte
   }
   await expect(panel.getByText('Tried them all.')).toBeVisible();
   await expect(site.locator('#box')).not.toBeChecked();
-  // What the model reads about the same checkbox has not changed.
-  expect(toolResults(llm).at(-3)).toContain('Clicked [e2] textbox "on".');
+  // The model reads no name either: "on" is the checkbox's value.
+  expect(toolResults(llm).at(-3)).toContain('Clicked [e2] textbox.');
 });
 
 test('does not call a menu by its options when it asks', async ({ context, extensionId, llm }) => {

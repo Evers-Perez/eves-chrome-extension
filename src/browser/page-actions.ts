@@ -58,7 +58,11 @@ export function locateElement(ref: string): LocateResult {
     el.getAttribute('aria-label') ??
     ownLabel(field?.labels?.[0]) ??
     (field && 'placeholder' in field ? field.placeholder : '');
-  const text = (el as HTMLElement).innerText || (el instanceof HTMLInputElement ? el.value : '');
+  // What is typed in a field is not its name. A button's value is the text on it.
+  const isButton =
+    el instanceof HTMLInputElement && ['button', 'submit', 'reset'].includes(el.type);
+  const isEditor = (el as HTMLElement).isContentEditable && el.hasAttribute('contenteditable');
+  const text = isButton ? el.value : isEditor ? '' : (el as HTMLElement).innerText || '';
   const title = el.getAttribute('title') ?? '';
   const firstOf = (names: string[]) =>
     names
@@ -102,11 +106,17 @@ export function locateElement(ref: string): LocateResult {
 export function elementAtPoint(x: number, y: number): ElementInfo | null {
   const el = document.elementFromPoint(x, y);
   if (!el) return null;
-  const target = el.closest('a, button, input, select, textarea, [role], label') ?? el;
+  const target =
+    el.closest(
+      'a, button, input, select, textarea, [role], label, [contenteditable]:not([contenteditable="false" i])',
+    ) ?? el;
   const tag = target.tagName.toLowerCase();
+  // What is typed in an editable area is not its name.
+  const isEditor =
+    (target as HTMLElement).isContentEditable && target.hasAttribute('contenteditable');
   const name = (
     target.getAttribute('aria-label') ??
-    ((target as HTMLElement).innerText ||
+    ((isEditor ? '' : (target as HTMLElement).innerText) ||
       (target instanceof HTMLInputElement ? target.placeholder : ''))
   )
     .replace(/\s+/g, ' ')
@@ -161,11 +171,15 @@ export function focusElement(
     for (const c of copy.querySelectorAll('input, select, textarea, button')) c.remove();
     return copy.textContent;
   };
+  // What is typed in an editable area is not its name.
+  const isEditor = el.isContentEditable && el.hasAttribute('contenteditable');
   const name = (
     el.getAttribute('aria-label') ??
     (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement
       ? (ownLabel(el.labels?.[0]) ?? el.placeholder)
-      : el.innerText)
+      : isEditor
+        ? ''
+        : el.innerText)
   )
     .replace(/\s+/g, ' ')
     .trim()
@@ -198,9 +212,11 @@ export function focusedElement(): ElementInfo | null {
     for (const c of copy.querySelectorAll('input, select, textarea, button')) c.remove();
     return copy.textContent;
   };
+  // What is typed in an editable area is not its name.
+  const isEditor = el.isContentEditable && el.hasAttribute('contenteditable');
   const name = (
     el.getAttribute('aria-label') ??
-    (field ? (ownLabel(field.labels?.[0]) ?? field.placeholder) : el.innerText)
+    (field ? (ownLabel(field.labels?.[0]) ?? field.placeholder) : isEditor ? '' : el.innerText)
   )
     .replace(/\s+/g, ' ')
     .trim()
@@ -333,10 +349,12 @@ export function putFile(
     for (const c of copy.querySelectorAll('input, select, textarea, button')) c.remove();
     return copy.textContent;
   };
+  // What is typed in an editable area is not its name.
+  const isEditor = (el as HTMLElement).isContentEditable && el.hasAttribute('contenteditable');
   const label = (
     el.getAttribute('aria-label') ??
     ownLabel(fileInput?.labels?.[0]) ??
-    (el as HTMLElement).innerText
+    (isEditor ? '' : (el as HTMLElement).innerText)
   )
     .replace(/\s+/g, ' ')
     .trim()

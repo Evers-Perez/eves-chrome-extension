@@ -27,11 +27,13 @@ export function captureDemo(messageType: string): void {
       el instanceof HTMLSelectElement
         ? el
         : null;
+    // What is typed in an editable area is not its name.
+    const isEditor = (el as HTMLElement).isContentEditable && el.hasAttribute('contenteditable');
     const name =
       squash(el.getAttribute('aria-label')) ||
       labelText(field?.labels?.[0]) ||
       squash(field && 'placeholder' in field ? field.placeholder : '') ||
-      squash((el as HTMLElement).innerText) ||
+      squash(isEditor ? '' : (el as HTMLElement).innerText) ||
       squash(el.getAttribute('title')) ||
       squash(el.getAttribute('alt'));
     let role = el.getAttribute('role') ?? '';
