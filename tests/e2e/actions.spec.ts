@@ -69,8 +69,9 @@ test('types, presses keys, sets fields and clicks with real input on an allowed 
 
   await expect(site.locator('#keys')).toHaveText('enter in Ada');
   await expect(site.locator('#out')).toHaveText('saved Ada Large true trusted=true');
-  // The steps name each element. The key step has its keys in the title.
-  await expect(panel.locator('.step', { hasText: 'Press Enter' })).toHaveText('Press Enter');
+  // The steps name each element. The key step has its keys in the title and no summary before its
+  // status, which is there for a screen reader.
+  await expect(panel.locator('.step', { hasText: 'Press Enter' })).toHaveText('Press Enter, done');
   await expect(panel.locator('.step-summary').filter({ hasText: '"' })).toHaveText([
     '"Ada" → "Name"',
     '"Size" selected "Large"',
