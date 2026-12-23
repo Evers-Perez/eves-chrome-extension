@@ -88,7 +88,7 @@ test('@ adds a saved file to a message, and attached files can be saved', async 
   const box = panel.getByLabel('Message', { exact: true });
   await box.fill('Shorten @res');
   const menu = panel.getByRole('listbox', { name: 'Saved files' });
-  await expect(menu.getByRole('option')).toHaveText([/@resume\.txt\s*File/]);
+  await expect(menu.getByRole('option')).toHaveText([/@resume\.txt\s*Saved file/]);
   await box.press('Enter');
   await expect(box).toHaveValue('Shorten ');
   const chips = panel.locator('.composer').getByRole('list', { name: 'Attached files' });
