@@ -2,6 +2,7 @@ import { mouseWheel } from '../browser/debugger.ts';
 import { viewportInfo } from '../browser/page-actions.ts';
 import { runInTab } from '../browser/scripting.ts';
 import { authorizeCurrentTab } from './authorize.ts';
+import { plural } from './plural.ts';
 import { resolveTarget, TARGET_PROPERTIES } from './targets.ts';
 import { defineTool, ToolError } from './types.ts';
 
@@ -56,7 +57,7 @@ export const scroll = defineTool<{
     await new Promise((r) => setTimeout(r, 300));
     return {
       text: `Scrolled ${args.direction} by ${String(amount)} screen(s). Call read_page or screenshot to see what is visible now.`,
-      summary: `${args.direction} ${String(amount)}`,
+      summary: plural(amount, 'screen', 'screens'),
     };
   },
 });
