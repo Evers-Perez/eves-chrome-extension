@@ -100,13 +100,14 @@ unless you chose another.
 
 ## Your control
 
-- Eves acts only on sites you allow, or after you approve the action. If you
-  switch browse mode to Auto, it also acts without asking on sites you haven't
-  set; you can switch back to Ask at any time.
-  By default, risky actions (buying, deleting, sending, passwords, uploads) are
-  confirmed on every site, and a setting turns that off. Eves spots a risky
-  action from the English words on a button, link or field label and in the
-  page's address, so it can miss one on a page in another language. By default,
+- Eves clicks and types only on sites you allow, or after you approve the
+  action. If you switch browse mode to Auto, it also clicks and types without
+  asking on sites you haven't set; you can switch back to Ask at any time.
+  By default, Eves also asks on every site before it clicks a button or link
+  that says buy, delete or send, enters a password or uploads a file, and a
+  setting turns that off. It reads the English words on a button, link or field
+  label and in the page's address, so it can miss a button on a page in another
+  language. By default,
   a built-in list of banking and payment sites is blocked until you allow them.
 - You can stop any task from the panel or from the bar Eves shows on the page.
 - You can delete your history at any time.
