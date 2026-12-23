@@ -16,7 +16,7 @@ const file = (name: string, text: string) => ({
 async function saveFiles(panel: Page, files: ReturnType<typeof file>[]) {
   await panel.getByRole('button', { name: 'Saved files', exact: true }).click();
   const view = panel.getByRole('region', { name: 'Saved files', exact: true });
-  await view.getByLabel('Files to save').setInputFiles(files);
+  await view.getByLabel('Files to add').setInputFiles(files);
   await expect(view.getByRole('list', { name: 'Saved files' }).getByRole('listitem')).toHaveCount(
     files.length,
   );
@@ -43,11 +43,8 @@ test('the Saved files view keeps files to rename, pin, preview, download and del
   await panel.keyboard.press('Enter');
   await expect(list).toContainText('cv.txt');
 
-  await view.getByRole('button', { name: 'Pin cv.txt' }).click();
-  await expect(view.getByRole('button', { name: 'Pin cv.txt' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await view.getByRole('button', { name: 'Pin cv.txt', exact: true }).click();
+  await expect(view.getByRole('button', { name: 'Unpin cv.txt', exact: true })).toBeVisible();
   const description = view.getByLabel('What the model sees about it');
   await expect(description).toHaveValue('Ada Lovelace');
   await description.fill('My CV, for job applications');
@@ -69,7 +66,10 @@ test('the Saved files view keeps files to rename, pin, preview, download and del
   const options = await context.newPage();
   await options.goto(`chrome-extension://${extensionId}/options.html`);
   const section = options.getByRole('region', { name: 'Saved files' });
-  await expect(section.getByRole('listitem')).toHaveText([/cv\.txt[\s\S]*Pinned/]);
+  await expect(section.getByRole('listitem')).toHaveText([/cv\.txt.* · pinned\s*Unpin/]);
+  await expect(
+    section.getByText('Type @ in a message to attach a file, or pin it so the model can read it'),
+  ).toBeVisible();
   await expect(section.getByLabel('What the model sees about it')).toHaveValue(
     'My CV, for job applications',
   );

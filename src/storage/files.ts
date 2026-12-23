@@ -69,7 +69,9 @@ export async function saveFile(a: Attachment, now = Date.now()): Promise<SavedFi
   if (a.size > MAX_SAVED_FILE_BYTES) {
     throw new SavedFileError(`${a.name} is larger than 10 MB, the most a saved file can be.`);
   }
-  if (!a.data) throw new SavedFileError(`${a.name} can't be saved: its contents are not at hand.`);
+  if (!a.data) {
+    throw new SavedFileError(`${a.name} can't be saved. Its contents aren't available.`);
+  }
   const list = await indexItem.getValue();
   if (librarySize(list) + a.size > MAX_LIBRARY_BYTES) {
     throw new SavedFileError('Your saved files are at the 200 MB limit. Delete some to make room.');
