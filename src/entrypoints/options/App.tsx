@@ -439,8 +439,9 @@ export function App() {
               }}
             />
             <span>
-              Let Eves run JavaScript in pages. Scripts can do anything the page can, and you
-              approve each one on sites set to Ask.
+              Let Eves run JavaScript in pages. Scripts can do anything the page can. On sites set
+              to Ask, Eves asks before it runs a script, unless you already approved the site for
+              the task.
             </span>
           </label>
         </section>
