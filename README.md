@@ -17,7 +17,7 @@ given it permission. Your chats and pages only ever go to your own server.
 
 Think Claude in Chrome, Gemini in Chrome or ChatGPT's agent, but with a local
 model and no cloud account. Browse mode handles multi-step tasks across tabs,
-checks with you before anything risky, and can run saved tasks on a schedule.
+checks with you before anything risky, and can run shortcuts on a schedule.
 
 **[Install from the Chrome Web Store](https://chromewebstore.google.com/detail/eves/cgabbkmblnfjjbepnljlkcmhenljcgpe)**
 · [Set up a model server](docs/servers/README.md) · [Tested models](docs/compatibility.md)
@@ -61,31 +61,31 @@ It's open source under the MIT license, and part of the Eves tooling family.
 </table>
 
 `npm run store:screenshots` generates these by driving the extension against a
-mock model server, so they always match the current interface.
+mock server, so they always match the current interface.
 
 ## What it does
 
 - Chat with your local model in the side panel. Replies stream in, and you can
   watch the model think.
-- Each tab gets its own conversation. Open Eves on a tab and the chat belongs
-  to that tab; other tabs have their own chat or no panel at all. Switch back
-  and it's where you left it, even halfway through a task.
+- Each tab gets its own chat. Open Eves on a tab and the chat belongs to that
+  tab; other tabs have their own chat or no panel at all. Switch back and it's
+  where you left it, even halfway through a task.
 - Ask about the page you're on, and Eves sends the page's text along with your
   question.
 - Attach files with the paperclip, by dropping them on the panel, or by
   pasting: images, PDFs, and text files like Markdown, CSV, JSON or code. Text
   and PDFs are read in the browser, and images only go to models that can take
   them. Each file shows roughly how much of the context it uses, and long files
-  get trimmed to fit. In Browse mode the model can upload an attached file to a
-  form on the page if you approve it.
-- In Browse mode you give it a task and the model works through it in your
-  tab. It reads the page as a labelled outline, finds elements, reads text,
-  takes screenshots (if the model accepts images), navigates and opens tabs,
-  all inside a tab group named after your request. Closing the panel or
-  switching tabs doesn't stop the run, and it won't pull you back to its tab,
-  not even for a screenshot. The group's title shows whether the task is
-  working, waiting on you, or done, and you get a notification if it needs
-  your approval or finishes while you're somewhere else.
+  get trimmed to fit. In Browse mode Eves can upload an attached file to a form
+  on the page if you approve it.
+- In Browse mode you give Eves a task and it works through it in your tab. It
+  reads the page as a labelled outline, finds elements, reads text, takes
+  screenshots (if the model accepts images), navigates and opens tabs, all
+  inside a tab group named after your request. Closing the panel or switching
+  tabs doesn't stop the task, and it won't pull you back to its tab, not even
+  for a screenshot. The group's title shows whether the task is working, needs
+  you, or is done, and you get a notification if it needs your approval or
+  finishes while you're somewhere else.
 - You can run several tasks at once, each in its own tab and its own coloured
   tab group. The Stop button on a page stops only the task working there. The
   panel lists tasks running in other tabs with a button to jump to each, and a
@@ -96,31 +96,31 @@ mock model server, so they always match the current interface.
   default, you approve each action once, for the whole task, or always.
   Purchases, deletions, sending and typing passwords need your confirmation
   even on allowed sites. Banking, payment and account security sites stay
-  blocked unless you allow them. If you like, the model can propose a plan for
-  you to approve before it starts. The Ask / Auto switch in the panel lets a
-  task run without asking on sites you haven't set; blocked sites and
-  confirmations for risky actions still apply.
-- While the agent is working on a page, you'll see a frame around it and a
-  Stop button.
+  blocked unless you allow them. If you like, Eves can propose a plan for you
+  to approve before it starts. The Ask / Auto switch in the panel lets a task
+  run without asking on sites you haven't set; blocked sites and confirmations
+  for risky actions still apply.
+- While Eves is working on a page, you'll see a frame around it and a Stop
+  button.
 - For debugging and odd jobs, it can read console messages and network
   requests, resize the window, upload files (ones the model wrote, downloads,
   or a screenshot), record what it does as a GIF in your Downloads folder, and
   run several actions in one step. It can also run JavaScript in pages, but
   that's off until you turn it on.
-- Conversations are saved in a history. Save any prompt as a shortcut and run
-  it with `/name`, or show Eves a task once by recording your own clicks and
-  typing, and save that instead. Shortcuts can run on a schedule (daily, on
-  days you pick, or every few hours) in background tabs, and you get a
-  notification when one needs approval or finishes.
-- Keep files you reuse in the browser, like a resume, a style guide or a price
+- Chats are saved in a history. Save any prompt as a shortcut and run it with
+  `/name`, or show Eves a task once by recording your own clicks and typing,
+  and save that instead. Shortcuts can run on a schedule (daily, on days you
+  pick, or every few hours) in background tabs, and you get a notification when
+  one needs approval or finishes.
+- Save files you reuse in the browser, like a resume, a style guide or a price
   list. Type `@` to send one with a message, or pin it so the model sees its
-  name and description in every conversation and reads it when it's relevant.
-  In Browse mode the model can upload a saved file to a page if you approve it.
+  name and description in every chat and reads it when it's relevant. In Browse
+  mode Eves can upload a saved file to a page if you approve it.
 - Skills are saved instructions for things you do often, like how to fill in
   your expense form or the tone you write in, with optional reference files.
   Pick one from the `/` menu (the same one shortcuts use), or let the model
   load one on its own when it fits; until then it only sees names and
-  descriptions. Ask the chat to make a skill and it saves it, ready to run with
+  descriptions. Ask Eves to make a skill and it saves it, ready to run with
   `/name`. Skills import and export as a folder or zip with a `SKILL.md`, so
   skills written for other agents work too. Eves only reads a skill's
   instructions and never runs scripts that come with it.
@@ -137,7 +137,7 @@ The [roadmap](docs/ROADMAP.md) walks through how it was built, phase by phase.
 ## Requirements
 
 - Chrome 120 or newer.
-- An OpenAI-compatible LLM server. Out of the box Eves points at Ollama on
+- An OpenAI-compatible server. Out of the box Eves points at Ollama on
   `http://localhost:11434`. See [server setup](docs/servers/README.md) and the
   [models that have been tested](docs/compatibility.md).
 
@@ -145,10 +145,10 @@ The [roadmap](docs/ROADMAP.md) walks through how it was built, phase by phase.
 
 1. Add Eves from the
    [Chrome Web Store](https://chromewebstore.google.com/detail/eves/cgabbkmblnfjjbepnljlkcmhenljcgpe).
-2. A welcome page opens. It looks for a model server on your computer,
-   connects to it and helps you pick a model.
+2. A welcome page opens. It looks for a server on your computer, connects to it
+   and helps you pick a model.
 3. Click the Eves icon in the toolbar to open the side panel on the current
-   tab. Every tab you open it on gets its own conversation.
+   tab. Every tab you open it on gets its own chat.
 
 The [setup guides](docs/servers/README.md) walk through each server, and the
 [compatibility table](docs/compatibility.md) lists the models tested so far.
@@ -177,7 +177,7 @@ analytics, and calls no other service. Run the model on your own computer or
 home server and everything stays local.
 
 **Can a local model actually control the browser?**
-Yes. In Browse mode it reads pages, clicks, types, fills in forms and works
+Yes. In Browse mode Eves reads pages, clicks, types, fills in forms and works
 across tabs, asking before each action on sites you haven't allowed. How well
 it does depends on the model. The [compatibility table](docs/compatibility.md)
 shows how the tested models did on a set of browsing tasks.

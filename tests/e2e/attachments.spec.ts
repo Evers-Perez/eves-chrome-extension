@@ -41,8 +41,8 @@ test('attaches text, PDF and image files to a chat message', async ({
   await expect(chips.getByRole('listitem')).toHaveCount(3);
   await expect(chips.getByRole('listitem').first()).toContainText(/notes\.md.*18 B.*tokens/);
   // mock-text can't see images: the panel says so before sending.
-  await expect(panel.getByRole('status').filter({ hasText: "can't see images" })).toContainText(
-    'photo.png is not sent',
+  await expect(panel.getByRole('status').filter({ hasText: "can't see images" })).toHaveText(
+    "mock-text can't see images, so photo.png won't be sent. Pick a model that accepts images, or set Screenshots to Always in the settings if this one does.",
   );
   await expect(chips.getByRole('listitem').nth(2)).toContainText("won't be sent");
 

@@ -15,7 +15,6 @@ export const screenshot = defineTool<Record<string, never>>({
     return {
       text: `Screenshot of the visible area, ${String(shot.width)}x${String(shot.height)} pixels.`,
       image: shot.dataUrl,
-      summary: `${String(shot.width)}x${String(shot.height)}`,
     };
   },
 });
@@ -48,7 +47,6 @@ export const zoom = defineTool<{ x: number; y: number; width: number; height: nu
     return {
       text: `Zoomed view of ${String(region.width)}x${String(region.height)} at (${String(region.x)}, ${String(region.y)}), enlarged to ${String(shot.width)}x${String(shot.height)}.`,
       image: shot.dataUrl,
-      summary: `(${String(region.x)}, ${String(region.y)}) ${String(region.width)}x${String(region.height)}`,
     };
   },
 });

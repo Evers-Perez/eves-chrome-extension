@@ -11,6 +11,9 @@ export const DEMO_STEP = 'eves.demoStep';
 export const DEMO_START = 'eves.demoStart';
 export const DEMO_STOP = 'eves.demoStop';
 
+/** A recording that cannot start, with text written for the person. */
+class DemoError extends Error {}
+
 export interface DemoRecording {
   tabId: number;
   title: string;
@@ -60,7 +63,9 @@ export async function startDemo(tabId?: number): Promise<DemoRecording> {
       ? await browser.tabs.get(tabId).catch(() => undefined)
       : await getTargetTab();
   if (tab?.id === undefined || !tab.url || !/^https?:/.test(tab.url)) {
-    throw new Error('Open the website where the workflow starts, then press Record.');
+    throw new DemoError(
+      'Open the website where the shortcut starts, then press Record a shortcut.',
+    );
   }
   const recording: DemoRecording = {
     tabId: tab.id,
@@ -79,6 +84,13 @@ export async function stopDemo(): Promise<DemoStep[]> {
     return null;
   });
   return steps;
+}
+
+/** Why a recording did not start. Anything but a `DemoError` is wrapped. */
+function startErrorText(err: unknown): string {
+  if (err instanceof DemoError) return err.message;
+  const detail = err instanceof Error ? err.message : String(err);
+  return `Eves couldn't start recording. Try again. (${detail})`;
 }
 
 function isStep(value: unknown): value is DemoStep {
@@ -101,7 +113,7 @@ export function listenForDemos(): void {
           sendResponse({ ok: true, recording });
         },
         (err: unknown) => {
-          sendResponse({ ok: false, error: err instanceof Error ? err.message : String(err) });
+          sendResponse({ ok: false, error: startErrorText(err) });
         },
       );
       return true;

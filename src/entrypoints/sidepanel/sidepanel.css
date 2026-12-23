@@ -371,6 +371,8 @@ button.icon {
 }
 
 .step-toggle {
+  /* Holds the hidden status, which would otherwise make the whole panel scroll. */
+  position: relative;
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -429,6 +431,16 @@ button.icon {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 45%;
+}
+
+/* Text for a screen reader only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .step-detail {

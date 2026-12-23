@@ -9,7 +9,8 @@ export default defineConfig({
   manifest: {
     name: 'Eves',
     short_name: 'Eves',
-    description: 'A side-panel browser agent for your own local LLM server.',
+    description:
+      'A browser agent for models you run in Ollama, LM Studio or similar. Chat, ask about a page, or give Eves permission to act on it.',
     minimum_chrome_version: '120',
     permissions: [
       'storage',

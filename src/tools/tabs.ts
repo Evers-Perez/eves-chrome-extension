@@ -1,4 +1,5 @@
 import { normalizeUrl } from './navigate.ts';
+import { plural } from './plural.ts';
 import { defineTool, numberArg, stringArg } from './types.ts';
 
 export const tabsContext = defineTool<Record<string, never>>({
@@ -13,7 +14,7 @@ export const tabsContext = defineTool<Record<string, never>>({
     );
     return {
       text: `Agent tabs (* = current):\n${lines.join('\n')}`,
-      summary: `${String(tabs.length)} tabs`,
+      summary: plural(tabs.length, 'tab', 'tabs'),
     };
   },
 });
@@ -41,7 +42,6 @@ export const tabsCreate = defineTool<{ url?: string }>({
     const id = await ctx.tabs.create(url);
     return {
       text: `Opened tab ${String(id)}${url ? ` at ${url}` : ''}. It is now the current tab.`,
-      summary: url ?? 'New tab',
     };
   },
 });
@@ -57,7 +57,11 @@ export const switchTab = defineTool<{ tabId: number }>({
   readOnly: true,
   async run(args, ctx) {
     const id = numberArg(args, 'tabId');
+    const tab = (await ctx.tabs.list()).find((t) => t.id === id);
     await ctx.tabs.switchTo(id);
-    return { text: `Tab ${String(id)} is now current.`, summary: `tab ${String(id)}` };
+    return {
+      text: `Tab ${String(id)} is now current.`,
+      ...(tab ? { summary: tab.title || tab.url } : {}),
+    };
   },
 });

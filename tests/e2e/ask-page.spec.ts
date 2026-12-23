@@ -23,10 +23,9 @@ test('asks about the current page, sending its text with the question', async ({
   await panel.goto(`chrome-extension://${extensionId}/sidepanel.html`);
 
   await panel.getByRole('button', { name: 'Ask about this page' }).click();
-  await expect(panel.getByRole('button', { name: 'Otters' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(
+    panel.getByRole('button', { name: 'Ask about this page: Otters', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
 
   llm.enqueue({ content: 'They hold hands.' });
   await panel.getByRole('textbox', { name: 'Message' }).fill('What do otters do?');

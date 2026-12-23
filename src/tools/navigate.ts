@@ -45,6 +45,7 @@ export const navigate = defineTool<{ url: string }>({
   async run(args, ctx) {
     const target = stringArg(args, 'url');
     const tabId = ctx.tabs.currentTabId;
+    let asked: string | undefined;
     if (target === 'back') await browser.tabs.goBack(tabId);
     else if (target === 'forward') await browser.tabs.goForward(tabId);
     else {
@@ -52,6 +53,7 @@ export const navigate = defineTool<{ url: string }>({
       const url = normalizeUrl(target, current.url);
       await ctx.authorize({ kind: 'navigate', tool: 'navigate', url, description: `Go to ${url}` });
       await browser.tabs.update(tabId, { url });
+      asked = url;
     }
     // Let the navigation start before waiting for it to finish.
     await new Promise((r) => setTimeout(r, 100));
@@ -59,7 +61,8 @@ export const navigate = defineTool<{ url: string }>({
     const tab = await browser.tabs.get(tabId);
     return {
       text: `Now on: ${tab.title ?? ''}\nURL: ${tab.url ?? ''}\nUse read_page or get_page_text to see it.`,
-      summary: tab.url ?? '',
+      // The step's title has the address asked for, so only another one is news.
+      ...(tab.url && tab.url !== asked ? { summary: tab.url } : {}),
     };
   },
 });

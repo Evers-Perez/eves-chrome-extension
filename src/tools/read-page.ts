@@ -1,6 +1,7 @@
 import { buildPageMap, formatPageMap, type PageMapFilter } from '../browser/page-map.ts';
 import { runInTab } from '../browser/scripting.ts';
 import { authorizeCurrentTab } from './authorize.ts';
+import { plural } from './plural.ts';
 import { defineTool } from './types.ts';
 
 export const READ_PAGE_MAX_CHARS = 12_000;
@@ -30,7 +31,7 @@ export const readPage = defineTool<{ filter?: PageMapFilter }>({
     ]);
     return {
       text: formatPageMap(map),
-      summary: `${String(map.lines.length)} elements on ${map.title || map.url}`,
+      summary: `${plural(map.lines.length, 'element', 'elements')} on ${map.title || map.url}`,
     };
   },
 });

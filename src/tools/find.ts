@@ -1,6 +1,7 @@
 import { buildPageMap, searchLines } from '../browser/page-map.ts';
 import { runInTab } from '../browser/scripting.ts';
 import { authorizeCurrentTab } from './authorize.ts';
+import { plural } from './plural.ts';
 import { defineTool, stringArg } from './types.ts';
 
 export const find = defineTool<{ query: string }>({
@@ -30,7 +31,7 @@ export const find = defineTool<{ query: string }>({
     }
     return {
       text: `Matches for "${query}" on ${map.url}:\n${matches.join('\n')}`,
-      summary: `${String(matches.length)} matches`,
+      summary: plural(matches.length, 'match', 'matches'),
     };
   },
 });

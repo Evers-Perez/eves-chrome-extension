@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import type { AgentStep, AssistantTurn, Turn } from '../../agent/conversation.ts';
+import { stepTitle } from '../../agent/step-titles.ts';
 import type { ApprovalDecision, ApprovalRequest } from '../../permissions/gate.ts';
 import type { PanelMode } from '../../storage/settings.ts';
 import { saveShortcut, ShortcutError } from '../../storage/shortcuts.ts';
@@ -50,54 +51,9 @@ function Thinking({ turn }: { turn: AssistantTurn }) {
   );
 }
 
-const TOOL_LABELS: Record<string, string> = {
-  propose_plan: 'Plan',
-  read_page: 'Read the page',
-  find: 'Find',
-  get_page_text: 'Read the text',
-  screenshot: 'Screenshot',
-  zoom: 'Zoom in',
-  click: 'Click',
-  type: 'Type',
-  form_input: 'Set field',
-  key: 'Press',
-  scroll: 'Scroll',
-  hover: 'Hover',
-  drag: 'Drag',
-  javascript: 'Run script',
-  resize_window: 'Resize the window',
-  upload_file: 'Upload',
-  load_skill: 'Use skill',
-  read_saved_file: 'Read saved file',
-  gif_recording: 'Recording',
-  batch: 'Several actions',
-  read_console_messages: 'Read the console',
-  read_network_requests: 'Read network requests',
-  navigate: 'Go to',
-  tabs_context: 'List tabs',
-  tabs_create: 'Open a tab',
-  switch_tab: 'Switch tab',
-};
-
-function stepTitle(step: Extract<AgentStep, { kind: 'tool' }>): string {
-  const label = TOOL_LABELS[step.name] ?? step.name;
-  const a = step.args;
-  const detail =
-    typeof a.query === 'string'
-      ? `“${a.query}”`
-      : typeof a.url === 'string'
-        ? a.url
-        : typeof a.keys === 'string'
-          ? a.keys
-          : typeof a.direction === 'string'
-            ? a.direction
-            : typeof a.ref === 'string'
-              ? `[${a.ref}]`
-              : '';
-  return detail ? `${label} ${detail}` : label;
-}
-
 const STEP_ICONS = { running: SpinnerIcon, done: CheckIcon, error: CloseIcon };
+/** How a step went, for a screen reader: the icon is hidden from it. */
+const STEP_STATUS = { running: 'working', done: 'done', error: 'failed' };
 
 function Step({ step }: { step: AgentStep }) {
   const [open, setOpen] = useState(false);
@@ -116,8 +72,9 @@ function Step({ step }: { step: AgentStep }) {
         <span className="step-icon">
           <Icon size={14} />
         </span>
-        <span className="step-title">{stepTitle(step)}</span>
+        <span className="step-title">{stepTitle(step.name, step.args)}</span>
         {step.summary && <span className="step-summary">{step.summary}</span>}
+        <span className="sr-only">, {STEP_STATUS[step.status]}</span>
       </button>
       {open && (
         <div className="step-detail">

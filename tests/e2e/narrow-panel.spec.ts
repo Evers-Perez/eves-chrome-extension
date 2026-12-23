@@ -7,7 +7,7 @@ import { expect, test } from './fixtures.ts';
 
 const LONG_MODEL = 'hf.co/unsloth/Qwen3-30B-A3B-Instruct-GGUF:Q4_K_M';
 const REPLY = `Run this:\n\n\`\`\`shell\n${'npm run a-long-script-name -- '.repeat(8)}\n\`\`\``;
-const HEADER_BUTTONS = ['New chat', 'Files', 'History', 'Settings'];
+const HEADER_BUTTONS = ['New chat', 'Saved files', 'History', 'Settings'];
 
 /** The panel with a long model name and a conversation, `width` pixels wide. */
 async function openPanel(

@@ -35,7 +35,7 @@ export function History(props: { currentId: string; onOpen: (id: string) => void
   if (list.length === 0) {
     return (
       <div className="empty">
-        <p className="muted">No saved conversations yet.</p>
+        <p className="muted">No saved chats yet.</p>
       </div>
     );
   }
@@ -49,8 +49,8 @@ export function History(props: { currentId: string; onOpen: (id: string) => void
         <input
           type="search"
           className="history-search"
-          aria-label="Search conversations"
-          placeholder="Search conversations"
+          aria-label="Search chats"
+          placeholder="Search chats"
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -64,7 +64,7 @@ export function History(props: { currentId: string; onOpen: (id: string) => void
           }}
         />
       )}
-      {shown.length === 0 && <p className="muted small">No conversations match “{query}”.</p>}
+      {shown.length === 0 && <p className="muted small">No chats match “{query}”.</p>}
       {groupConversations(shown).map(({ group, items }) => (
         <div key={group} className="history-group">
           <h3 id={`${groupId}-${group}`}>{group}</h3>
