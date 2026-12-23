@@ -110,7 +110,7 @@ describe('browse mode', () => {
   it('says what running JavaScript allows', () => {
     expect(
       screen.getByRole('checkbox', {
-        name: 'Let Eves run JavaScript in pages. Scripts can do anything the page can, and you approve each one on sites set to Ask.',
+        name: 'Let Eves run JavaScript in pages. Scripts can do anything the page can. On sites set to Ask, Eves asks before it runs a script, unless you already approved the site for the task.',
       }),
     ).toBeDefined();
   });

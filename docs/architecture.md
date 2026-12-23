@@ -201,7 +201,8 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
   JavaScript" is on (off by default). Code runs in the page's own context
   with `Runtime.evaluate`, with a 10 second limit; results come back as JSON,
   cut at 10,000 characters. It counts as an action, so on sites set to ask,
-  the user sees and approves each script.
+  Eves asks before it runs a script, unless the person already approved the
+  site for the task or approved a plan that covers it.
 - **Window size** (`src/tools/resize-window.ts`): `windows.update` on the
   agent tab's window.
 - **Uploads** (`src/tools/upload.ts`): the file is one the user attached to
