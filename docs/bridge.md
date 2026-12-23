@@ -11,14 +11,16 @@ MCP client ⇄ eves-bridge mcp ⇄ socket ⇄ eves-bridge host ⇄ native messag
 
 - **Your rules apply.** Every call goes through Eves's site permissions:
   blocked sites stay blocked, sites set to "ask" ask before each action, and
-  risky actions (buying, deleting, sending, passwords, uploads) are always
-  confirmed. Since you may not be looking at the side panel, Eves asks with a
-  notification (Allow once / Deny); no answer in 10 minutes means no. The
-  side panel's Ask / Auto switch applies here too: in Auto, sites you haven't
-  set don't ask.
+  risky actions (buying, deleting, sending, passwords, uploads) are confirmed
+  unless you've turned that check off in settings. Since you may not be looking
+  at the side panel, Eves asks with a notification (Allow once / Deny); no
+  answer in 10 minutes means no. The side panel's Ask / Auto switch applies
+  here too: in Auto, sites you haven't set don't ask.
 - **Off by default.** Nothing listens until you turn it on in Eves's settings.
-- **Only you.** The bridge's socket and token live in a folder only your user
-  account can read (`~/.eves`), and every connection must present the token.
+- **Only you.** The bridge's socket and token live in a folder (`~/.eves`), and
+  every connection must present the token. On macOS and Linux, only your user
+  account can read that folder. On Windows, it has the permissions of the folder
+  it's in, which is your user folder unless you chose another.
 - **Its own tabs.** Calls work in a tab group named "Eves bridge", starting
   from the tab you have open. The page shows "Eves is working in this tab"
   with a Stop button while the bridge is in use, until a minute after the last

@@ -1,6 +1,6 @@
 # Copy deck: the pages and the docs
 
-Status: proposed. Not approved by Evers yet.
+Status: applied on 2026-12-23.
 
 This deck lists the text of the welcome page, the settings page, the manifest and the starter skills, then the glossary fixes for the README and the new store listing. It applies [wording.md](wording.md), whose rule numbers and glossary names appear in the Rule column.
 
@@ -441,6 +441,8 @@ What changed:
   - The list of tested models is in `docs/compatibility.md`, not in the setup guides.
 
 ## Changes that need code, not only text
+
+The line numbers in this section, including the two tables of docs and tests, are from before the text was applied.
 
 1. **W-027, two tips from one.** Add a list item for the sentence about blocked sites. The bold stays on `asks before every action`.
 2. **S-036, a new hint.** Pass `hint` to that `Field`, which has none today.

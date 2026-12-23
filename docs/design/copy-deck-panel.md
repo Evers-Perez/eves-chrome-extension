@@ -1,6 +1,6 @@
 # Copy deck: the side panel and the text the background produces
 
-Status: proposed. Not approved by Evers yet.
+Status: applied on 2026-12-23.
 
 This deck lists every string a person reads in the side panel (`P-`), and every string the background produces for a person (`B-`). Each row has the text as it ships on `develop` at 87739c1 and the text it should become. It applies `docs/design/wording.md`: the rules W1 to W10 and the glossary names. Most rows are `keep`, because most strings are already plain.
 
@@ -199,8 +199,9 @@ The step title is the tool's label plus one detail from its arguments. The step 
 | P-120 | Step list, a step that failed, row text when closed | (none)                                   | `{the text written for the person, when the error has one}` | W10, W1     |                |
 | P-121 | Step list, a step opened, details                   | `{args as JSON}`                         | keep                                                        |             |                |
 | P-122 | Step list, a step opened, error                     | `{error}`                                | keep                                                        |             | yes            |
+| P-241 | Step list, a step that was stopped, accessible name | `{title} {summary}` (the icon is hidden) | `{title} {summary}, stopped`                                | Status text |                |
 
-A person with a screen reader gets no word for how a step went (`icons.md`, section 6, problem 2). The three words are the status words of the guide: `working`, `done`, `failed`. They follow the title after a comma, so `Click "Send message", done`. The text sits in a visually hidden `<span>`, and the icon stays hidden.
+A person with a screen reader gets no word for how a step went (`icons.md`, section 6, problem 2). The four words are status words of the guide: `working`, `done`, `failed` and `stopped`. They follow the title after a comma, so `Click "Send message", done`. A step that was cut off, because the person pressed Stop or the extension restarted, says `stopped` and not `working` (#95). A step that is running or stopped has no summary yet, so its name is only the title and the word: `Click, stopped`. The text sits in a visually hidden `<span>`, and the icon stays hidden.
 
 A failed step shows in its closed row only text written for the person, and nothing when the code has none. The first sentence of the raw error can hold a ref or a tab id (`No element e12 on the page now.`, `Tab 123 is not one of the agent's tabs.`) or an order to the model (`Do not retry it`), so it is never used as it is. The icon and `, failed` already say that the step failed, and the opened details keep the full error (the row for `{error}` just below). The person's texts are the rows under "Text for the person on a failed step" in the background part.
 
@@ -848,9 +849,12 @@ The note about the step limit says what the reply already says, one row above in
 
 ### Errors: recording a shortcut (workflows/demo-recorder.ts)
 
-| ID    | Where                                                                     | Text now                                                         | Proposed                                                                    | Rule     | Model reads it |
-| ----- | ------------------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------- | -------- | -------------- |
-| B-216 | Above the message box, Record a shortcut on a page that can't be recorded | `Open the website where the workflow starts, then press Record.` | `Open the website where the shortcut starts, then press Record a shortcut.` | shortcut |                |
+| ID    | Where                                                                              | Text now                                                         | Proposed                                                                    | Rule     | Model reads it |
+| ----- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------- | -------- | -------------- |
+| B-216 | Above the message box, Record a shortcut on a page that can't be recorded          | `Open the website where the workflow starts, then press Record.` | `Open the website where the shortcut starts, then press Record a shortcut.` | shortcut |                |
+| B-287 | Above the message box, Record a shortcut, recording can't start for another reason | `{message}`                                                      | `Eves couldn't start recording. Try again. ({message})`                     | W10      |                |
+
+An error with text of its own, such as the one in B-216, passes through unchanged. B-287 wraps any other error (#76).
 
 ### The steps of a recorded shortcut (workflows/demo.ts)
 
@@ -956,6 +960,8 @@ The blocked site row with no reason exists because the model's text then reads "
 
 ## Changes that need code, not only text
 
+The line numbers in this section and in the table of tests below are from before the text was applied.
+
 These proposals can't be made by editing one string. They are listed so an engineer knows what else to change, and so a separate change can be made for each.
 
 1. **Split the label of an element, one for the person and one for the model.** `describe()` and `label` in `src/tools/targets.ts` build `[e12] button "Send"` once. The model needs the ref for its next call, so the tool result keeps it. The approval prompt, the step summary and the notification need `"Send"`. Add a second field to `Target` (say `shown`), built from the rows in "targets.ts", and use it in `click`, `hover`, `drag`, `type`, `form_input`, `upload_file`, in `key`'s `where`, and in the summaries. This is the piece that `Model reads it` marks `yes` on every action line: the label.
@@ -982,6 +988,8 @@ These proposals can't be made by editing one string. They are listed so an engin
 22. **Titles and summaries that say the same thing.** `stepTitle` leaves the `url` argument out of an upload's title (the summary names the file). These summaries go: `key` (the keys are in the title), `tabs_create` (the address is in the title, and `New tab` repeats `Open a tab`). The `navigate` summary shows only after back or forward, or when the page that loaded has another address than the one in the title. The `form_input` summary of a text field is `"{name}"` without `set`. The step limit note in `src/agent/loop.ts` is dropped, and the reply gives the advice (row `Reply, step limit reached`).
 
 ### Tests that name the old text
+
+The line numbers in this table are from before the text was applied.
 
 Changing text breaks tests that look it up. A search of `tests/` for the old strings found these. The list is a start, not a promise that it is complete: each change should search again for the rows it applies, and fix the match in the same commit as the text.
 
