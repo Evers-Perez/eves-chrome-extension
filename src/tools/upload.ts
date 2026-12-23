@@ -4,7 +4,7 @@ import { putFile } from '../browser/page-actions.ts';
 import { runInTab } from '../browser/scripting.ts';
 import { listFiles, loadFileContent } from '../storage/files.ts';
 import { authorizeCurrentTab } from './authorize.ts';
-import { settle } from './targets.ts';
+import { describeForPerson, settle } from './targets.ts';
 import { defineTool, stringArg, ToolError, type ToolContext } from './types.ts';
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -121,7 +121,7 @@ async function loadFile(
       mimeType: guessMimeType(name),
       base64: bytesToBase64(bytes),
       size: bytes.length,
-      from: 'text you wrote',
+      from: 'text Eves wrote',
     };
   }
   if (args.screenshot === true) {
@@ -200,11 +200,12 @@ export const uploadFile = defineTool<{
     if (!preview.ok) throw new ToolError(preview.error);
     const file = await loadFile(args, ctx);
     const where = `[${ref}] ${preview.info.name ? `"${preview.info.name}"` : preview.info.role}`;
+    const shown = describeForPerson(preview.info);
     await authorizeCurrentTab(
       ctx,
       'act',
       'upload_file',
-      `Upload "${file.name}" (${formatSize(file.size)}, from ${file.from}) to ${where}`,
+      `Upload "${file.name}" (${formatSize(file.size)}, from ${file.from}) to ${shown}`,
       { target: { role: preview.info.role, name: preview.info.name } },
     );
     // The tab may have changed while the user decided.
@@ -219,7 +220,7 @@ export const uploadFile = defineTool<{
     if (!done.ok) throw new ToolError(done.error);
     return {
       text: `${done.how === 'input' ? 'Attached' : 'Dropped'} "${file.name}" (${formatSize(file.size)}) on ${where}. ${await settle(ctx)}`,
-      summary: `${file.name} → ${where}`,
+      summary: `${file.name} → ${shown}`,
     };
   },
 });

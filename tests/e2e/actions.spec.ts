@@ -69,6 +69,15 @@ test('types, presses keys, sets fields and clicks with real input on an allowed 
 
   await expect(site.locator('#keys')).toHaveText('enter in Ada');
   await expect(site.locator('#out')).toHaveText('saved Ada Large true trusted=true');
+  // The steps name each element. The key step has its keys in the title and no summary before its
+  // status, which is there for a screen reader.
+  await expect(panel.locator('.step', { hasText: 'Press Enter' })).toHaveText('Press Enter, done');
+  await expect(panel.locator('.step-summary').filter({ hasText: '"' })).toHaveText([
+    '"Ada" → "Name"',
+    '"Size" selected "Large"',
+    '"Gift wrap" checked',
+    '"Save"',
+  ]);
   expect(toolResults(llm).at(-1)).toContain('Clicked [e5] button "Save"');
 });
 
@@ -87,7 +96,9 @@ test('asks before acting on an ask site, and confirms risky clicks', async ({
   await send(panel, 'Save, then delete the order.');
 
   const dialog = panel.getByRole('alertdialog', { name: 'Approve this action?' });
-  await expect(dialog.getByText('Click [e5] button "Save"')).toBeVisible();
+  // The person reads the button's name; the ref is for the model only.
+  await expect(dialog.getByText('Click "Save"', { exact: true })).toBeVisible();
+  await expect(dialog).not.toContainText('[e5]');
   await dialog.getByRole('button', { name: 'Allow once' }).click();
   await expect(site.locator('#out')).toHaveText(/^saved/);
 
@@ -102,6 +113,81 @@ test('asks before acting on an ask site, and confirms risky clicks', async ({
   await expect(panel.getByText('The user did not want it deleted.')).toBeVisible();
   await expect(site.locator('#out')).toHaveText(/^saved/);
   expect(toolResults(llm).at(-1)).toContain('declined');
+});
+
+test('says what an element with no name is when it asks', async ({ context, extensionId, llm }) => {
+  const { site, panel } = await setUp(context, extensionId, llm, {});
+  llm.setPage(
+    '/unnamed',
+    '<title>Unnamed</title><input id="q" /><input id="box" type="checkbox" /><input type="password" value="hunter2" />',
+  );
+  await site.goto(`${llm.url}/unnamed`);
+  llm.enqueue(
+    { toolCalls: [{ name: 'read_page', arguments: {} }] },
+    { toolCalls: [{ name: 'click', arguments: { ref: 'e1' } }] },
+    { toolCalls: [{ name: 'click', arguments: { ref: 'e2' } }] },
+    { toolCalls: [{ name: 'form_input', arguments: { ref: 'e2', value: false } }] },
+    { toolCalls: [{ name: 'click', arguments: { ref: 'e3' } }] },
+    { content: 'Tried them all.' },
+  );
+  await send(panel, 'Try the controls.');
+
+  const dialog = panel.getByRole('alertdialog', { name: 'Approve this action?' });
+  for (const action of [
+    'Click the text field',
+    'Click the checkbox',
+    'Uncheck the checkbox',
+    'Click the password field',
+  ]) {
+    await expect(dialog.getByText(action, { exact: true })).toBeVisible();
+    await dialog.getByRole('button', { name: 'Allow once' }).click();
+  }
+  await expect(panel.getByText('Tried them all.')).toBeVisible();
+  await expect(site.locator('#box')).not.toBeChecked();
+  // What the model reads about the same checkbox has not changed.
+  expect(toolResults(llm).at(-3)).toContain('Clicked [e2] textbox "on".');
+});
+
+test('does not call a menu by its options when it asks', async ({ context, extensionId, llm }) => {
+  const { site, panel } = await setUp(context, extensionId, llm, {});
+  const options = '<option>Small</option><option>Large</option>';
+  llm.setPage(
+    '/menus',
+    `<title>Menus</title><label>Size <select>${options}</select></label><select id="bare">${options}</select>`,
+  );
+  await site.goto(`${llm.url}/menus`);
+  const bare = await site.locator('#bare').boundingBox();
+  const width = await site.evaluate(() => innerWidth);
+  // Screenshots are 1024 px wide.
+  const at = (v = 0, size = 0) => Math.round(((v + size / 2) * Math.min(width, 1024)) / width);
+  llm.enqueue(
+    { toolCalls: [{ name: 'read_page', arguments: {} }] },
+    { toolCalls: [{ name: 'type', arguments: { ref: 'e1', text: 'L' } }] },
+    { toolCalls: [{ name: 'key', arguments: { keys: 'End' } }] },
+    { toolCalls: [{ name: 'click', arguments: { ref: 'e2' } }] },
+    {
+      toolCalls: [
+        {
+          name: 'click',
+          arguments: { coordinate: [at(bare?.x, bare?.width), at(bare?.y, bare?.height)] },
+        },
+      ],
+    },
+    { content: 'Left the menus alone.' },
+  );
+  await send(panel, 'Try the menus.');
+
+  const dialog = panel.getByRole('alertdialog', { name: 'Approve this action?' });
+  for (const action of [
+    'Type "L" into "Size"',
+    'Press End in "Size"',
+    'Click the drop-down',
+    'Click the drop-down',
+  ]) {
+    await expect.soft(dialog.locator('p').last()).toHaveText(action);
+    await dialog.getByRole('button', { name: 'Deny' }).click();
+  }
+  await expect(panel.getByText('Left the menus alone.')).toBeVisible();
 });
 
 test('in Auto, acts on an ask site without asking, but still confirms risky clicks', async ({
@@ -191,7 +277,7 @@ test('confirms typing into a focused password field, even on an allowed site', a
   );
   await send(panel, 'Enter my password.');
   const dialog = panel.getByRole('alertdialog', { name: 'Approve this action?' });
-  await expect(dialog.getByText('Type (hidden) into textbox "Password"')).toBeVisible();
+  await expect(dialog.getByText('Type (hidden) into "Password"', { exact: true })).toBeVisible();
   await expect(dialog.getByText(/sensitive information/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Deny' }).click();
   await expect(panel.getByText('Not typed.')).toBeVisible();

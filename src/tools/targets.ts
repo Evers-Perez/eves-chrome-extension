@@ -18,8 +18,10 @@ export interface Target {
   x: number;
   y: number;
   info: ElementInfo | null;
-  /** How the target is described to the user and the model. */
+  /** How the target is described to the model, with the ref it needs for its next call. */
   label: string;
+  /** How the target is described to the person, in prompts and step summaries. */
+  shown: string;
 }
 
 export const TARGET_PROPERTIES = {
@@ -34,6 +36,59 @@ export const TARGET_PROPERTIES = {
 function describe(info: ElementInfo | null): string {
   if (!info) return 'the page';
   return info.name ? `${info.role} "${info.name}"` : info.role;
+}
+
+/**
+ * Plain words for the roles and tags a person knows. The page scripts fall
+ * back to the tag when an element has no role, so both are here.
+ */
+export const ROLE_WORDS: ReadonlyMap<string, string> = new Map([
+  ['textbox', 'text field'],
+  ['searchbox', 'search field'],
+  ['combobox', 'drop-down'],
+  ['listbox', 'list'],
+  ['spinbutton', 'number field'],
+  ['radio', 'radio button'],
+  ['button', 'button'],
+  ['link', 'link'],
+  ['checkbox', 'checkbox'],
+  ['slider', 'slider'],
+  ['a', 'link'],
+  ['img', 'image'],
+  ['select', 'drop-down'],
+  ['textarea', 'text field'],
+  // putFile's own role for a file input.
+  ['file input', 'file field'],
+]);
+
+/** Plain words for the types of an <input>. Any other type is a text field. */
+const INPUT_TYPE_WORDS: ReadonlyMap<string, string> = new Map([
+  ['checkbox', 'checkbox'],
+  ['radio', 'radio button'],
+  ['button', 'button'],
+  ['submit', 'button'],
+  ['reset', 'button'],
+  ['image', 'button'],
+  ['file', 'file field'],
+  ['password', 'password field'],
+  ['search', 'search field'],
+  ['number', 'number field'],
+  ['range', 'slider'],
+]);
+
+/** Describes an element to the person: its name, or what kind of control it is. */
+export function describeForPerson(
+  info: Pick<ElementInfo, 'role' | 'name' | 'shownName' | 'inputType'> | null,
+): string {
+  if (!info) return 'the page';
+  const name = info.shownName ?? info.name;
+  if (name) return `"${name}"`;
+  // The page scripts give an <input> of any type the role "textbox" or "input".
+  const words =
+    info.inputType && (info.role === 'textbox' || info.role === 'input')
+      ? (INPUT_TYPE_WORDS.get(info.inputType) ?? 'text field')
+      : ROLE_WORDS.get(info.role);
+  return words ? `the ${words}` : 'an item with no name';
 }
 
 export function toActionTarget(target: Target): ActionTarget | undefined {
@@ -55,7 +110,7 @@ export async function resolveTarget(
     const found = await runInTab(tabId, locateElement, [ref]);
     if (!found.ok) throw new ToolError(found.error);
     const { x, y, ok: _ok, inViewport: _v, ...info } = found;
-    return { x, y, info, label: `[${ref}] ${describe(info)}` };
+    return { x, y, info, label: `[${ref}] ${describe(info)}`, shown: describeForPerson(info) };
   }
   if (Array.isArray(args.coordinate) && args.coordinate.length === 2) {
     const [sx, sy] = args.coordinate.map(Number);
@@ -74,7 +129,13 @@ export async function resolveTarget(
       );
     }
     const info = await runInTab(tabId, elementAtPoint, [x, y]);
-    return { x, y, info, label: `${describe(info)} at (${String(sx)}, ${String(sy)})` };
+    return {
+      x,
+      y,
+      info,
+      label: `${describe(info)} at (${String(sx)}, ${String(sy)})`,
+      shown: describeForPerson(info),
+    };
   }
   throw new ToolError('Give either "ref" (from read_page or find) or "coordinate" [x, y].');
 }

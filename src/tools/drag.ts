@@ -26,13 +26,13 @@ export const drag = defineTool<{
     const from = await resolveTarget(ctx, { ref: args.from_ref, coordinate: args.from_coordinate });
     const to = await resolveTarget(ctx, { ref: args.to_ref, coordinate: args.to_coordinate });
     const target = toActionTarget(from);
-    await authorizeCurrentTab(ctx, 'act', 'drag', `Drag ${from.label} to ${to.label}`, {
+    await authorizeCurrentTab(ctx, 'act', 'drag', `Drag ${from.shown} to ${to.shown}`, {
       ...(target ? { target } : {}),
     });
     await mouseDrag(ctx.tabs.currentTabId, from, to);
     return {
       text: `Dragged ${from.label} to ${to.label}. ${await settle(ctx)}`,
-      summary: `${from.label} → ${to.label}`,
+      summary: `${from.shown} → ${to.shown}`,
     };
   },
 });
