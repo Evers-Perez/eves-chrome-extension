@@ -73,7 +73,7 @@ export function toPageContext(extracted: Extracted, budget: number): PageContext
 
 export async function readPage(tab: Browser.tabs.Tab, budget: number): Promise<PageContext> {
   if (tab.id === undefined || !isWebUrl(tab.url)) {
-    throw new PageReadError('This page cannot be read. Only http and https pages can.');
+    throw new PageReadError("Eves can't read this page. Open a website and try again.");
   }
   let results;
   try {
@@ -82,11 +82,12 @@ export async function readPage(tab: Browser.tabs.Tab, budget: number): Promise<P
       func: extractPageText,
     });
   } catch (err) {
+    const detail = err instanceof Error ? err.message : '';
     throw new PageReadError(
-      `Could not read this page${err instanceof Error ? `: ${err.message}` : '.'}`,
+      `Eves couldn't read this page. Try again.${detail ? ` (${detail})` : ''}`,
     );
   }
   const result = results[0]?.result;
-  if (!result) throw new PageReadError('The page returned no text.');
+  if (!result) throw new PageReadError('Eves found no text on this page.');
   return toPageContext(result, budget);
 }

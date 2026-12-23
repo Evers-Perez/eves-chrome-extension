@@ -5,15 +5,14 @@
 // is saved and shows up in the "/" menu.
 import { getOllamaCapabilities } from '../providers/ollama.ts';
 import { complete as defaultComplete } from '../providers/openai.ts';
-import {
-  ProviderError,
-  type ChatMessage,
-  type Completion,
-  type CompletionRequest,
-  type ModelCapabilities,
-  type ServerConfig,
-  type StreamEvent,
-  type ToolCall,
+import type {
+  ChatMessage,
+  Completion,
+  CompletionRequest,
+  ModelCapabilities,
+  ServerConfig,
+  StreamEvent,
+  ToolCall,
 } from '../providers/types.ts';
 import { isConfigured, type Settings } from '../storage/settings.ts';
 import { pickableSkills, type Skill } from '../storage/skills.ts';
@@ -24,6 +23,7 @@ import { isToolsUnsupported } from './loop.ts';
 import { resolveModes } from './modes.ts';
 import type { BackgroundEvent, UsedKind } from './protocol.ts';
 import { chatSystemPrompt } from './prompts.ts';
+import { replyErrorEvent } from './reply-errors.ts';
 import {
   pinnedFilesPrompt,
   READ_SAVED_FILE,
@@ -250,10 +250,6 @@ export async function runChat(run: ChatRun): Promise<void> {
       }
     }
   } catch (err) {
-    if (err instanceof ProviderError) {
-      emit({ type: 'chat.error', id, kind: err.kind, message: err.message });
-    } else {
-      emit({ type: 'chat.error', id, kind: 'unknown', message: String(err) });
-    }
+    emit(replyErrorEvent(id, err));
   }
 }

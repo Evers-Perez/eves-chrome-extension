@@ -329,7 +329,10 @@ export function Message(props: {
       {turn.content && <Markdown text={turn.content} />}
       {turn.status === 'stopped' && <p className="muted small">Stopped.</p>}
       {turn.finishReason === 'max_steps' && (
-        <p className="muted small">Reached the step limit before finishing.</p>
+        <p className="muted small">
+          Reached the step limit before finishing. Raise it in the settings, or ask again to
+          continue.
+        </p>
       )}
       {turn.finishReason === 'length' && (
         <p className="muted small">
