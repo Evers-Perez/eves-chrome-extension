@@ -1,5 +1,42 @@
 # Changelog
 
+## [1.5.0](https://github.com/Evers-Perez/eves-chrome-extension/compare/v1.4.0...v1.5.0) (2026-12-16)
+
+
+### Features
+
+* **background:** keep working in a tab while the user looks at another ([#38](https://github.com/Evers-Perez/eves-chrome-extension/issues/38)) ([7c91c2b](https://github.com/Evers-Perez/eves-chrome-extension/commit/7c91c2be2aa485285f83f768ce7c20c7a22bc32c)), refs [#35](https://github.com/Evers-Perez/eves-chrome-extension/issues/35)
+* **background:** run tasks in several tabs at once ([#39](https://github.com/Evers-Perez/eves-chrome-extension/issues/39)) ([0676a0c](https://github.com/Evers-Perez/eves-chrome-extension/commit/0676a0c1db675f4824718659dc57f951f06c3171)), refs [#36](https://github.com/Evers-Perez/eves-chrome-extension/issues/36)
+* **panel:** tie each conversation to the tab it was started in ([#37](https://github.com/Evers-Perez/eves-chrome-extension/issues/37)) ([f7a80ad](https://github.com/Evers-Perez/eves-chrome-extension/commit/f7a80ad5f3bad9137656ec7e08b08d51ca7a7228)), refs [#34](https://github.com/Evers-Perez/eves-chrome-extension/issues/34)
+
+## [1.4.0](https://github.com/Evers-Perez/eves-chrome-extension/compare/v1.3.0...v1.4.0) (2026-12-15)
+
+
+### Features
+
+* **panel:** save skills the chat creates so they run with /name ([#31](https://github.com/Evers-Perez/eves-chrome-extension/issues/31)) ([132cd46](https://github.com/Evers-Perez/eves-chrome-extension/commit/132cd463c762003519974993cd10bd920247771c))
+
+## [1.3.0](https://github.com/Evers-Perez/eves-chrome-extension/compare/v1.2.0...v1.3.0) (2026-12-15)
+
+
+### Features
+
+* **options:** choose light or dark mode in the settings ([#24](https://github.com/Evers-Perez/eves-chrome-extension/issues/24)) ([53f397e](https://github.com/Evers-Perez/eves-chrome-extension/commit/53f397e61206c04f9f95b00d6b073f3ad834edef))
+* **panel:** attach files to messages and add skills ([#26](https://github.com/Evers-Perez/eves-chrome-extension/issues/26)) ([53f397e](https://github.com/Evers-Perez/eves-chrome-extension/commit/53f397e61206c04f9f95b00d6b073f3ad834edef))
+* **panel:** save files in the browser and use them from chat ([#19](https://github.com/Evers-Perez/eves-chrome-extension/issues/19)) ([53f397e](https://github.com/Evers-Perez/eves-chrome-extension/commit/53f397e61206c04f9f95b00d6b073f3ad834edef))
+* **panel:** show history as its own view over the chat ([#17](https://github.com/Evers-Perez/eves-chrome-extension/issues/17)) ([53f397e](https://github.com/Evers-Perez/eves-chrome-extension/commit/53f397e61206c04f9f95b00d6b073f3ad834edef))
+* **panel:** switch between Ask and Auto approvals in browse mode ([#25](https://github.com/Evers-Perez/eves-chrome-extension/issues/25)) ([53f397e](https://github.com/Evers-Perez/eves-chrome-extension/commit/53f397e61206c04f9f95b00d6b073f3ad834edef))
+
+
+### Bug fixes
+
+* **options:** keep site names on one line in the permissions list ([#16](https://github.com/Evers-Perez/eves-chrome-extension/issues/16)) ([53f397e](https://github.com/Evers-Perez/eves-chrome-extension/commit/53f397e61206c04f9f95b00d6b073f3ad834edef))
+
+
+### Documentation
+
+* lead the readme with the store install and common questions ([#14](https://github.com/Evers-Perez/eves-chrome-extension/issues/14)) ([53f397e](https://github.com/Evers-Perez/eves-chrome-extension/commit/53f397e61206c04f9f95b00d6b073f3ad834edef))
+
 ## [1.2.0](https://github.com/Evers-Perez/eves-chrome-extension/compare/v1.1.0...v1.2.0) (2026-12-15)
 
 
