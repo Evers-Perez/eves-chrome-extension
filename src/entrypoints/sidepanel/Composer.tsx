@@ -169,7 +169,7 @@ export function Composer(props: {
                       ? 'Shortcut'
                       : s.item.pinned
                         ? 'Pinned file'
-                        : 'File'}
+                        : 'Saved file'}
                 </span>
               </span>
               <span className="muted small shortcut-prompt">
@@ -190,7 +190,7 @@ export function Composer(props: {
               type="button"
               className="ghost attach"
               aria-label="Attach files"
-              title="Attach files (or drop or paste them here)"
+              title="Attach files"
               disabled={props.disabled}
               onClick={() => fileInput.current?.click()}
             >
@@ -213,7 +213,7 @@ export function Composer(props: {
         <textarea
           aria-label="Message"
           placeholder={
-            props.disabled ? 'Connect a server to start' : (props.placeholder ?? 'Ask anything')
+            props.disabled ? 'Connect a server to start' : (props.placeholder ?? 'Ask Eves')
           }
           value={text}
           disabled={props.disabled}
@@ -234,7 +234,13 @@ export function Composer(props: {
           }}
         />
         {props.streaming ? (
-          <button type="button" className="send" onClick={props.onStop} aria-label="Stop">
+          <button
+            type="button"
+            className="send"
+            onClick={props.onStop}
+            aria-label="Stop"
+            title="Stop"
+          >
             <StopIcon size={18} />
           </button>
         ) : (
@@ -243,6 +249,7 @@ export function Composer(props: {
             className="send primary"
             disabled={!canSend && !highlighted}
             aria-label="Send"
+            title="Send (Enter)"
           >
             <ArrowUpIcon size={18} />
           </button>
