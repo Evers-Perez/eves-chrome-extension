@@ -10,6 +10,7 @@ import { applyToTurn, startAssistantTurn, type AssistantTurn } from '../agent/co
 import { runAgent } from '../agent/loop.ts';
 import { resolveModes } from '../agent/modes.ts';
 import { loadSkillTool, skillsPrompt } from '../agent/skills.ts';
+import { stepTitle } from '../agent/step-titles.ts';
 import { listSkills, pickableSkills } from '../storage/skills.ts';
 import { pinnedFilesPrompt, readSavedFileTool } from '../agent/saved-files.ts';
 import { fileBudgetChars } from '../files/attachments.ts';
@@ -355,7 +356,8 @@ export async function startAgentRun(
         void updateRunningTask(id, { tabId: ctx.tabs.currentTabId });
         const result = await tool.run(args, ctx);
         if (recorder.recording && tool.name !== 'gif_recording') {
-          const caption = result.summary ? `${tool.name}: ${result.summary}` : tool.name;
+          const title = stepTitle(tool.name, args);
+          const caption = result.summary ? `${title} ${result.summary}` : title;
           await recorder.capture(ctx.tabs.currentTabId, caption);
         }
         return result;
