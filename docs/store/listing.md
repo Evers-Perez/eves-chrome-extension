@@ -42,17 +42,21 @@ You need your own server to use it. Models with tool calling and 32K or more con
 
 Eves lets a language model that the user runs on their own server answer
 questions about web pages and carry out browsing tasks the user asks for, with
-the user's permission.
+the user's permission. If the user turns on the optional bridge, apps they
+connect on their own computer can use the same browser tools, with the model
+those apps use.
 
 ## Permission justifications
 
 - **Host permission (all sites):** the user sends the agent to any site they
-  choose; it reads those pages and acts on them, and it calls the user's model
-  server, whose address the user enters.
+  choose, or, with the bridge on, an app they connected does; it reads those
+  pages and acts on them, and it calls the user's model server, whose address
+  the user enters.
 - **debugger:** sends real mouse and keyboard input (pages ignore synthetic
   events), takes screenshots of the agent's tab, and reads console and network
-  messages when the user asks it to debug a page. Chrome shows its banner
-  while attached.
+  messages when the user, or an app they connected through the bridge, asks it
+  to debug a page. It also runs the optional JavaScript tool, which is off by
+  default. Chrome shows its banner while attached.
 - **scripting:** reads page text and element labels, fills form fields, shows
   the on-page stop bar, and records the steps a user demonstrates.
 - **sidePanel:** the chat interface.
@@ -62,26 +66,36 @@ the user's permission.
   screenshots or attached files, and saved files, can exceed the default
   quota.
 - **alarms:** runs shortcuts the user scheduled.
-- **notifications:** asks for approval when the user isn't watching a task
-  (or it runs on a schedule) and reports results.
+- **notifications:** asks for approval when the user isn't watching a task (or
+  it runs on a schedule, or an app connected through the bridge asks) and
+  reports results.
 - **downloads:** saves GIF recordings the user asks for.
 - **nativeMessaging:** the optional, off-by-default bridge that lets MCP
   clients the user runs on their computer use the browser tools, through a
-  native host the user installs themselves.
+  native host the user installs themselves. What those clients read from pages
+  goes to them.
 - **declarativeNetRequestWithHostAccess:** removes the Origin header from the
   extension's own requests to the user's model server; Ollama refuses
   extension origins otherwise.
 
 ## Remote code
 
-No. All code is in the package. The optional "run JavaScript" tool (off by
-default) runs code the user's own model writes, in the page, after the
-user turns it on.
+No. All of the extension's code is in its package. The optional "run
+JavaScript" tool (off by default) runs code in the page after the user turns it
+on in the settings. The user's own model writes that code. If the user also
+turns on the bridge, the apps they connect can send code to the same tool. The
+site permissions apply to both.
 
 ## Data use disclosures
 
-- Collects: website content (sent only to the user's own model server, to do
-  what they asked), and the user's messages. Nothing is sent to the developer.
+- Collects: the user's messages, attached files, saved files and skills, the
+  API key for their server if they entered one, and website content (page text,
+  page titles and addresses, what is typed in form fields, screenshots, and
+  console and network messages). Eves sends these to the user's own model
+  server to do what they asked. If the user turns on the bridge, website
+  content also goes to the apps they connect. What those apps do with it is up
+  to them, and the model they use may be a cloud service. Nothing is sent to
+  the developer.
 - Not sold, not used for anything other than the extension's single purpose,
   not used for creditworthiness or lending.
 
