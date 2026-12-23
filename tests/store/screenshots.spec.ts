@@ -74,6 +74,14 @@ test('2: confirms a risky action', async ({ context, extensionId, llm }) => {
     model: 'qwen3:27b',
     permissions: { sites: { '127.0.0.1': 'allow' } },
   });
+  // Open the panel for the site's tab, as the product does. Without the tab id
+  // the panel lists its own task under Other tasks.
+  const tab = await panel.evaluate(
+    async (url) => (await chrome.tabs.query({ url }))[0]?.id,
+    `${llm.url}/contact`,
+  );
+  if (!tab) throw new Error('The contact page has no tab');
+  await panel.goto(`chrome-extension://${extensionId}/sidepanel.html?tab=${String(tab)}`);
   llm.enqueue(
     {
       reasoning: 'Fill the form with batch, then send it.',
