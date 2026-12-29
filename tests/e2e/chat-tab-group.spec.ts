@@ -117,6 +117,39 @@ test('a follow-up works in the group the chat already has', async ({
   await expect(panel.locator('.step.error')).toHaveCount(0);
 });
 
+test('a task started beside a follow-up gets another colour than the group', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  const { helper, panel } = await setUp(context, extensionId, llm);
+  const { group } = await firstTask(panel, helper, llm);
+  // Blue is what a second task gets while the first one is green.
+  await helper.evaluate((id) => chrome.tabGroups.update(id, { color: 'blue' }), group.id);
+  llm.setPage('/beside', '<!doctype html><title>Beside</title><h1>Beside</h1>');
+  const beside = await context.newPage();
+  await beside.goto(`${llm.url}/beside`);
+  const besidePanel = await context.newPage();
+  const besideId = await tabAt(helper, `${llm.url}/beside`);
+  await besidePanel.goto(
+    `chrome-extension://${extensionId}/sidepanel.html?tab=${String(besideId)}`,
+  );
+
+  llm.enqueue(
+    { when: 'And now?', content: `${'thinking '.repeat(80)}finished`, chunkDelayMs: 40 },
+    { when: 'Task beside', content: 'Done beside.' },
+  );
+  await send(panel, 'And now?');
+  await expect(panel.getByText(/thinking thinking/)).toBeVisible();
+  await send(besidePanel, 'Task beside');
+  await expect(besidePanel.getByText('Done beside.')).toBeVisible();
+  expect((await groups(helper)).map((g) => [g.title.split(' · ')[0], g.color])).toEqual([
+    ['Open the other page', 'blue'],
+    ['Task beside', 'green'],
+  ]);
+  await expect(panel.getByText(/thinking finished/)).toBeVisible();
+});
+
 test("Chrome can't discard the group's tabs while a follow-up works", async ({
   context,
   extensionId,
