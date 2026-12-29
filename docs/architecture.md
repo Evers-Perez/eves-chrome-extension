@@ -125,7 +125,9 @@ panel ──agent.start──▶ background: agent-runner ──▶ agent/loop �
   group is always `Eves /<name>`. The page's Stop button stops the run that
   drew the indicator on that page, and only it. When a run ends it detaches the
   debugger and hides the indicator on its own tabs; a Cancel on Chrome's
-  debugging bar is forgotten only when a new task starts in that tab.
+  debugging bar holds until a new task starts that can reach the tab: the task
+  forgets it for its starting tab and the other tabs in its group, except a tab
+  another run holds.
   `session:runningTasks` lists running tasks, and the panel shows the ones from
   other tabs with their state and a Show button (which brings the tab forward
   with its panel). **Tasks at once** in the settings (default 3) limits how

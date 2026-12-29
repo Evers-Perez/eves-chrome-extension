@@ -52,7 +52,7 @@ import {
   type GroupColor,
   type RunStatus,
 } from './attention.ts';
-import { releaseTabs, TabBusyError } from './tab-claims.ts';
+import { ownerOf, releaseTabs, TabBusyError, tabsOpenTo } from './tab-claims.ts';
 import { addRunningTask, removeRunningTask, updateRunningTask } from '../storage/running.ts';
 import { comingTitle, nameChat } from './chat-naming.ts';
 import { holdWorker } from './keep-alive.ts';
@@ -330,9 +330,11 @@ export async function startAgentRun(
           ...(options.unattended ? { unattended: true } : { watched }),
         }
       : undefined;
-    // A new task in this tab: a Cancel on the debugging bar from an earlier
-    // task here no longer applies. Other tabs keep theirs.
-    resetCanceled([target.id]);
+    // A new task: a Cancel on the debugging bar from an earlier one no longer
+    // applies in the tabs this one can reach, its starting tab and the rest of
+    // its group. A tab another run holds keeps its Cancel, and so does one
+    // outside the group. A Cancel from here on holds until this task ends.
+    resetCanceled(tabsOpenTo(id, await runTabs.tabIds(), ownerOf));
     const caps = await getOllamaCapabilities(settings.server, settings.server.model).catch(
       () => null,
     );

@@ -23,6 +23,15 @@ export function ownerOf(tabId: number): string | undefined {
   return owners.get(tabId);
 }
 
+/** The tabs among these that no other run holds: the run's own, and those nobody has. */
+export function tabsOpenTo(
+  owner: string,
+  tabIds: readonly number[],
+  holder: (tabId: number) => string | undefined,
+): number[] {
+  return tabIds.filter((id) => (holder(id) ?? owner) === owner);
+}
+
 /** Takes a tab for a run; throws TabBusyError if another run has it. */
 export function claimTab(owner: string, tabId: number): void {
   const current = owners.get(tabId);
