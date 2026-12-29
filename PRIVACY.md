@@ -56,9 +56,11 @@ In the browser's extension storage, on this device only (it is not synced):
 - your site permissions (allow, ask or block per site);
 - up to 100 recent conversations, each with the short title the model gave it,
   if it has one. You can delete them one by one or all at once from the
-  history, and the title goes too. Files attached to a message are kept with
-  it, up to about 512 KB of text or image data each; for larger files only the
-  name, type and size are kept;
+  history, and the title is deleted from there too. If the chat has a tab
+  group, the group keeps its name, and Eves remembers that name until the
+  browser closes. Files attached to a message are kept with it, up to about
+  512 KB of text or image data each; for larger files only the name, type and
+  size are kept;
 - your shortcuts and their schedules;
 - your skills, including any you imported and their reference files. Eves
   keeps only text files from an imported skill and never runs its scripts;
