@@ -57,7 +57,7 @@ const GROUP_COLORS: GroupColor[] = [
   'grey',
 ];
 
-/** A group colour that no other running task uses, so runs look different. */
+/** The first group colour that isn't used yet, so chats look different. */
 export function pickGroupColor(used: readonly string[]): GroupColor {
   return (
     GROUP_COLORS.find((c) => !used.includes(c)) ??

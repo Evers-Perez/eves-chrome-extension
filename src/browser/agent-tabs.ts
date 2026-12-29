@@ -12,6 +12,7 @@
 import { browser } from 'wxt/browser';
 import {
   loadChatGroup,
+  loadChatGroups,
   renameChatGroup,
   saveChatGroup,
   type ChatGroup,
@@ -76,6 +77,35 @@ export function groupToJoin(
 ): { groupId: number; moveTab: boolean } | null {
   if (!saved || live?.windowId !== tab.windowId) return null;
   return { groupId: saved.groupId, moveTab: tab.groupId !== saved.groupId };
+}
+
+/**
+ * The colours a new group for a chat stays away from: those of the other
+ * chats' groups that are still open. `open` is every group Chrome has now, so
+ * a colour the person gave a group counts, and a group no chat has doesn't.
+ */
+export function openChatColors(
+  chats: Readonly<Record<string, ChatGroup>>,
+  open: readonly { id: number; color: GroupColor }[],
+  conversationId?: string,
+): GroupColor[] {
+  const others = new Set(
+    Object.entries(chats)
+      .filter(([id]) => id !== conversationId)
+      .map(([, group]) => group.groupId),
+  );
+  return open.filter((group) => others.has(group.id)).map((group) => group.color);
+}
+
+/** `openChatColors` for the browser as it is now. */
+export async function currentChatColors(conversationId?: string): Promise<GroupColor[]> {
+  try {
+    const [chats, open] = await Promise.all([loadChatGroups(), browser.tabGroups.query({})]);
+    return openChatColors(chats, open, conversationId);
+  } catch {
+    // Two groups of one colour are no reason to refuse a task.
+    return [];
+  }
 }
 
 export interface AgentTabsOptions {

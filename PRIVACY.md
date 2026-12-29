@@ -73,7 +73,11 @@ Until you close the browser, Eves also keeps in memory what it needs to carry
 on: the chat open in each tab, the replies and steps of up to 20 tasks, the
 list of running tasks, the name and colour of each chat's tab group and, while
 the bridge is on, the names of the apps using it. Deleting a chat from the
-history doesn't clear these. Closing the browser does.
+history doesn't clear these. Closing the browser does. Chrome also saves tab
+groups itself, names included, and Eves can't delete them there. A group's name
+can stay on your computer after you close the group or the browser. If you sync
+history and tabs in Chrome, Chrome may sync your tab groups with your Google
+Account too.
 GIF recordings are saved to your Downloads folder when you ask for one.
 Uninstalling Eves deletes everything it stored.
 
