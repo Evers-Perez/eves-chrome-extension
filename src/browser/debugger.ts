@@ -97,8 +97,8 @@ export async function detach(tabIds?: number[]): Promise<void> {
 }
 
 /**
- * Forgets a Cancel on the debugging bar for these tabs, when the user starts
- * a new task there. Other tabs keep theirs, so a task starting elsewhere
+ * Forgets a Cancel on the debugging bar for these tabs, when a new task that
+ * can reach them starts. Other tabs keep theirs, so a task starting elsewhere
  * doesn't let the agent back into a tab the user cancelled it in.
  */
 export function resetCanceled(tabIds: readonly number[]): void {

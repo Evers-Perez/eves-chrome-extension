@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { toModelMessages } from '../../../src/agent/conversation.ts';
 import { formatInvokedSkill } from '../../../src/agent/skills.ts';
 import { pickGroupColor, taskGroupTitle } from '../../../src/browser/attention.ts';
-import { isCanceled, resetCanceled } from '../../../src/browser/debugger.ts';
+import { isCanceled, mouseClick, resetCanceled } from '../../../src/browser/debugger.ts';
 import {
   BRIDGE_OWNER,
   claimTab,
@@ -12,6 +12,7 @@ import {
   releaseTabs,
   TabBusyError,
   tabsOf,
+  tabsOpenTo,
 } from '../../../src/browser/tab-claims.ts';
 import {
   addRunningTask,
@@ -21,6 +22,8 @@ import {
 } from '../../../src/storage/running.ts';
 
 const { taskText } = await import('../../../src/browser/agent-runner.ts');
+
+type OnDetach = Parameters<typeof fakeBrowser.debugger.onDetach.addListener>[0];
 
 describe('tab ownership', () => {
   beforeEach(() => {
@@ -56,10 +59,66 @@ describe('tab ownership', () => {
   });
 });
 
+describe('the tabs no other run holds', () => {
+  const held = new Map([
+    [1, 'mine'],
+    [3, 'another'],
+    [4, BRIDGE_OWNER],
+  ]);
+  const open = (tabIds: number[]) => tabsOpenTo('mine', tabIds, (id) => held.get(id));
+
+  it('are its own, such as the one it starts in, and those nobody holds', () => {
+    expect(open([1, 2])).toEqual([1, 2]);
+  });
+
+  it('are not those of another task or of the bridge', () => {
+    expect(open([1, 2, 3, 4])).toEqual([1, 2]);
+  });
+
+  it('are only among the tabs asked about', () => {
+    expect(open([2])).toEqual([2]);
+    expect(open([])).toEqual([]);
+  });
+});
+
 describe('cancel on the debugging bar', () => {
-  it('is forgotten only for the tab a new task starts in', () => {
-    // Nothing was cancelled; resetting other tabs leaves this one alone.
+  /** debugger.ts listens from its first attach on. */
+  let detached: OnDetach | undefined;
+
+  beforeEach(() => {
+    vi.spyOn(fakeBrowser.debugger.onDetach, 'addListener').mockImplementation((listener) => {
+      detached = listener;
+    });
+    vi.spyOn(fakeBrowser.debugger.onEvent, 'addListener').mockReturnValue();
+    vi.spyOn(fakeBrowser.debugger, 'attach').mockResolvedValue();
+    vi.spyOn(fakeBrowser.debugger, 'sendCommand').mockResolvedValue({} as never);
+  });
+  afterEach(() => {
     resetCanceled([1, 2]);
+  });
+
+  /** Eves clicks in the tab, and then the debugger leaves it. */
+  const clickThenDetach = async (tabId: number, reason: Parameters<OnDetach>[1]) => {
+    await mouseClick(tabId, 1, 1);
+    detached?.({ tabId }, reason);
+  };
+
+  it('refuses clicks in that tab until it is forgotten there', async () => {
+    await clickThenDetach(1, 'canceled_by_user');
+    await clickThenDetach(2, 'canceled_by_user');
+    expect([isCanceled(1), isCanceled(2)]).toEqual([true, true]);
+    await expect(mouseClick(1, 1, 1)).rejects.toThrow(
+      'The user stopped the agent from controlling this tab (Cancel on the debugging bar). Ask them before continuing.',
+    );
+
+    resetCanceled([1]);
+    expect([isCanceled(1), isCanceled(2)]).toEqual([false, true]);
+    await expect(mouseClick(1, 1, 1)).resolves.toBeUndefined();
+    await expect(mouseClick(2, 1, 1)).rejects.toThrow(/The user stopped the agent/);
+  });
+
+  it('is not what happened when the debugger left for another reason', async () => {
+    await clickThenDetach(1, 'target_closed');
     expect(isCanceled(1)).toBe(false);
   });
 });

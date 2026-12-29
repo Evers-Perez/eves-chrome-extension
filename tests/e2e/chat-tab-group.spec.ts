@@ -169,6 +169,73 @@ test("Chrome can't discard the group's tabs while a follow-up works", async ({
   await expect.poll(discardable).toBe(true);
 });
 
+test('a follow-up can click again in a tab where the person pressed Cancel', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  const { helper, panel } = await setUp(context, extensionId, llm);
+  await helper.evaluate(async () => {
+    const { settings } = await chrome.storage.local.get<{ settings: object }>('settings');
+    const permissions = { sites: { '127.0.0.1': 'allow' } };
+    await chrome.storage.local.set({ settings: { ...settings, permissions } });
+  });
+  llm.setPage(
+    '/opened',
+    `<!doctype html><title>Opened page</title><button>Count up</button><p id="out">0</p>
+    <script>
+      const out = document.getElementById('out');
+      document.querySelector('button').onclick = () => (out.textContent = Number(out.textContent) + 1);
+    </script>`,
+  );
+
+  // The first task opens a tab and clicks there. The person presses Cancel, and it tries again.
+  const canceled = Promise.withResolvers<undefined>();
+  const click = { toolCalls: [{ name: 'click', arguments: { ref: 'e1' } }] };
+  llm.enqueue(
+    { toolCalls: [{ name: 'tabs_create', arguments: { url: `${llm.url}/opened` } }] },
+    { toolCalls: [{ name: 'read_page', arguments: {} }] },
+    click,
+    { ...click, hold: canceled.promise },
+    { content: 'Shall I go on?' },
+  );
+  const opening = context.waitForEvent('page');
+  await send(panel, 'Count in the other page');
+  const page = await opening;
+  await expect(page.locator('#out')).toHaveText('1');
+  const opened = await tabAt(helper, `${llm.url}/opened`);
+  const [worker] = context.serviceWorkers();
+  if (!worker) throw new Error('The extension has no service worker');
+  // No script can press the button on Chrome's debugging bar. This is what it does:
+  // Chrome lets go of the tab and tells the extension why.
+  await worker.evaluate(async (tabId) => {
+    await chrome.debugger.detach({ tabId });
+    const { onDetach } = chrome.debugger as unknown as {
+      onDetach: { dispatch: (source: { tabId: number }, reason: string) => void };
+    };
+    onDetach.dispatch({ tabId }, 'canceled_by_user');
+  }, opened);
+  canceled.resolve(undefined);
+  await expect(panel.getByText('Shall I go on?')).toBeVisible();
+  expect(toolResults(llm).at(-1)).toContain(
+    'The user stopped the agent from controlling this tab (Cancel on the debugging bar).',
+  );
+  await expect(panel.locator('.step.error')).toHaveCount(1);
+  await expect
+    .poll(() => helper.evaluate(() => chrome.storage.session.get('runningTasks')))
+    .toEqual({ runningTasks: {} });
+
+  // The follow-up starts in the first tab and goes to the other one.
+  llm.enqueue({ toolCalls: [{ name: 'switch_tab', arguments: { tabId: opened } }] }, click, {
+    content: 'Counted once more.',
+  });
+  await send(panel, 'Go on');
+  await expect(panel.getByText('Counted once more.')).toBeVisible();
+  expect(toolResults(llm).at(-1)).toContain('Clicked [e1] button "Count up"');
+  await expect(page.locator('#out')).toHaveText('2');
+  await expect(panel.locator('.step.error')).toHaveCount(1);
+});
+
 test('a new chat in the same tab gets a group of its own', async ({
   context,
   extensionId,
