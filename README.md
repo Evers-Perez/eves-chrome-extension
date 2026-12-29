@@ -84,13 +84,13 @@ mock server, so they always match the current interface.
 - In Browse mode you give Eves a task and it works through it in your tab. It
   reads the page as a labelled outline, finds elements, reads text, takes
   screenshots (if the model accepts images), navigates and opens tabs, all
-  inside one tab group per chat. The group starts out named after your request,
-  and once the model has replied Eves gives it a short title. Follow-up messages
-  work in the same group. Closing the panel or switching tabs doesn't stop the
-  task, and it won't pull you back to its tab, not even for a screenshot. The
-  group's title shows whether the task is working, needs you, or is done, and
-  you get a notification if it needs your approval or finishes while you're
-  somewhere else.
+  inside one tab group per chat. The group goes by the chat's short title, and
+  it's named after your request until the model has given the chat one. Follow-up
+  messages work in the same group. Closing the panel or switching tabs doesn't
+  stop the task, and it won't pull you back to its tab, not even for a
+  screenshot. The group's title shows whether the task is working, needs you, or
+  is done, and you get a notification if it needs your approval or finishes while
+  you're somewhere else.
 - You can run several tasks at once, each in its own tab and its own coloured
   tab group. The Stop button on a page stops only the task working there. The
   panel lists tasks running in other tabs with a button to jump to each, and a
@@ -117,11 +117,12 @@ mock server, so they always match the current interface.
   or a screenshot), record what it does as a GIF in your Downloads folder, and
   run several actions in one step. It can also run JavaScript in pages, but
   that's off until you turn it on.
-- Chats are saved in a history. Save any prompt as a shortcut and run it with
-  `/name`, or show Eves a task once by recording your own clicks and typing,
-  and save that instead. Shortcuts can run on a schedule (daily, on days you
-  pick, or every few hours) in background tabs, and you get a notification when
-  one needs approval or finishes.
+- Chats are saved in a history. Each one goes by the short title the model gave
+  it, or by its first message if it has none. Save any prompt as a shortcut and
+  run it with `/name`, or show Eves a task once by recording your own clicks and
+  typing, and save that instead. Shortcuts can run on a schedule (daily, on days
+  you pick, or every few hours) in background tabs, and you get a notification
+  when one needs approval or finishes.
 - Save files you reuse in the browser, like a resume, a style guide or a price
   list. Type `@` to send one with a message, or pin it so the model sees its
   name and description in every chat and reads it when it's relevant. In Browse

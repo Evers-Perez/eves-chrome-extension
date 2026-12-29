@@ -4,7 +4,7 @@ import {
   deleteConversation,
   listHistory,
   watchHistory,
-  type ConversationSummary,
+  type HistoryEntry,
 } from '../../storage/history.ts';
 import { CloseIcon } from '../../ui/icons.tsx';
 import { groupConversations } from './history-groups.ts';
@@ -21,8 +21,13 @@ function when(time: number, now = Date.now()): string {
   return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
+/** What a chat goes by: its title, or its first message when it has none. */
+function nameOf(c: HistoryEntry): string {
+  return c.shortTitle ?? c.title;
+}
+
 export function History(props: { currentId: string; onOpen: (id: string) => void }) {
-  const [list, setList] = useState<ConversationSummary[] | null>(null);
+  const [list, setList] = useState<HistoryEntry[] | null>(null);
   const [query, setQuery] = useState('');
   const groupId = useId();
 
@@ -41,7 +46,10 @@ export function History(props: { currentId: string; onOpen: (id: string) => void
   }
 
   const needle = query.trim().toLowerCase();
-  const shown = needle ? list.filter((c) => c.title.toLowerCase().includes(needle)) : list;
+  // The first message too: the title may not have a word the person remembers.
+  const shown = needle
+    ? list.filter((c) => [nameOf(c), c.title].some((t) => t.toLowerCase().includes(needle)))
+    : list;
 
   return (
     <div className="history">
@@ -81,7 +89,7 @@ export function History(props: { currentId: string; onOpen: (id: string) => void
                       props.onOpen(c.id);
                     }}
                   >
-                    <span className="history-title">{c.title}</span>
+                    <span className="history-title">{nameOf(c)}</span>
                     <span className="muted small">
                       {current && <span className="history-badge">Current</span>}
                       {when(c.updatedAt)}
@@ -91,7 +99,7 @@ export function History(props: { currentId: string; onOpen: (id: string) => void
                   <button
                     type="button"
                     className="ghost icon"
-                    aria-label={`Delete “${c.title}”`}
+                    aria-label={`Delete “${nameOf(c)}”`}
                     title="Delete"
                     onClick={() => void deleteConversation(c.id)}
                   >

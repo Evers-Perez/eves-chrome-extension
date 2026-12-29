@@ -7,7 +7,7 @@
 import { browser, type Browser } from 'wxt/browser';
 import { storage } from 'wxt/utils/storage';
 import { applyToTurn, startAssistantTurn, type AssistantTurn } from '../agent/conversation.ts';
-import { askChatTitle, type ChatTitleRequest } from '../agent/chat-title.ts';
+import type { ChatTitleRequest } from '../agent/chat-title.ts';
 import { runAgent } from '../agent/loop.ts';
 import { resolveModes } from '../agent/modes.ts';
 import { ReplyError, replyErrorEvent } from '../agent/reply-errors.ts';
@@ -28,8 +28,14 @@ import {
   type ApprovalRequest,
 } from '../permissions/gate.ts';
 import { policyFor, type PermissionSettings } from '../permissions/policy.ts';
-import { isConfigured, loadSettings, updateSettings, watchSettings } from '../storage/settings.ts';
-import { loadConversation, updateTurnInHistory } from '../storage/history.ts';
+import {
+  isConfigured,
+  loadSettings,
+  updateSettings,
+  watchSettings,
+  type Settings,
+} from '../storage/settings.ts';
+import { loadChatTitle, loadConversation, updateTurnInHistory } from '../storage/history.ts';
 import { claimTitleCall } from '../storage/chat-groups.ts';
 import { claimTabs, loadSession, saveSession } from '../storage/tab-sessions.ts';
 import { toolsFor } from '../tools/index.ts';
@@ -48,6 +54,7 @@ import {
 } from './attention.ts';
 import { releaseTabs, TabBusyError } from './tab-claims.ts';
 import { addRunningTask, removeRunningTask, updateRunningTask } from '../storage/running.ts';
+import { comingTitle, nameChat } from './chat-naming.ts';
 import { holdWorker } from './keep-alive.ts';
 import { GifRecorder } from './recorder.ts';
 import { getTargetTab } from './page-text.ts';
@@ -83,30 +90,18 @@ export function taskText(messages: ChatMessage[]): string {
     .trim();
 }
 
-/**
- * Title calls still going, by chat. One can outlast its run, so the chat's
- * next run takes the title from here too.
- */
-const titleCalls = new Map<string, Promise<string | null>>();
-
-/**
- * Asks the model for the chat's title, unless it was asked before, and hands
- * it to `rename`. Keeps the worker alive meanwhile: the run may end first.
- */
-async function nameChat(
-  conversationId: string,
-  request: ChatTitleRequest,
-  rename: (title: string | null) => Promise<void>,
-): Promise<void> {
-  const releaseWorker = holdWorker();
-  try {
-    if (!(await claimTitleCall(conversationId))) return;
-    const call = askChatTitle(request);
-    titleCalls.set(conversationId, call);
-    await call.then(rename).finally(() => titleCalls.delete(conversationId));
-  } finally {
-    releaseWorker();
-  }
+/** The request for a title of the chat these messages belong to. */
+export function titleRequest(
+  messages: ChatMessage[],
+  settings: Settings,
+  signal: AbortSignal,
+): ChatTitleRequest {
+  return {
+    server: settings.server,
+    model: settings.server.model,
+    firstMessage: taskText(messages.filter((m) => m.role === 'user').slice(0, 1)),
+    signal,
+  };
 }
 
 /** Approval prompts waiting for the user, keyed by run and approval id. */
@@ -293,13 +288,15 @@ export async function startAgentRun(
       if (tabId !== options.tabId) await enablePanelOn(tabId);
     };
     // Looked up first: a title that comes while the group is set up isn't missed.
-    const titleCall = options.conversationId ? titleCalls.get(options.conversationId) : undefined;
+    const titleCall = options.conversationId ? comingTitle(options.conversationId) : undefined;
+    // The chat may have its title from Chat mode, or from before a restart.
+    const known = options.conversationId ? await loadChatTitle(options.conversationId) : null;
     // A tab another task is working in is refused here.
     const runTabs = await TabGroupAgentTabs.start(target.id, {
       ...(options.background ? { background: true } : {}),
       ...(options.conversationId ? { conversationId: options.conversationId } : {}),
-      title: options.groupTitle ?? taskGroupTitle(taskText(messages)),
-      titled: options.groupTitle !== undefined,
+      title: options.groupTitle ?? known?.title ?? taskGroupTitle(taskText(messages)),
+      titled: options.groupTitle !== undefined || known !== null,
       color,
       owner: id,
       onTab: joinSession,
@@ -467,14 +464,10 @@ export async function startAgentRun(
         signal: controller.signal,
         emit,
         onFirstReply: () => {
-          if (!options.conversationId) return;
-          const request = {
-            server: settings.server,
-            model: settings.server.model,
-            firstMessage: taskText(messages.filter((m) => m.role === 'user').slice(0, 1)),
-            signal: controller.signal,
-          };
-          void nameChat(options.conversationId, request, rename);
+          const { conversationId } = options;
+          if (!conversationId) return;
+          const request = titleRequest(messages, settings, controller.signal);
+          void nameChat(conversationId, request, () => claimTitleCall(conversationId)).then(rename);
         },
         onStep: () => persist(run.turn),
       },

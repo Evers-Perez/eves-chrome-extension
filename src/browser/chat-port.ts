@@ -6,16 +6,29 @@
 // the history; a reopened panel asks for its state with agent.sync.
 import { browser, type Browser } from 'wxt/browser';
 import { runChat } from '../agent/chat.ts';
-import { applyToTurn, startAssistantTurn, type AssistantTurn } from '../agent/conversation.ts';
+import type { ChatTitleRequest } from '../agent/chat-title.ts';
+import {
+  applyToTurn,
+  isAgentTurn,
+  startAssistantTurn,
+  type AssistantTurn,
+} from '../agent/conversation.ts';
 import { replyErrorEvent } from '../agent/reply-errors.ts';
-import { updateTurnInHistory } from '../storage/history.ts';
+import { loadConversation, updateTurnInHistory } from '../storage/history.ts';
 import { loadSession, saveSession } from '../storage/tab-sessions.ts';
 import { holdWorker } from './keep-alive.ts';
 import { CHAT_PORT, type BackgroundEvent, type PanelRequest } from '../agent/protocol.ts';
 import { loadSettings } from '../storage/settings.ts';
 import { listSkills } from '../storage/skills.ts';
 import { listFiles, pinnedFiles } from '../storage/files.ts';
-import { agentRunSnapshot, resolveApproval, startAgentRun, stopAgentRun } from './agent-runner.ts';
+import {
+  agentRunSnapshot,
+  resolveApproval,
+  startAgentRun,
+  stopAgentRun,
+  titleRequest,
+} from './agent-runner.ts';
+import { nameChat } from './chat-naming.ts';
 import { ensureServerOriginRule } from './server-origin.ts';
 
 const ports = new Set<Browser.runtime.Port>();
@@ -45,6 +58,22 @@ async function saveOrphanedReply(chat: ActiveChat): Promise<void> {
     }
   }
   if (conversationId) await updateTurnInHistory(conversationId, turn).catch(() => undefined);
+}
+
+/**
+ * After a chat's first finished reply, asks for the chat's title. A chat that
+ * began in Browse mode had its one attempt there.
+ */
+function titleAfterReply(chat: ActiveChat, request: ChatTitleRequest): void {
+  const { conversationId, turn } = chat;
+  if (!conversationId || turn.status !== 'done') return;
+  void nameChat(conversationId, request, async () => {
+    const turns = await loadConversation(conversationId);
+    if (!turns) return false;
+    return !turns.some(
+      (t) => t.role === 'assistant' && t.id !== turn.id && (t.status === 'done' || isAgentTurn(t)),
+    );
+  });
 }
 
 /** Sends an event to every open panel. */
@@ -95,8 +124,8 @@ function handlePort(port: Browser.runtime.Port): void {
             await ensureServerOriginRule(settings.server.baseUrl);
             return settings;
           })
-          .then(async (settings) =>
-            runChat({
+          .then(async (settings) => {
+            await runChat({
               id: message.id,
               messages: message.messages,
               settings,
@@ -106,8 +135,10 @@ function handlePort(port: Browser.runtime.Port): void {
               pinnedFiles: pinnedFiles(await listFiles()),
               ...(message.skills ? { invoked: message.skills } : {}),
               ...(message.saveSkill ? { offerSave: true } : {}),
-            }),
-          )
+            });
+            // Not waited for: the reply is over.
+            titleAfterReply(chat, titleRequest(message.messages, settings, controller.signal));
+          })
           .catch((err: unknown) => {
             emitChat(replyErrorEvent(message.id, err));
           })
