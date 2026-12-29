@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
+import { toModelMessages } from '../../../src/agent/conversation.ts';
+import { formatInvokedSkill } from '../../../src/agent/skills.ts';
 import { pickGroupColor, taskGroupTitle } from '../../../src/browser/attention.ts';
 import { isCanceled, resetCanceled } from '../../../src/browser/debugger.ts';
 import {
@@ -87,6 +89,37 @@ describe('telling runs apart', () => {
     expect(taskText([{ role: 'user', content: [{ type: 'text', text: 'Book it' }] }])).toBe(
       'Book it',
     );
+  });
+
+  describe.each([
+    ['without reference files', []],
+    ['with reference files', ['reference/example.md', 'notes.md']],
+  ])('of a message sent with a skill %s', (_which, files) => {
+    const skill = { name: 'table', instructions: 'Use a table.\n\nKeep it short.', files };
+    const sent = (text: string) => toModelMessages([{ id: 'u1', role: 'user', text, skill }]);
+
+    it('is what the person typed, in a message that is one string', () => {
+      const messages = sent('Compare the prices');
+      expect(messages[0]?.content).toBeTypeOf('string');
+      expect(taskText(messages)).toBe('Compare the prices');
+    });
+
+    it('is what the person typed, in a message made of parts', () => {
+      const content = [formatInvokedSkill(skill), 'Compare the prices'].map((text) => ({
+        type: 'text' as const,
+        text,
+      }));
+      expect(taskText([{ role: 'user', content }])).toBe('Compare the prices');
+    });
+
+    it('is empty when the person typed nothing', () => {
+      expect(taskText(sent(''))).toBe('');
+    });
+
+    it('keeps the same words when the person typed them', () => {
+      const typed = 'Why does it say "Follow its instructions."?';
+      expect(taskText(sent(typed))).toBe(typed);
+    });
   });
 
   it('picks a colour no running task uses', () => {

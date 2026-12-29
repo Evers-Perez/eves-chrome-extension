@@ -11,7 +11,7 @@ import { askChatTitle, type ChatTitleRequest } from '../agent/chat-title.ts';
 import { runAgent } from '../agent/loop.ts';
 import { resolveModes } from '../agent/modes.ts';
 import { ReplyError, replyErrorEvent } from '../agent/reply-errors.ts';
-import { loadSkillTool, skillsPrompt } from '../agent/skills.ts';
+import { loadSkillTool, skillsPrompt, withoutInvokedSkill } from '../agent/skills.ts';
 import { stepTitle } from '../agent/step-titles.ts';
 import { listSkills, pickableSkills } from '../storage/skills.ts';
 import { pinnedFilesPrompt, readSavedFileTool } from '../agent/saved-files.ts';
@@ -78,7 +78,9 @@ export function taskText(messages: ChatMessage[]): string {
     typeof last.content === 'string'
       ? last.content
       : last.content.map((p) => (p.type === 'text' ? p.text : '')).join(' ');
-  return text.replace(/<([a-z_-]+)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ').trim();
+  return withoutInvokedSkill(text)
+    .replace(/<([a-z_-]+)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .trim();
 }
 
 /**
