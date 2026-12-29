@@ -1,9 +1,11 @@
 // Whether a task joins its chat's tab group or makes a new one.
-import { describe, expect, it } from 'vitest';
-import { groupToJoin } from '../../../src/browser/agent-tabs.ts';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fakeBrowser } from 'wxt/testing/fake-browser';
+import { groupToJoin, TabGroupAgentTabs } from '../../../src/browser/agent-tabs.ts';
+import { claimTitleCall, loadChatGroup } from '../../../src/storage/chat-groups.ts';
 
 const NO_GROUP = -1;
-const saved = { groupId: 7, title: 'Book it', color: 'blue' as const };
+const saved = { groupId: 7, title: 'Book it', titled: false, color: 'blue' as const };
 const live = { id: 7, windowId: 1 };
 
 describe('the tab group a task works in', () => {
@@ -39,5 +41,66 @@ describe('the tab group a task works in', () => {
       moveTab: true,
     });
     expect(groupToJoin(null, undefined, { windowId: 1, groupId: 9 })).toBeNull();
+  });
+});
+
+describe("the title of a task's tab group", () => {
+  /** What the tab strip shows. */
+  let shown: string | undefined;
+
+  beforeEach(() => {
+    fakeBrowser.reset();
+    shown = undefined;
+    // Overloaded functions: the type of each spy is the callback form's.
+    vi.spyOn(fakeBrowser.tabs, 'group').mockResolvedValue(7 as never);
+    vi.spyOn(fakeBrowser.tabs, 'query').mockResolvedValue([] as never);
+    const group = { id: 7, windowId: 0, color: 'blue' };
+    vi.spyOn(fakeBrowser.tabGroups, 'get').mockResolvedValue(group as never);
+    const update = (_id: number, change: { title?: string }): unknown => {
+      shown = change.title ?? shown;
+      return Promise.resolve();
+    };
+    vi.spyOn(fakeBrowser.tabGroups, 'update').mockImplementation(update);
+  });
+
+  const start = async (options: { title?: string; titled?: boolean } = {}) => {
+    const tab = await fakeBrowser.tabs.create({ url: 'https://example.com/' });
+    return TabGroupAgentTabs.start(tab.id ?? -1, {
+      conversationId: 'c1',
+      title: 'Go through my open PRs…',
+      ...options,
+    });
+  };
+
+  it('changes and keeps saying how the task is doing', async () => {
+    const tabs = await start();
+    expect(shown).toBe('Go through my open PRs…');
+    await tabs.setStatus('needs-you');
+    await tabs.setTitle('Stale PR comments');
+    expect(shown).toBe('Stale PR comments · needs you');
+    expect(tabs.title).toBe('Stale PR comments');
+    await tabs.setStatus('working');
+    expect(shown).toBe('Stale PR comments');
+    await tabs.setStatus('done');
+    expect(shown).toBe('Stale PR comments · done');
+  });
+
+  it('is there for the next task of the chat, which may not ask for another', async () => {
+    const tabs = await start();
+    expect(await claimTitleCall('c1')).toBe(true);
+    await tabs.setTitle('Stale PR comments');
+    await tabs.setStatus('done');
+
+    const next = await start({ title: 'And now the rest' });
+    expect(next.title).toBe('Stale PR comments');
+    expect(shown).toBe('Stale PR comments');
+    expect(await loadChatGroup('c1')).toMatchObject({ title: 'Stale PR comments', titled: true });
+  });
+
+  it('is never asked for when it is fixed', async () => {
+    await start({ title: 'Eves /daily', titled: true });
+    expect(await claimTitleCall('c1')).toBe(false);
+    await start({ title: 'And now the rest' });
+    expect(await claimTitleCall('c1')).toBe(false);
   });
 });

@@ -73,14 +73,18 @@ panel ──agent.start──▶ background: agent-runner ──▶ agent/loop �
 - **Runner** (`src/browser/agent-runner.ts`): starts in the panel's tab (the
   tab the user is on, for the panel page opened in a tab), puts it in the
   chat's tab group, asks Ollama what the model supports (images, tools), and
-  starts the loop. A chat has one group, named after its first request and
-  remembered in `session:chatGroups` (`src/storage/chat-groups.ts`). A
-  follow-up joins it and keeps its name and colour. If the group is gone, or
-  is in another window than the tab, the run makes a new one with the same
-  name. The run belongs to the background,
-  not the panel: closing the panel does not stop it. The reply's state is
-  saved to `chrome.storage.session` after every step, and a reopened panel
-  asks for it with `agent.sync`.
+  starts the loop. A chat has one group, remembered in `session:chatGroups`
+  (`src/storage/chat-groups.ts`). It starts out named after the request. When
+  the model's first reply is in, the runner asks the same model for a short
+  title (`src/agent/chat-title.ts`) and renames the group. The loop doesn't
+  wait for that call. It sends only the chat's first message, gets 15 seconds
+  and is made once per chat. If it brings no title, the first name stays. A
+  follow-up joins the group and keeps its name and colour. If the group is
+  gone, or is in another window than the tab, the run makes a new one with the
+  same name. The run belongs to the background, not the panel: closing the
+  panel does not stop it. The reply's state is saved to
+  `chrome.storage.session` after every step, and a reopened panel asks for it
+  with `agent.sync`.
 - **Loop** (`src/agent/loop.ts`): one model call per step, with a token cap
   and low reasoning effort. Tool calls are run in order and their results
   sent back; screenshots go in a separate user message, since tool messages
@@ -111,16 +115,17 @@ panel ──agent.start──▶ background: agent-runner ──▶ agent/loop �
   belongs to at most one run, agent task or bridge (`src/browser/tab-claims.ts`):
   starting a task in a tab another one is working in is refused, and so is a
   bridge call there. A new group is named after the request (filler like
-  "can you please" dropped, cut to 28 characters) in a colour no other running
-  task uses. The page's Stop button stops the run that drew the indicator on
-  that page, and only it. When a run ends it detaches the debugger and hides
-  the indicator on its own tabs; a Cancel on Chrome's debugging bar is
-  forgotten only when a new task starts in that tab. `session:runningTasks`
-  lists running tasks, and the panel shows the ones from other tabs with
-  their state and a Show button (which brings the tab forward with its
-  panel). **Tasks at once** in the settings (default 3) limits how many run
-  together; one more is refused with a message. Their model calls go to the
-  server in parallel, and the server decides how to serve them.
+  "can you please" dropped, cut to 28 characters) until the model gives the
+  chat a title, in a colour no other running task uses. A scheduled shortcut's
+  group is always `Eves /<name>`. The page's Stop button stops the run that
+  drew the indicator on that page, and only it. When a run ends it detaches the
+  debugger and hides the indicator on its own tabs; a Cancel on Chrome's
+  debugging bar is forgotten only when a new task starts in that tab.
+  `session:runningTasks` lists running tasks, and the panel shows the ones from
+  other tabs with their state and a Show button (which brings the tab forward
+  with its panel). **Tasks at once** in the settings (default 3) limits how
+  many run together; one more is refused with a message. Their model calls go to
+  the server in parallel, and the server decides how to serve them.
 - **Run state** (`src/browser/attention.ts`): the run's group title reads
   "Eves" while working, "Eves · needs you" while it waits for an approval,
   and "· done", "· failed" or "· stopped" at the end. The toolbar badge shows

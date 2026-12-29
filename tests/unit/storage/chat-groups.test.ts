@@ -1,8 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { loadChatGroup, saveChatGroup, type ChatGroup } from '../../../src/storage/chat-groups.ts';
+import {
+  claimTitleCall,
+  loadChatGroup,
+  renameChatGroup,
+  saveChatGroup,
+  type ChatGroup,
+} from '../../../src/storage/chat-groups.ts';
 
-const group = (groupId: number): ChatGroup => ({ groupId, title: 'Book it', color: 'blue' });
+const group = (groupId: number): ChatGroup => ({
+  groupId,
+  title: 'Book it',
+  titled: false,
+  color: 'blue',
+});
 
 describe('the tab group of a chat', () => {
   beforeEach(() => {
@@ -51,6 +62,41 @@ describe('the tab group of a chat', () => {
     expect(await loadChatGroup(name(0))).toEqual(group(0));
     expect(await loadChatGroup(name(2))).toEqual(group(2));
     expect(await loadChatGroup(name(100))).toEqual(group(100));
+  });
+});
+
+describe('the title of a chat', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+
+  it('is asked for once', async () => {
+    await saveChatGroup('a', group(1));
+    await saveChatGroup('b', group(2));
+    expect(await Promise.all([claimTitleCall('a'), claimTitleCall('a')])).toEqual([true, false]);
+    expect(await claimTitleCall('a')).toBe(false);
+    expect(await loadChatGroup('a')).toEqual({ ...group(1), titled: true });
+    expect(await claimTitleCall('b')).toBe(true);
+  });
+
+  it('is not asked for when the group has a fixed one, or there is no group', async () => {
+    await saveChatGroup('a', { ...group(1), title: 'Eves /daily', titled: true });
+    expect(await claimTitleCall('a')).toBe(false);
+    expect(await claimTitleCall('b')).toBe(false);
+    expect(await loadChatGroup('b')).toBeNull();
+  });
+
+  it('replaces the name of the group and nothing else', async () => {
+    await saveChatGroup('a', group(1));
+    await claimTitleCall('a');
+    await renameChatGroup('a', 'Flight booking');
+    expect(await loadChatGroup('a')).toEqual({
+      ...group(1),
+      title: 'Flight booking',
+      titled: true,
+    });
+    await renameChatGroup('b', 'Flight booking');
+    expect(await loadChatGroup('b')).toBeNull();
   });
 });
 

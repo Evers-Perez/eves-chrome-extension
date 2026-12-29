@@ -84,12 +84,13 @@ mock server, so they always match the current interface.
 - In Browse mode you give Eves a task and it works through it in your tab. It
   reads the page as a labelled outline, finds elements, reads text, takes
   screenshots (if the model accepts images), navigates and opens tabs, all
-  inside one tab group per chat, named after your first request. Follow-up
-  messages work in the same group. Closing the panel or switching tabs doesn't
-  stop the task, and it won't pull you back to its tab, not even for a
-  screenshot. The group's title shows whether the task is working, needs you,
-  or is done, and you get a notification if it needs your approval or finishes
-  while you're somewhere else.
+  inside one tab group per chat. The group starts out named after your request,
+  and once the model has replied Eves gives it a short title. Follow-up messages
+  work in the same group. Closing the panel or switching tabs doesn't stop the
+  task, and it won't pull you back to its tab, not even for a screenshot. The
+  group's title shows whether the task is working, needs you, or is done, and
+  you get a notification if it needs your approval or finishes while you're
+  somewhere else.
 - You can run several tasks at once, each in its own tab and its own coloured
   tab group. The Stop button on a page stops only the task working there. The
   panel lists tasks running in other tabs with a button to jump to each, and a

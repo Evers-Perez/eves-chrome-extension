@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   applyToTurn,
   startAssistantTurn,
@@ -102,6 +102,28 @@ describe('runAgent', () => {
       .filter((r) => r.path === '/v1/chat/completions')
       .map((r) => r.body as { messages: { role: string; content: unknown }[]; tools?: unknown[] });
   }
+
+  it('says once when the first reply is there, before the first tool runs', async () => {
+    server.enqueue(
+      { error: { status: 400, body: '{"error":{"message":"model does not support tools"}}' } },
+      { content: '<tool_call>{"name":"lookup","arguments":{"word":"otter"}}</tool_call>' },
+      { content: 'An otter is a mammal.' },
+    );
+    const seen: { requests: number; tools: number }[] = [];
+    const onFirstReply = () => {
+      seen.push({ requests: chatBodies().length, tools: calls.length });
+    };
+    expect(await runAgent(input, deps({ onFirstReply }))).toBe('answered');
+    // The refused request got no reply.
+    expect(seen).toEqual([{ requests: 2, tools: 0 }]);
+  });
+
+  it('says nothing about a first reply when there is none', async () => {
+    server.enqueue({ error: { status: 500, body: '' } });
+    const onFirstReply = vi.fn();
+    expect(await runAgent(input, deps({ onFirstReply }))).toBe('error');
+    expect(onFirstReply).not.toHaveBeenCalled();
+  });
 
   it('runs tools until the model answers', async () => {
     server.enqueue(
