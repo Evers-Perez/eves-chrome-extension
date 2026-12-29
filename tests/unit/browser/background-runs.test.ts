@@ -42,6 +42,11 @@ describe('run status in the group title', () => {
     expect(groupTitle('Eves', 'needs-you')).toBe('Eves · needs you');
     expect(groupTitle('Eves /daily', 'done')).toBe('Eves /daily · done');
     expect(groupTitle('Eves', 'failed')).toBe('Eves · failed');
+    expect(groupTitle('Stale PR comments', 'working')).toBe('Stale PR comments');
+    expect(groupTitle('Stale PR comments', 'needs-you')).toBe('Stale PR comments · needs you');
+    expect(groupTitle('Stale PR comments', 'done')).toBe('Stale PR comments · done');
+    expect(groupTitle('Stale PR comments', 'failed')).toBe('Stale PR comments · failed');
+    expect(groupTitle('Stale PR comments', 'stopped')).toBe('Stale PR comments · stopped');
   });
 });
 

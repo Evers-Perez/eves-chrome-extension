@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TITLE_REQUEST_MARKER } from '../../src/agent/chat-title.ts';
 import { startMockLlmServer, type MockLlmServer } from '../mock-llm/server.ts';
 
 describe('mock LLM server', () => {
@@ -49,6 +50,57 @@ describe('mock LLM server', () => {
     expect(text).toContain('"reasoning_content"');
     expect(text).toContain('"tool_calls"');
     expect(text.trimEnd().endsWith('data: [DONE]')).toBe(true);
+  });
+
+  it('answers a title request outside the queue and records it apart', async () => {
+    const ask = async (messages: { role: string; content: string }[]) => {
+      const res = await fetch(`${server.url}/v1/chat/completions`, {
+        method: 'POST',
+        body: JSON.stringify({ model: 'mock-text', messages }),
+      });
+      if (!res.ok) return res.status;
+      const body = (await res.json()) as { choices: { message: { content: string } }[] };
+      return body.choices[0]?.message.content;
+    };
+    const user = { role: 'user', content: 'Book it' };
+    const title = [{ role: 'system', content: `${TITLE_REQUEST_MARKER} Be brief.` }, user];
+
+    server.enqueue({ content: 'Booked.' });
+    expect(await ask(title)).toBe('');
+    server.setTitleReply({ content: 'Flight booking' });
+    expect(await ask(title)).toBe('Flight booking');
+    expect(await ask(title)).toBe('Flight booking');
+    server.setTitleReply({ error: { status: 500, body: '' } });
+    expect(await ask(title)).toBe(500);
+    server.setTitleReply(null);
+    expect(await ask(title)).toBe('');
+    expect(server.titleRequests.map((r) => r.body)).toEqual(
+      Array(5).fill({ model: 'mock-text', messages: title }),
+    );
+    expect(server.requests).toEqual([]);
+
+    expect(await ask([user])).toBe('Booked.');
+    expect(server.requests).toHaveLength(1);
+    expect(server.titleRequests).toHaveLength(5);
+  });
+
+  it('records that the client gave up on a title request', async () => {
+    server.setTitleReply({ content: 'Flight booking', chunkDelayMs: 60_000 });
+    const stop = new AbortController();
+    const res = await fetch(`${server.url}/v1/chat/completions`, {
+      method: 'POST',
+      body: JSON.stringify({
+        stream: true,
+        messages: [{ role: 'system', content: TITLE_REQUEST_MARKER }],
+      }),
+      signal: stop.signal,
+    });
+    expect(res.ok).toBe(true);
+    expect(server.titleRequests[0]?.canceled).toBe(false);
+    stop.abort();
+    await vi.waitFor(() => {
+      expect(server.titleRequests[0]?.canceled).toBe(true);
+    });
   });
 
   it('rejects requests without the configured key', async () => {

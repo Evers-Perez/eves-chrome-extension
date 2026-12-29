@@ -7,6 +7,7 @@
 import { browser, type Browser } from 'wxt/browser';
 import { storage } from 'wxt/utils/storage';
 import { applyToTurn, startAssistantTurn, type AssistantTurn } from '../agent/conversation.ts';
+import { askChatTitle, type ChatTitleRequest } from '../agent/chat-title.ts';
 import { runAgent } from '../agent/loop.ts';
 import { resolveModes } from '../agent/modes.ts';
 import { ReplyError, replyErrorEvent } from '../agent/reply-errors.ts';
@@ -29,6 +30,7 @@ import {
 import { policyFor, type PermissionSettings } from '../permissions/policy.ts';
 import { isConfigured, loadSettings, updateSettings, watchSettings } from '../storage/settings.ts';
 import { loadConversation, updateTurnInHistory } from '../storage/history.ts';
+import { claimTitleCall } from '../storage/chat-groups.ts';
 import { claimTabs, loadSession, saveSession } from '../storage/tab-sessions.ts';
 import { toolsFor } from '../tools/index.ts';
 import { ToolError, type Tool, type ToolContext } from '../tools/types.ts';
@@ -77,6 +79,32 @@ export function taskText(messages: ChatMessage[]): string {
       ? last.content
       : last.content.map((p) => (p.type === 'text' ? p.text : '')).join(' ');
   return text.replace(/<([a-z_-]+)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ').trim();
+}
+
+/**
+ * Title calls still going, by chat. One can outlast its run, so the chat's
+ * next run takes the title from here too.
+ */
+const titleCalls = new Map<string, Promise<string | null>>();
+
+/**
+ * Asks the model for the chat's title, unless it was asked before, and hands
+ * it to `rename`. Keeps the worker alive meanwhile: the run may end first.
+ */
+async function nameChat(
+  conversationId: string,
+  request: ChatTitleRequest,
+  rename: (title: string | null) => Promise<void>,
+): Promise<void> {
+  const releaseWorker = holdWorker();
+  try {
+    if (!(await claimTitleCall(conversationId))) return;
+    const call = askChatTitle(request);
+    titleCalls.set(conversationId, call);
+    await call.then(rename).finally(() => titleCalls.delete(conversationId));
+  } finally {
+    releaseWorker();
+  }
 }
 
 /** Approval prompts waiting for the user, keyed by run and approval id. */
@@ -262,11 +290,14 @@ export async function startAgentRun(
       // again could reload it.
       if (tabId !== options.tabId) await enablePanelOn(tabId);
     };
+    // Looked up first: a title that comes while the group is set up isn't missed.
+    const titleCall = options.conversationId ? titleCalls.get(options.conversationId) : undefined;
     // A tab another task is working in is refused here.
     const runTabs = await TabGroupAgentTabs.start(target.id, {
       ...(options.background ? { background: true } : {}),
       ...(options.conversationId ? { conversationId: options.conversationId } : {}),
       title: options.groupTitle ?? taskGroupTitle(taskText(messages)),
+      titled: options.groupTitle !== undefined,
       color,
       owner: id,
       onTab: joinSession,
@@ -284,6 +315,10 @@ export async function startAgentRun(
       ...(options.conversationId ? { conversationId: options.conversationId } : {}),
       startedAt: Date.now(),
     });
+    const rename = async (title: string | null) => {
+      if (title) await Promise.all([runTabs.setTitle(title), updateRunningTask(id, { title })]);
+    };
+    void titleCall?.then(rename);
     watched = async () => isWatched(await runTabs.tabIds());
     const ask: AskOptions | undefined = options.conversationId
       ? {
@@ -429,6 +464,16 @@ export async function startAgentRun(
         toolMode,
         signal: controller.signal,
         emit,
+        onFirstReply: () => {
+          if (!options.conversationId) return;
+          const request = {
+            server: settings.server,
+            model: settings.server.model,
+            firstMessage: taskText(messages.filter((m) => m.role === 'user').slice(0, 1)),
+            signal: controller.signal,
+          };
+          void nameChat(options.conversationId, request, rename);
+        },
         onStep: () => persist(run.turn),
       },
     );

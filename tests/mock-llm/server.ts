@@ -5,6 +5,7 @@
 // test can assert on what was sent: messages, tools, headers.
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { TITLE_REQUEST_MARKER } from '../../src/agent/chat-title.ts';
 
 export interface MockToolCall {
   name: string;
@@ -17,8 +18,12 @@ export interface MockReply {
   /** Thinking text, sent as `reasoning_content` deltas before the answer. */
   reasoning?: string;
   toolCalls?: MockToolCall[];
+  /** Why the reply ended. By default "tool_calls" or "stop", whichever fits. */
+  finishReason?: string;
   /** Respond with this HTTP status and body instead of a completion. */
   error?: { status: number; body: string };
+  /** Send nothing until this settles, for tests that say when the reply comes. */
+  hold?: Promise<unknown>;
   /** Milliseconds to wait between streamed chunks. */
   chunkDelayMs?: number;
   /**
@@ -42,11 +47,21 @@ export interface RecordedRequest {
   body: unknown;
 }
 
+export interface RecordedTitleRequest extends RecordedRequest {
+  /** Whether the client went away before the whole reply was sent. */
+  canceled: boolean;
+}
+
 export interface MockLlmServer {
   url: string;
+  /** Every request but those for a chat's title. */
   requests: RecordedRequest[];
+  /** The requests for a chat's title. They use up no queued reply. */
+  titleRequests: RecordedTitleRequest[];
   /** Queue replies, consumed in order by chat completion requests. */
   enqueue: (...replies: MockReply[]) => void;
+  /** What title requests get. With null, as at the start, an empty completion. */
+  setTitleReply: (reply: MockReply | null) => void;
   setModels: (models: MockModel[]) => void;
   /** When set, requests without `Authorization: Bearer <key>` get a 401. */
   setApiKey: (key: string | undefined) => void;
@@ -63,6 +78,8 @@ const DEFAULT_MODELS: MockModel[] = [
 export async function startMockLlmServer(port = 0): Promise<MockLlmServer> {
   const queue: MockReply[] = [];
   const requests: RecordedRequest[] = [];
+  const titleRequests: RecordedTitleRequest[] = [];
+  let titleReply: MockReply | null = null;
   let models = DEFAULT_MODELS;
   let apiKey: string | undefined;
   const pages = new Map<string, string>();
@@ -82,7 +99,17 @@ export async function startMockLlmServer(port = 0): Promise<MockLlmServer> {
         body = raw;
       }
     }
-    requests.push({ method: req.method ?? 'GET', path, headers: req.headers, body });
+    const record = { method: req.method ?? 'GET', path, headers: req.headers, body };
+    const forTitle = isTitleRequest(body);
+    if (forTitle) {
+      const titleRequest = { ...record, canceled: false };
+      titleRequests.push(titleRequest);
+      res.on('close', () => {
+        titleRequest.canceled = !res.writableEnded;
+      });
+    } else {
+      requests.push(record);
+    }
 
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Access-Control-Allow-Headers', '*');
@@ -118,10 +145,15 @@ export async function startMockLlmServer(port = 0): Promise<MockLlmServer> {
       return;
     }
     if (req.method === 'POST' && path === '/v1/chat/completions') {
+      const request = body as { stream?: boolean; model?: string };
+      if (forTitle) {
+        await sendCompletion(res, titleReply ?? { content: '' }, request);
+        return;
+      }
       const text = typeof body === 'string' ? body : JSON.stringify(body);
       const at = queue.findIndex((r) => r.when === undefined || text.includes(r.when));
       const [reply = { content: 'No reply was queued.' }] = at === -1 ? [] : queue.splice(at, 1);
-      await sendCompletion(res, reply, body as { stream?: boolean; model?: string });
+      await sendCompletion(res, reply, request);
       return;
     }
     sendJson(res, 404, { error: { message: `no route for ${req.method ?? ''} ${path}` } });
@@ -133,7 +165,11 @@ export async function startMockLlmServer(port = 0): Promise<MockLlmServer> {
   return {
     url: `http://127.0.0.1:${actualPort}`,
     requests,
+    titleRequests,
     enqueue: (...replies) => queue.push(...replies),
+    setTitleReply: (reply) => {
+      titleReply = reply;
+    },
     setModels: (next) => {
       models = next;
     },
@@ -152,6 +188,11 @@ export async function startMockLlmServer(port = 0): Promise<MockLlmServer> {
         });
       }),
   };
+}
+
+function isTitleRequest(body: unknown): boolean {
+  const first = (body as { messages?: { content?: unknown }[] } | undefined)?.messages?.[0];
+  return typeof first?.content === 'string' && first.content.includes(TITLE_REQUEST_MARKER);
 }
 
 function readBody(req: IncomingMessage): Promise<string> {
@@ -182,6 +223,7 @@ async function sendCompletion(
   reply: MockReply,
   request: { stream?: boolean; model?: string } | undefined,
 ) {
+  await reply.hold;
   if (reply.error) {
     res.writeHead(reply.error.status, { 'Content-Type': 'application/json' });
     res.end(reply.error.body);
@@ -195,7 +237,7 @@ async function sendCompletion(
     type: 'function' as const,
     function: { name: call.name, arguments: JSON.stringify(call.arguments) },
   }));
-  const finishReason = toolCalls.length > 0 ? 'tool_calls' : 'stop';
+  const finishReason = reply.finishReason ?? (toolCalls.length > 0 ? 'tool_calls' : 'stop');
   const usage = { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 };
 
   if (!request?.stream) {

@@ -1,8 +1,8 @@
 // The agent works in one tab group per chat, named after the chat's first
-// request: the tab the user started in, plus any tabs the agent opens.
-// Follow-up messages work in the same group while Chrome still has it. Tools
-// act only on tabs in the group, so the rest of the user's tabs stay out of
-// reach.
+// request until the model gives it a title: the tab the user started in, plus
+// any tabs the agent opens. Follow-up messages work in the same group while
+// Chrome still has it. Tools act only on tabs in the group, so the rest of the
+// user's tabs stay out of reach.
 //
 // The run brings its tabs to the front only while the user is on one of
 // them. Once the user has moved to another tab, new tabs open in the
@@ -10,7 +10,12 @@
 // lasts, Chrome may not discard its tabs (Memory Saver), since a hidden tab
 // is exactly where the work happens.
 import { browser } from 'wxt/browser';
-import { loadChatGroup, saveChatGroup, type ChatGroup } from '../storage/chat-groups.ts';
+import {
+  loadChatGroup,
+  renameChatGroup,
+  saveChatGroup,
+  type ChatGroup,
+} from '../storage/chat-groups.ts';
 import { ToolError, type AgentTabs } from '../tools/types.ts';
 import { groupTitle, userTabId, type GroupColor, type RunStatus } from './attention.ts';
 import { claimTab } from './tab-claims.ts';
@@ -80,6 +85,8 @@ export interface AgentTabsOptions {
   conversationId?: string;
   /** The title of a chat's first tab group (default "Eves"). */
   title?: string;
+  /** The title is fixed: the chat never gets another. */
+  titled?: boolean;
   /** The colour of a new tab group (default green). */
   color?: GroupColor;
   /** The run the tabs belong to; a tab another run holds is refused. */
@@ -93,6 +100,7 @@ export class TabGroupAgentTabs implements AgentTabs {
   private groupId: number | undefined;
   private groupName: string;
   private groupColor: GroupColor;
+  private status: RunStatus = 'working';
   /** Each tab's autoDiscardable before the run, to put back when it ends. */
   private readonly discardable = new Map<number, boolean>();
 
@@ -138,6 +146,7 @@ export class TabGroupAgentTabs implements AgentTabs {
       await saveChatGroup(conversationId, {
         groupId: this.groupId,
         title: this.groupName,
+        titled: saved?.titled ?? this.options.titled ?? false,
         color: this.groupColor,
       });
     }
@@ -213,9 +222,22 @@ export class TabGroupAgentTabs implements AgentTabs {
 
   /** Shows the run's state in its group's title. */
   async setStatus(status: RunStatus): Promise<void> {
+    this.status = status;
+    await this.showTitle();
+  }
+
+  /** Gives the group, and the chat's later tasks, another title. The run's state stays. */
+  async setTitle(title: string): Promise<void> {
+    this.groupName = title;
+    await this.showTitle();
+    const { conversationId } = this.options;
+    if (conversationId) await renameChatGroup(conversationId, title);
+  }
+
+  private async showTitle(): Promise<void> {
     if (this.groupId === undefined) return;
     await browser.tabGroups
-      .update(this.groupId, { title: groupTitle(this.groupName, status) })
+      .update(this.groupId, { title: groupTitle(this.groupName, this.status) })
       .catch(() => undefined);
   }
 

@@ -46,6 +46,8 @@ export interface AgentDeps {
   toolMode: 'native' | 'text';
   signal: AbortSignal;
   emit: (event: BackgroundEvent) => void;
+  /** Called once, when the model's first reply is complete and before its tools run. */
+  onFirstReply?: () => void;
   /** Called after every step with the transcript so far, to persist it. */
   onStep?: (transcript: ChatMessage[]) => Promise<void>;
   complete?: (
@@ -91,6 +93,7 @@ export async function runAgent(input: AgentRunInput, deps: AgentDeps): Promise<A
   const complete = deps.complete ?? defaultComplete;
   const tools = new Map(deps.tools.map((t) => [t.name, t]));
   let toolMode = deps.toolMode;
+  let replied = false;
   let stepCounter = 0;
   const stepId = () => `${id}:${String(++stepCounter)}`;
   const note = (text: string) => {
@@ -156,6 +159,11 @@ export async function runAgent(input: AgentRunInput, deps: AgentDeps): Promise<A
       const error = replyErrorEvent(id, err);
       emit(error);
       return error.kind === 'aborted' ? 'stopped' : 'error';
+    }
+
+    if (!replied) {
+      replied = true;
+      deps.onFirstReply?.();
     }
 
     // Some models write tool calls as text even when native calling is on.
