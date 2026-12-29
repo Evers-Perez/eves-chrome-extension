@@ -71,9 +71,13 @@ panel ──agent.start──▶ background: agent-runner ──▶ agent/loop �
 ```
 
 - **Runner** (`src/browser/agent-runner.ts`): starts in the panel's tab (the
-  tab the user is on, for the panel page opened in a tab), puts it in a tab
-  group named after the request, asks Ollama what the model supports
-  (images, tools), and starts the loop. The run belongs to the background,
+  tab the user is on, for the panel page opened in a tab), puts it in the
+  chat's tab group, asks Ollama what the model supports (images, tools), and
+  starts the loop. A chat has one group, named after its first request and
+  remembered in `session:chatGroups` (`src/storage/chat-groups.ts`). A
+  follow-up joins it and keeps its name and colour. If the group is gone, or
+  is in another window than the tab, the run makes a new one with the same
+  name. The run belongs to the background,
   not the panel: closing the panel does not stop it. The reply's state is
   saved to `chrome.storage.session` after every step, and a reopened panel
   asks for it with `agent.sync`.
@@ -106,7 +110,7 @@ panel ──agent.start──▶ background: agent-runner ──▶ agent/loop �
 - **Several tasks at once:** each tab's panel can run its own task. A tab
   belongs to at most one run, agent task or bridge (`src/browser/tab-claims.ts`):
   starting a task in a tab another one is working in is refused, and so is a
-  bridge call there. Each run's group is named after its request (filler like
+  bridge call there. A new group is named after the request (filler like
   "can you please" dropped, cut to 28 characters) in a colour no other running
   task uses. The page's Stop button stops the run that drew the indicator on
   that page, and only it. When a run ends it detaches the debugger and hides
