@@ -31,6 +31,11 @@ export async function loadChatGroup(conversationId: string): Promise<ChatGroup |
   return { groupId, title, titled, color };
 }
 
+/** Every chat's group, by conversation id. Chrome may no longer have some of them. */
+export async function loadChatGroups(): Promise<Record<string, ChatGroup>> {
+  return item.getValue();
+}
+
 // Read, change, write back, one change at a time.
 let queue: Promise<unknown> = Promise.resolve();
 function inTurn<T>(change: () => Promise<T>): Promise<T> {

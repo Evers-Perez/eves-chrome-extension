@@ -121,8 +121,9 @@ panel ──agent.start──▶ background: agent-runner ──▶ agent/loop �
   starting a task in a tab another one is working in is refused, and so is a
   bridge call there. A new group is named after the request (filler like
   "can you please" dropped, cut to 28 characters) until the model gives the
-  chat a title, in a colour no other running task uses. A scheduled shortcut's
-  group is always `Eves /<name>`. The page's Stop button stops the run that
+  chat a title. Its colour is the first that no running task has and no other
+  chat's group that is still open. A scheduled shortcut's group is always
+  `Eves /<name>`. The page's Stop button stops the run that
   drew the indicator on that page, and only it. When a run ends it detaches the
   debugger and hides the indicator on its own tabs; a Cancel on Chrome's
   debugging bar holds until a new task starts that can reach the tab: the task

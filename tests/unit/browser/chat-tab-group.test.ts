@@ -1,7 +1,7 @@
 // Whether a task joins its chat's tab group or makes a new one.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { groupToJoin, TabGroupAgentTabs } from '../../../src/browser/agent-tabs.ts';
+import { groupToJoin, openChatColors, TabGroupAgentTabs } from '../../../src/browser/agent-tabs.ts';
 import { claimTitleCall, loadChatGroup } from '../../../src/storage/chat-groups.ts';
 
 const NO_GROUP = -1;
@@ -41,6 +41,38 @@ describe('the tab group a task works in', () => {
       moveTab: true,
     });
     expect(groupToJoin(null, undefined, { windowId: 1, groupId: 9 })).toBeNull();
+  });
+});
+
+describe("the colours a chat's new tab group stays away from", () => {
+  const chat = (groupId: number) => ({ ...saved, groupId });
+  const chats = { a: chat(7), b: chat(8) };
+
+  it("are those of the other chats' groups, as Chrome shows them now", () => {
+    const open = [
+      { id: 7, color: 'pink' as const },
+      { id: 8, color: 'green' as const },
+    ];
+    expect(openChatColors(chats, open, 'c')).toEqual(['pink', 'green']);
+    expect(openChatColors(chats, open)).toEqual(['pink', 'green']);
+  });
+
+  it("are not that of the chat's own group", () => {
+    const open = [
+      { id: 7, color: 'pink' as const },
+      { id: 8, color: 'green' as const },
+    ];
+    expect(openChatColors(chats, open, 'a')).toEqual(['green']);
+  });
+
+  it('are not that of a group Chrome no longer has', () => {
+    expect(openChatColors(chats, [{ id: 8, color: 'green' }], 'c')).toEqual(['green']);
+    expect(openChatColors(chats, [], 'c')).toEqual([]);
+  });
+
+  it('are not that of a group no chat has, such as one the person made', () => {
+    expect(openChatColors(chats, [{ id: 9, color: 'red' }], 'c')).toEqual([]);
+    expect(openChatColors({}, [{ id: 9, color: 'red' }], 'c')).toEqual([]);
   });
 });
 

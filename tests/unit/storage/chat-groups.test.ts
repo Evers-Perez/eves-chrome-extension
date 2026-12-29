@@ -3,6 +3,7 @@ import { fakeBrowser } from 'wxt/testing/fake-browser';
 import {
   claimTitleCall,
   loadChatGroup,
+  loadChatGroups,
   renameChatGroup,
   saveChatGroup,
   type ChatGroup,
@@ -30,6 +31,13 @@ describe('the tab group of a chat', () => {
     expect(await loadChatGroup('a')).toEqual(group(1));
     expect(await loadChatGroup('b')).toEqual(group(2));
     expect(await loadChatGroup('c')).toBeNull();
+  });
+
+  it('is listed with those of the other chats', async () => {
+    expect(await loadChatGroups()).toEqual({});
+    await saveChatGroup('a', group(1));
+    await saveChatGroup('b', group(2));
+    expect(await loadChatGroups()).toMatchObject({ a: group(1), b: group(2) });
   });
 
   it('is replaced when the chat gets another one', async () => {

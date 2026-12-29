@@ -40,7 +40,7 @@ import { claimTitleCall } from '../storage/chat-groups.ts';
 import { claimTabs, loadSession, saveSession } from '../storage/tab-sessions.ts';
 import { toolsFor } from '../tools/index.ts';
 import { ToolError, type Tool, type ToolContext } from '../tools/types.ts';
-import { TabGroupAgentTabs, waitForLoad } from './agent-tabs.ts';
+import { currentChatColors, TabGroupAgentTabs, waitForLoad } from './agent-tabs.ts';
 import { detach, resetCanceled } from './debugger.ts';
 import { hideIndicators, showIndicator } from './indicator.ts';
 import { clearApprovalNotice, notifyApproval, notifyFinished } from '../workflows/notify.ts';
@@ -247,6 +247,10 @@ export async function startAgentRun(
       });
       return run.turn;
     }
+    const chatColors = await currentChatColors(options.conversationId);
+    // From here until the task is admitted nothing may wait: of two tasks
+    // started at once, the second has to see the first.
+    //
     // Each task makes its own model calls; a local server may serve one at a time.
     // (An empty or zero field in the settings still allows one.)
     const n = Math.max(1, Math.floor(settings.agent.maxRuns) || 1);
@@ -257,7 +261,7 @@ export async function startAgentRun(
           : `Eves is already running ${String(n)} tasks, the most at once. Stop one, wait for one to finish, or change Tasks at once in the settings.`,
       );
     }
-    const color = pickGroupColor([...admitted.values()]);
+    const color = pickGroupColor([...admitted.values(), ...chatColors]);
     admitted.set(id, color);
     await ensureServerOriginRule(settings.server.baseUrl);
     const target = options.startUrl

@@ -117,6 +117,45 @@ test('a follow-up works in the group the chat already has', async ({
   await expect(panel.locator('.step.error')).toHaveCount(0);
 });
 
+test('two chats keep different colours, also when one was done before the other began', async ({
+  context,
+  extensionId,
+  llm,
+}) => {
+  const { helper, panel } = await setUp(context, extensionId, llm);
+  await firstTask(panel, helper, llm);
+  llm.setPage('/beside', '<!doctype html><title>Beside</title><h1>Beside</h1>');
+  const beside = await context.newPage();
+  await beside.goto(`${llm.url}/beside`);
+  const besidePanel = await context.newPage();
+  const besideId = await tabAt(helper, `${llm.url}/beside`);
+  await besidePanel.goto(
+    `chrome-extension://${extensionId}/sidepanel.html?tab=${String(besideId)}`,
+  );
+  await nextTask(besidePanel, helper, llm, 'Task beside');
+  const shown = async () => (await groups(helper)).map((g) => [g.title, g.color]);
+  expect(await shown()).toEqual([
+    ['Open the other page · done', 'green'],
+    ['Task beside · done', 'blue'],
+  ]);
+
+  // Both chats go on at once. Each reply waits until both groups have been seen at work.
+  const seen = Promise.withResolvers<undefined>();
+  llm.enqueue(
+    { when: 'And here?', content: 'Done here.', hold: seen.promise },
+    { when: 'And there?', content: 'Done there.', hold: seen.promise },
+  );
+  await send(panel, 'And here?');
+  await send(besidePanel, 'And there?');
+  await expect.poll(shown).toEqual([
+    ['Open the other page', 'green'],
+    ['Task beside', 'blue'],
+  ]);
+  seen.resolve(undefined);
+  await expect(panel.getByText('Done here.')).toBeVisible();
+  await expect(besidePanel.getByText('Done there.')).toBeVisible();
+});
+
 test('a task started beside a follow-up gets another colour than the group', async ({
   context,
   extensionId,
