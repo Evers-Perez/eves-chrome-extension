@@ -1,6 +1,8 @@
-// The agent works in a tab group named after the task: the tab the user started in,
-// plus any tabs the agent opens. Tools act only on tabs in the group, so the
-// rest of the user's tabs stay out of reach.
+// The agent works in one tab group per chat, named after the chat's first
+// request: the tab the user started in, plus any tabs the agent opens.
+// Follow-up messages work in the same group while Chrome still has it. Tools
+// act only on tabs in the group, so the rest of the user's tabs stay out of
+// reach.
 //
 // The run brings its tabs to the front only while the user is on one of
 // them. Once the user has moved to another tab, new tabs open in the
@@ -8,6 +10,7 @@
 // lasts, Chrome may not discard its tabs (Memory Saver), since a hidden tab
 // is exactly where the work happens.
 import { browser } from 'wxt/browser';
+import { loadChatGroup, saveChatGroup, type ChatGroup } from '../storage/chat-groups.ts';
 import { ToolError, type AgentTabs } from '../tools/types.ts';
 import { groupTitle, userTabId, type GroupColor, type RunStatus } from './attention.ts';
 import { claimTab } from './tab-claims.ts';
@@ -55,12 +58,29 @@ export function mayActivate(
   return !background && userTab !== undefined && runTabs.includes(userTab);
 }
 
+/**
+ * The chat's group, if a run starting in `tab` can work there, and whether
+ * the tab has to move into it. Null means a new group: the chat has none,
+ * Chrome no longer has it (`live` is what Chrome says about it now), or it is
+ * in another window, where joining it would take the tab along.
+ */
+export function groupToJoin(
+  saved: ChatGroup | null,
+  live: { windowId: number } | undefined,
+  tab: { windowId: number; groupId: number },
+): { groupId: number; moveTab: boolean } | null {
+  if (!saved || live?.windowId !== tab.windowId) return null;
+  return { groupId: saved.groupId, moveTab: tab.groupId !== saved.groupId };
+}
+
 export interface AgentTabsOptions {
   /** Work without bringing tabs to the front, for runs nobody is watching. */
   background?: boolean;
-  /** The tab group's title (default "Eves"). */
+  /** The chat the run belongs to, whose tab group it joins. Without it, the run gets a new group. */
+  conversationId?: string;
+  /** The title of a chat's first tab group (default "Eves"). */
   title?: string;
-  /** The tab group's colour (default green). */
+  /** The colour of a new tab group (default green). */
   color?: GroupColor;
   /** The run the tabs belong to; a tab another run holds is refused. */
   owner?: string;
@@ -71,6 +91,8 @@ export interface AgentTabsOptions {
 export class TabGroupAgentTabs implements AgentTabs {
   private current: number;
   private groupId: number | undefined;
+  private groupName: string;
+  private groupColor: GroupColor;
   /** Each tab's autoDiscardable before the run, to put back when it ends. */
   private readonly discardable = new Map<number, boolean>();
 
@@ -79,15 +101,46 @@ export class TabGroupAgentTabs implements AgentTabs {
     private readonly options: AgentTabsOptions,
   ) {
     this.current = tabId;
+    this.groupName = options.title ?? GROUP_TITLE;
+    this.groupColor = options.color ?? 'green';
   }
 
-  /** Puts the starting tab into a new group for this run. */
+  /** Puts the starting tab into its chat's group, or into a new one. */
   static async start(tabId: number, options: AgentTabsOptions = {}): Promise<TabGroupAgentTabs> {
     const tabs = new TabGroupAgentTabs(tabId, options);
     tabs.claim(tabId);
-    await tabs.addToGroup(tabId);
-    await tabs.keep(tabId);
+    await tabs.enterGroup();
+    for (const id of await tabs.tabIds()) await tabs.keep(id);
     return tabs;
+  }
+
+  private async enterGroup(): Promise<void> {
+    const { conversationId } = this.options;
+    const saved = conversationId ? await loadChatGroup(conversationId) : null;
+    if (saved) {
+      // The chat keeps its name, also when its group has to be made again.
+      this.groupName = saved.title;
+      const [live, tab] = await Promise.all([
+        browser.tabGroups.get(saved.groupId).catch(() => undefined),
+        browser.tabs.get(this.current).catch(() => undefined),
+      ]);
+      const join = tab && groupToJoin(saved, live, tab);
+      if (live && join) {
+        this.groupId = join.groupId;
+        this.groupColor = live.color;
+        // The title still says how the last run went.
+        await this.setStatus('working');
+        if (join.moveTab) await this.addToGroup(this.current);
+      }
+    }
+    if (this.groupId === undefined) await this.addToGroup(this.current);
+    if (conversationId && this.groupId !== undefined) {
+      await saveChatGroup(conversationId, {
+        groupId: this.groupId,
+        title: this.groupName,
+        color: this.groupColor,
+      });
+    }
   }
 
   /** Takes a tab for the run; throws if another run is working in it. */
@@ -129,6 +182,15 @@ export class TabGroupAgentTabs implements AgentTabs {
     return this.groupId;
   }
 
+  /** The group's title, without the run's state. */
+  get title(): string {
+    return this.groupName;
+  }
+
+  get color(): GroupColor {
+    return this.groupColor;
+  }
+
   private async addToGroup(tabId: number): Promise<void> {
     try {
       const existing = this.groupId;
@@ -137,8 +199,8 @@ export class TabGroupAgentTabs implements AgentTabs {
       );
       if (existing === undefined) {
         await browser.tabGroups.update(groupId, {
-          title: this.options.title ?? GROUP_TITLE,
-          color: this.options.color ?? 'green',
+          title: this.groupName,
+          color: this.groupColor,
           // Background runs stay out of the way until the user looks.
           collapsed: this.options.background === true,
         });
@@ -153,7 +215,7 @@ export class TabGroupAgentTabs implements AgentTabs {
   async setStatus(status: RunStatus): Promise<void> {
     if (this.groupId === undefined) return;
     await browser.tabGroups
-      .update(this.groupId, { title: groupTitle(this.options.title ?? GROUP_TITLE, status) })
+      .update(this.groupId, { title: groupTitle(this.groupName, status) })
       .catch(() => undefined);
   }
 

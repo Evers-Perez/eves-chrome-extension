@@ -182,7 +182,7 @@ export interface AgentRunOptions {
   background?: boolean;
   /** Nobody is watching: ask for approvals with notifications, with a time limit. */
   unattended?: boolean;
-  /** Title for the run's tab group. */
+  /** Title for the chat's tab group, instead of one made from the request. */
   groupTitle?: string;
   /** Files the user attached, which upload_file can put on a page. */
   files?: UploadableFile[];
@@ -263,19 +263,21 @@ export async function startAgentRun(
       if (tabId !== options.tabId) await enablePanelOn(tabId);
     };
     // A tab another task is working in is refused here.
-    const title = options.groupTitle ?? taskGroupTitle(taskText(messages));
     const runTabs = await TabGroupAgentTabs.start(target.id, {
       ...(options.background ? { background: true } : {}),
-      title,
+      ...(options.conversationId ? { conversationId: options.conversationId } : {}),
+      title: options.groupTitle ?? taskGroupTitle(taskText(messages)),
       color,
       owner: id,
       onTab: joinSession,
     });
     tabs = runTabs;
+    // A group the chat already had keeps its own colour.
+    admitted.set(id, runTabs.color);
     await joinSession(target.id);
     await addRunningTask({
       id,
-      title,
+      title: runTabs.title,
       tabId: target.id,
       status: 'working',
       ...(session ? { sessionKey: session } : {}),
