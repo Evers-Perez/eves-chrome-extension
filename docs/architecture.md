@@ -74,17 +74,22 @@ panel ──agent.start──▶ background: agent-runner ──▶ agent/loop �
   tab the user is on, for the panel page opened in a tab), puts it in the
   chat's tab group, asks Ollama what the model supports (images, tools), and
   starts the loop. A chat has one group, remembered in `session:chatGroups`
-  (`src/storage/chat-groups.ts`). It starts out named after the request. When
-  the model's first reply is in, the runner asks the same model for a short
-  title (`src/agent/chat-title.ts`) and renames the group. The loop doesn't
-  wait for that call. It sends only the chat's first message, gets 15 seconds
-  and is made once per chat. If it brings no title, the first name stays. A
+  (`src/storage/chat-groups.ts`). It starts out with the chat's short title, or
+  named after the request when the chat has none (see "Chat titles" below). A
   follow-up joins the group and keeps its name and colour. If the group is
   gone, or is in another window than the tab, the run makes a new one with the
   same name. The run belongs to the background, not the panel: closing the
   panel does not stop it. The reply's state is saved to
   `chrome.storage.session` after every step, and a reopened panel asks for it
   with `agent.sync`.
+- **Chat titles** (`src/browser/chat-naming.ts`): a chat's short title names
+  its tab group and its row in the history. The background asks the same model
+  for it (`src/agent/chat-title.ts`), in Browse mode when the model's first
+  reply is in, in Chat mode after the chat's first finished reply. Nothing
+  waits for that call. It sends only the chat's first message, gets 15 seconds
+  and is made once per chat, whichever mode comes first. If it brings no title,
+  the group and the row keep the names they have. A chat that a shortcut's
+  unattended run started gets no title.
 - **Loop** (`src/agent/loop.ts`): one model call per step, with a token cap
   and low reasoning effort. Tool calls are run in order and their results
   sent back; screenshots go in a separate user message, since tool messages
@@ -312,8 +317,13 @@ tool ──authorize()──▶ PermissionGate ──policy──▶ allow │ a
 ## Workflows (Phase 5)
 
 - **History** (`src/storage/history.ts`): each conversation is one
-  `chrome.storage.local` item, plus an index of titles, newest first; the
-  newest 100 are kept. The panel saves on every new turn and status change.
+  `chrome.storage.local` item, plus an index of first messages, newest first;
+  the newest 100 are kept. The panel saves on every new turn and status change.
+  A chat's short title is an item of its own, `chatTitle:<id>`, which only the
+  background sets: the panel and the background both rewrite the index, and
+  either could erase a title kept there. It is removed with its conversation.
+  The view shows the title, or the first message when there is none, and
+  searches both.
   Agent runs carry their conversation's id and write their final reply into
   it, so a run that ends after the panel closed is still saved.
 - **Shortcuts** (`src/storage/shortcuts.ts`): a name, prompt, mode, optional

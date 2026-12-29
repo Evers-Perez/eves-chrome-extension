@@ -1,6 +1,6 @@
 # Privacy policy
 
-_Last updated: 2026-12-23_
+_Last updated: 2026-12-29_
 
 Eves is a browser extension that lets a language model **you** choose read and
 act on web pages for you. It is built to keep your data between your browser
@@ -54,10 +54,11 @@ In the browser's extension storage, on this device only (it is not synced):
 
 - settings, including the server address and API key;
 - your site permissions (allow, ask or block per site);
-- up to 100 recent conversations, which you can delete one by one or all at
-  once from the history. Files attached to a message are kept with it, up to
-  about 512 KB of text or image data each; for larger files only the name,
-  type and size are kept;
+- up to 100 recent conversations, each with the short title the model gave it,
+  if it has one. You can delete them one by one or all at once from the
+  history, and that deletes the title too. Files attached to a message are
+  kept with it, up to about 512 KB of text or image data each; for larger
+  files only the name, type and size are kept;
 - your shortcuts and their schedules;
 - your skills, including any you imported and their reference files. Eves
   keeps only text files from an imported skill and never runs its scripts;
@@ -68,6 +69,11 @@ In the browser's extension storage, on this device only (it is not synced):
   hides it).
 
 Console and network messages are kept in memory only while a task runs.
+Until you close the browser, Eves also keeps in memory what it needs to carry
+on: the chat open in each tab, the replies and steps of up to 20 tasks, the
+list of running tasks, the name and colour of each chat's tab group and, while
+the bridge is on, the names of the apps using it. Deleting a chat from the
+history doesn't clear these. Closing the browser does.
 GIF recordings are saved to your Downloads folder when you ask for one.
 Uninstalling Eves deletes everything it stored.
 

@@ -36,6 +36,22 @@ export function formatInvokedSkill(skill: InvokedSkill): string {
   return `The user chose the skill "${skill.name}" for this message. Follow its instructions.\n<skill name="${skill.name}">\n${skill.instructions}\n</skill>${referenceLine(skill.name, skill.files)}`;
 }
 
+/** Matches any block formatInvokedSkill writes, at the start of a message. */
+const INVOKED_SKILL = (() => {
+  const hole = '\u0000';
+  // Made from a block with holes in it, so the two can't drift apart.
+  const pattern = (files: string[]) =>
+    formatInvokedSkill({ name: hole, instructions: hole, files })
+      .replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')
+      .replaceAll(hole, '[\\s\\S]*?');
+  return new RegExp(`^(?:${pattern([hole])}|${pattern([])})`);
+})();
+
+/** A user message's text without the block of the skill the user chose, if it has one. */
+export function withoutInvokedSkill(text: string): string {
+  return text.replace(INVOKED_SKILL, '');
+}
+
 /** The system prompt section listing skills the model may pick. */
 export function skillsPrompt(skills: Skill[]): string {
   if (skills.length === 0) return '';

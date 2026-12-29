@@ -1,4 +1,4 @@
-import type { ConversationSummary } from '../../storage/history.ts';
+import type { HistoryEntry } from '../../storage/history.ts';
 
 export type Group = 'Today' | 'Yesterday' | 'Earlier';
 
@@ -13,10 +13,10 @@ export function groupFor(time: number, now = Date.now()): Group {
 
 /** Splits a newest-first list into date groups, keeping the order. */
 export function groupConversations(
-  list: ConversationSummary[],
+  list: HistoryEntry[],
   now = Date.now(),
-): { group: Group; items: ConversationSummary[] }[] {
-  const groups: { group: Group; items: ConversationSummary[] }[] = [];
+): { group: Group; items: HistoryEntry[] }[] {
+  const groups: { group: Group; items: HistoryEntry[] }[] = [];
   for (const c of list) {
     const group = groupFor(c.updatedAt, now);
     const last = groups.at(-1);
